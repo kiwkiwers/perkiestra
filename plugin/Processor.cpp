@@ -30,6 +30,8 @@ PerkiestraProcessor::PerkiestraProcessor() : AudioProcessor (buses())
     sent.fill (1.0e9f);
     // it can play before anybody has opened the window: the first ensemble is built in
     readState (juce::JSON::parse (juce::String::fromUTF8 (data::default_json, data::default_jsonSize)), true);
+    // new ones begin with whatever you listened on last
+    if (const auto f = folder().getChildFile ("ears.json"); f.existsAsFile()) knobFor (36)->setStandard ((float) f.loadFileAsString().getIntValue());
     startTimerHz (30);
 }
 

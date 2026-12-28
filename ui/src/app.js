@@ -1357,6 +1357,7 @@
   /* ---------- the pages ---------- */
   const PAGES = [
       ["ensemble", "--c1"],
+      ["place", "--c2"],
       ["parts", "--c3"],
       ["ideas", "--c6"],
       ["rhythm", "--c8"],
@@ -1368,7 +1369,6 @@
       ["effects", "--c7"],
       ["morph", "--c6"],
       ["teach", "--c8"],
-      ["place", "--c2"],
     ],
     WITHSCOPE = new Set(["material", "life", "synth", "effects"]);
   for (const [p, c] of PAGES) {
@@ -3212,7 +3212,11 @@
     say("on stage: " + L.map((i) => D[i].n).join(", "));
   };
   /* midi, where the browser lets the page have it */
-  if (navigator.requestMIDIAccess && (document.featurePolicy?.allowsFeature ? document.featurePolicy.allowsFeature("midi") : window.top === window)) {
+  if (
+    !Host.on &&
+    navigator.requestMIDIAccess &&
+    (document.featurePolicy?.allowsFeature ? document.featurePolicy.allowsFeature("midi") : window.top === window)
+  ) {
     const b = $("midi");
     b.hidden = false;
     b.onclick = async () => {

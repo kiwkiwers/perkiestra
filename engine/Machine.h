@@ -498,12 +498,14 @@ private:
       t0 = here - song * 60 / bpm * rate();
       if (!runs || !live) {
         unplan();
+        again = 0;
         restart(song);
       } else if (Abs((float)(song - x)) > .03f) { // the song jumped, as at the end of a loop. what is planned and still right stays
         for (auto& r : rec) r.lost = r.lane >= 0 && r.t >= here - 2;
         restart(song);
         look = 0;
-        read();
+        ++again;
+        read(true);
         for (auto& r : rec)
           if (r.lost) {
             e.unplan(r.tag);
@@ -515,8 +517,10 @@ private:
     runs = songRuns;
     state = !want ? 0 : live ? (runs ? 3 : 2) : 1;
   }
-  static double chance(double a, double b, double c) {
-    const double x = a * 374761393. + b * 668265263. + c * 2147483647.;
+  // the first time through, a song always gets the same small strokes. every time a loop goes round, it gets others
+  int again = 0;
+  double chance(double a, double b, double c) const {
+    const double x = a * 374761393. + b * 668265263. + c * 2147483647. + again * 97.;
     u32 h = (u32)(long long)x;
     h = (h ^ (h >> 13)) * 1274126177u;
     h ^= h >> 16;
@@ -528,7 +532,8 @@ private:
     const double c = __builtin_floor(b / g + 1e-9), x = (b - c * g) / g;
     return (c + (x < .5 ? x * (1 + s * .34) : .5 + s * .17 + (x - .5) * (1 - s * .34))) * g;
   }
-  void read() {
+  // round: the song has just jumped. what comes first was already decided before it did
+  void read(bool round = false) {
     if (!pat || !live) return;
     const double b = at(), bps = bpm / 60;
     double most = 0;
@@ -572,8 +577,6 @@ private:
           const bool rev = rv > .001f && when > back0 && chance(c, j * 7 + li, 3) < rv;
           const int kind = rev ? 4 : orn;
           if (when <= cur[kind] || when > to[kind]) continue;
-          if (p < 1 && chance(c, j, li + 11) >= p) continue;
-          if (hu > 0 && p >= 1 && v < .6f && chance(c, j, li + 23) < .05 * hu) continue;
           const double t = t0 + when / bps * rate() + early();
           bool there = false;
           for (auto& r : rec)
@@ -583,6 +586,10 @@ private:
               break;
             }
           if (there) continue;
+          const bool sure = p >= 1 && !(hu > 0 && v < .6f);
+          if (!sure && round) continue;
+          if (p < 1 && chance(c, j, li + 11) >= p) continue;
+          if (!sure && p >= 1 && chance(c, j, li + 23) < .05 * hu) continue;
           if (stepB > 0) e.setStep((float)(stepB / bps));
           e.tag = tags = tags >= 1 << 30 ? 1 : tags + 1;
           e.hit(s, k, cl(v * forceNow, .03f, 1.1f), t, 1, orn | (rev ? 16 : 0));
