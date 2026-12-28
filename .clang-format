@@ -1,0 +1,11 @@
+BasedOnStyle: LLVM
+ColumnLimit: 150
+IndentWidth: 2
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AccessModifierOffset: -2
+SpaceAfterTemplateKeyword: true
+PointerAlignment: Left
+ReflowComments: Never
