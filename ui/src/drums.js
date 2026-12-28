@@ -43,8 +43,16 @@ const SK = [
   "rate",
   "bounce",
   "hand",
+  "b3",
+  "g3",
+  "grn",
+  "rub",
 ];
+/* what lies in it: grains. how many, how loud, their note, ringing, how many clashes a second, how long they go on, how long they take to get going */
+const RK = ["ja", "gn", "gg", "gf", "gt", "gr", "gd", "ga"];
 const GK = ["level", "nb", "ns", "wn", "wg", "wt", "wf", "wl", "jn", "jg", "jf", "jt", "jr", "jd"];
+/* a drum has up to four bodies: skins, a shell, a bell */
+const BODIES = 4;
 const BD = {
   kind: 0,
   f0: 100,
@@ -88,6 +96,10 @@ const SD = {
   rate: 9,
   bounce: 0,
   hand: 0,
+  b3: 0,
+  g3: 0,
+  grn: 0,
+  rub: 0,
 };
 const wood = (f, o = {}) => ({
   kind: 1,
@@ -704,8 +716,9 @@ function flat(id, mix = {}, cloth) {
     const f = skin.b[0].kind ? 0 : 1;
     o.push(skin.res ?? f * 1, skin.rt ?? Math.max(0.1, Math.min(0.35, 0.32 * Math.pow((skin.b[0].f0 || 100) / 60, -0.45))));
     for (let k = 0; k < 4; k++) o.push((SYN[sid] || [1, 1, 1, 1])[k]);
+    for (const k of RK) o.push(add[k] || 0);
   }
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < BODIES; i++) {
     const b = { ...BD, ...(skin.b[i] || {}) };
     if (b.kind === 1 && b.load === undefined) b.load = 0;
     for (const k of BK) o.push(b[k]);
@@ -713,8 +726,16 @@ function flat(id, mix = {}, cloth) {
   for (let i = 0; i < 10; i++) {
     const s = { ...SD, ...(stk.s[i] || {}) };
     if (add !== stk && add.jn && !s.jing) s.jing = 0.4;
+    if (add !== stk && add.gn && !s.grn) s.grn = 0.5;
     if (s.body >= skin.b.length) s.body = s.body % skin.b.length;
-    if (stk.s[i]) s.gain *= (GAINS[mix.stroke || id] || [])[i] || 1;
+    if (s.b3 >= skin.b.length) s.g3 = 0;
+    if (stk.s[i]) {
+      const g = (GAINS[mix.stroke || id] || [])[i] || 1;
+      /* what is shaken goes along, so the balance with the skin stays as it was measured. its energy counts twice */
+      s.jing = Math.min(2, s.jing * Math.sqrt(g));
+      s.grn = Math.min(2, s.grn * Math.sqrt(g));
+      s.gain *= g;
+    }
     for (const k of SK) o.push(s[k]);
   }
   o.push(
@@ -725,10 +746,8 @@ function flat(id, mix = {}, cloth) {
         [0, 0, 0, 0],
       ]
     ).flat(),
-    0,
-    0,
-    0,
+    ...Array(BODIES).fill(0),
   );
   return o;
 }
-if (typeof module !== "undefined") module.exports = { D, flat, LEVELS, GAINS, PAIRS, SYN, BK, SK, GK };
+if (typeof module !== "undefined") module.exports = { D, flat, LEVELS, GAINS, PAIRS, SYN, BK, SK, GK, RK, BD, SD, BODIES };

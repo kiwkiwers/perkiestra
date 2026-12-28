@@ -556,6 +556,10 @@ main {
   height: 100%;
   border-top: 1px solid var(--line);
   padding-top: 8px;
+  grid-template-rows: minmax(0, 1fr);
+}
+.rh > div {
+  min-height: 0;
 }
 #rname {
   font-size: 22px;
@@ -573,6 +577,8 @@ main {
 #steps {
   width: 100%;
   height: 84px;
+  min-height: 46px;
+  flex: 0 1 84px;
   display: block;
   margin: 6px 0 4px;
 }
@@ -1204,4 +1210,547 @@ footer {
 }
 #hostbox .chip.on {
   color: var(--c1);
+}
+/* six groups, and the pages in them */
+#tabs {
+  display: block;
+  padding-bottom: 6px;
+}
+.g6 {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  justify-content: space-between;
+  font-size: 16px;
+}
+#tabs .g6 button {
+  padding: 2px 0 4px;
+  gap: 7px;
+}
+#tabs .g6 button .dot {
+  width: 9px;
+  height: 9px;
+}
+#tabs .g6 button.ch::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--c);
+  margin-left: -1px;
+}
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 0 18px;
+  min-height: 30px;
+  font-size: 14px;
+}
+.names {
+  display: flex;
+  gap: 0 16px;
+  flex: 1;
+}
+.pn {
+  display: inline-flex;
+  align-items: center;
+}
+.pn > button:first-child.on {
+  color: var(--c) !important;
+}
+.pn.lk1 > button:first-child::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--dim);
+  margin-right: -1px;
+}
+.mark {
+  background: none;
+  border: 0;
+  padding: 4px 5px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+}
+.mark i {
+  width: 6px;
+  height: 6px;
+  background: var(--c, var(--c8));
+  display: block;
+  transition: transform 0.15s;
+}
+.mark:hover i {
+  transform: scale(1.6);
+  background: var(--ink);
+}
+.ptools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+#tabs .slash button {
+  display: inline;
+}
+.lockw {
+  color: var(--faint) !important;
+}
+.lockw::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--faint);
+}
+.lockw.on {
+  color: var(--ink) !important;
+}
+.lockw.on::before {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+/* a small picture of every drum */
+.ic {
+  width: 22px;
+  height: 18px;
+  flex: none;
+  display: inline-block;
+}
+.ic svg {
+  width: 22px;
+  height: 18px;
+  display: block;
+}
+#lib button {
+  padding: 2px 0;
+}
+.fav {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--faint);
+  flex: none;
+  margin-left: auto;
+  margin-right: 8px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  cursor: pointer;
+}
+small + .fav {
+  margin-left: 0;
+}
+button:hover > .fav,
+button:focus-within > .fav,
+.fav.on {
+  opacity: 1;
+}
+.fav:hover {
+  border-color: var(--c8);
+}
+.fav.on {
+  background: var(--c8);
+  border-color: var(--c8);
+}
+.x {
+  font-style: normal;
+  color: var(--faint);
+  padding: 0 6px;
+  opacity: 0;
+}
+button:hover > .x {
+  opacity: 1;
+}
+.x:hover {
+  color: var(--c7);
+}
+#elist {
+  columns: 3;
+  max-width: min(700px, 94vw);
+  max-height: 86vh;
+  overflow: auto;
+}
+#elist button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+#elist .fav {
+  margin-right: 0;
+}
+/* the menu behind the right mouse button */
+#cmenu {
+  position: absolute;
+  z-index: 12;
+  background: var(--chip);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45);
+  border-radius: 2px;
+  padding: 10px 14px 12px;
+  width: 262px;
+  font-size: 14px;
+}
+.mrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.mrow span {
+  white-space: nowrap;
+}
+.mrow input {
+  background: var(--track);
+  border: 0;
+  border-radius: 2px;
+  padding: 3px 8px;
+  width: 100%;
+  text-align: right;
+}
+#cmenu > button {
+  display: block;
+  background: none;
+  border: 0;
+  padding: 3px 0;
+  color: var(--dim);
+  text-align: left;
+  width: 100%;
+}
+#cmenu button:hover {
+  color: var(--ink);
+}
+#cmenu .hd {
+  margin: 8px 0 2px;
+  padding-top: 7px;
+  border-top: 1px solid var(--chip2);
+}
+#cmenu .lk {
+  grid-template-columns: minmax(0, 1fr) 100px 16px;
+}
+.mwrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.mwrap button {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: var(--dim);
+}
+.mwrap .new {
+  color: var(--c5);
+}
+/* mixer */
+#mix {
+  display: grid;
+  gap: 0 14px;
+  height: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.strip {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px 2px;
+  border-radius: 2px;
+  min-height: 0;
+}
+.strip.on {
+  background: var(--panel);
+}
+.strip.dim .fader,
+.strip.dim .v {
+  opacity: 0.4;
+}
+.strip .lb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-align: left;
+}
+.fader {
+  flex: 1;
+  min-height: 60px;
+  display: flex;
+  gap: 5px;
+  margin: 8px 0 4px;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.fader .bar {
+  height: 100%;
+  margin: 0;
+}
+.vu {
+  width: 5px;
+  position: relative;
+  background: var(--track);
+}
+.vu i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--c);
+}
+.strip .v {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.msw {
+  display: flex;
+  gap: 12px;
+}
+.msw button {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: var(--faint);
+  font-size: 14px;
+}
+.msw button:hover {
+  color: var(--ink);
+}
+.msw button.on {
+  color: var(--c);
+}
+.strip .hs {
+  margin-top: 2px;
+  padding-top: 0;
+}
+.strip .hb {
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+  padding: 2px 0 6px;
+}
+/* the room */
+.ro {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 26px;
+  height: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.rov {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#roomc {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: block;
+}
+#rtext {
+  font-size: 14px;
+  color: var(--dim);
+  margin: 6px 0 2px;
+}
+#plhall .hb {
+  min-width: 110px;
+}
+/* the workshop */
+#bench {
+  width: 100%;
+  height: 334px;
+  touch-action: none;
+  display: block;
+}
+#make {
+  display: grid;
+  grid-template-columns: 154px 158px 158px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0 20px;
+  height: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.wc {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.wp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+.wp.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+.wp.row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 0;
+}
+.wp button,
+.wst button {
+  background: none;
+  border: 0;
+  padding: 1px 0;
+  color: var(--dim);
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+.wp button:hover,
+.wst button:hover {
+  color: var(--ink);
+}
+.wp button.on {
+  color: var(--c7);
+}
+.wc > .hb,
+.wed > .hb {
+  font-size: 14px;
+  padding: 2px 0 5px;
+  margin-bottom: 1px;
+}
+.hd2 {
+  font-size: 13px;
+  color: var(--faint);
+}
+.wst {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+.wst button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+}
+.wst button i:first-child {
+  font-style: normal;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  font-size: 12px;
+  text-align: center;
+  background: var(--chip);
+  color: var(--dim);
+  flex: none;
+}
+.wst button.on {
+  color: var(--ink);
+}
+.wst button.on i:first-child {
+  background: var(--ink);
+  color: var(--bg);
+}
+.wst .add {
+  color: var(--c7);
+}
+.wst .x {
+  margin-left: auto;
+}
+.wed {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 4px;
+}
+.wr {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+}
+.wfoot {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+#taste {
+  font-size: 13px;
+  padding: 1px 9px;
+  background: none;
+  color: var(--faint);
+}
+#taste.on {
+  color: var(--dim);
+}
+#keys .row {
+  flex-wrap: nowrap;
+}
+#hint {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#klay {
+  white-space: nowrap;
+  margin-left: auto;
+  margin-right: 26px;
+}
+#klay .slash,
+#orn {
+  flex-wrap: nowrap;
+}
+@media (max-width: 1000px) {
+  .ro,
+  #make,
+  #mix {
+    height: auto;
+  }
+  #roomc {
+    height: 220px;
+    flex: none;
+  }
+  #make {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .fader {
+    height: 110px;
+    flex: none;
+  }
+  #keys .row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 620px) {
+  .ro,
+  #make {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g6 {
+    grid-template-columns: repeat(3, auto);
+  }
+  #mix {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    row-gap: 14px;
+  }
+  #elist {
+    columns: 1;
+  }
+  .wfoot {
+    flex-wrap: wrap;
+  }
+}
+.mac.off {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.sheet #macros {
+  display: none;
+}
+.sheet #pages {
+  height: 384px;
+}
+@media (max-width: 1000px) {
+  .sheet #pages {
+    height: auto;
+  }
 }

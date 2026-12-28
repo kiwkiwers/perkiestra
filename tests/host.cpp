@@ -84,13 +84,14 @@ int main (int argc, char** argv)
     double others = 0; for (size_t i = 1; i < r.level.size(); ++i) others += r.level[i];
     check (others == 0, "the other outputs are silent until they are asked for");
     r.run (4.0, 256);
-    r.run (.5, 256, { { .05, on (36, 20) } }); const float soft = db (r.level[0]); r.run (4.0, 256);
-    r.run (.5, 256, { { .05, on (36, 120) } }); const float loud = db (r.level[0]); r.run (4.0, 256);
+    // no two strokes are the same, so it takes a few of them
+    const auto strokes = [&] (int v) { double sum = 0; for (int i = 0; i < 6; ++i) { r.run (.5, 256, { { .05, on (36, v) } }); sum += r.level[0]; r.run (2.0, 256); } return db (sum / 6); };
+    const float soft = strokes (20), loud = strokes (120);
     std::printf ("       velocity 20: %.1f dB, 120: %.1f dB\n", soft, loud);
     check (loud - soft > 12, "single strokes follow velocity");
     r.set ("force", "ppp, 0%");
-    r.run (.5, 256, { { .05, on (36, 120) } });
-    check (std::abs (db (r.level[0]) - loud) < 2.5f, "and not the force of the rhythm");
+    const float same = strokes (120);
+    check (std::abs (same - loud) < 2.5f, "and not the force of the rhythm: " + juce::String (same, 1) + " dB");
     r.set ("force", "f, 70%"); r.run (4.0, 256);
     r.run (.6, 256, { { .0, juce::MidiMessage::controllerEvent (1, 1, 10) } }); r.wait (120);
     check (std::abs (r.knob ("force")->getValue() - 10 / 127.0f) < .02f, "the mod wheel moves the force, and the host sees it: " + r.knob ("force")->getCurrentValueAsText());
@@ -115,6 +116,22 @@ int main (int argc, char** argv)
     check (r.level.size() == 9 && db (r.level[1]) > -60 && db (r.level[2]) > -60 && db (r.level[3]) > -60, "every drum has an output of its own");
     check (db (r.level[0]) < db (r.level[1]) && db (r.level[0]) > -75, "the hall stays in the main one");
     r.set ("outputs apart", "off"); r.song.runs = false; r.set ("play the rhythm", "off"); r.run (4.0, 256);
+
+    std::printf ("solo, hall, places\n");
+    {
+        const auto play = [&] { r.run (.6, 256, { { .05, on (36, 110) }, { .3, on (48, 110) } }); };
+        r.set ("outputs apart", "on"); r.set ("drum 2 solo", "on"); r.run (1.0, 256); play();
+        check (db (r.level[1]) < -90 && db (r.level[2]) > -60, "solo leaves one drum");
+        r.set ("drum 2 solo", "off"); r.run (3.0, 256);
+        r.set ("space", "80%"); r.set ("drum 1 hall", "0%"); r.set ("drum 2 hall", "0%"); r.run (1.0, 256); play(); const float dry = db (r.level[0]);
+        r.set ("drum 1 hall", "100%"); r.set ("drum 2 hall", "100%"); r.run (1.0, 256); play(); const float wet = db (r.level[0]);
+        std::printf ("       %.1f and %.1f dB\n", dry, wet);
+        check (wet - dry > 12, "every drum has its own share of the hall");
+        r.set ("outputs apart", "off");
+        for (const auto* place : { "studio", "church", "cave", "cistern", "courtyard", "forest", "open land", "gorge" }) { r.set ("place", place); play(); }
+        check (r.bad == 0 && r.knob ("place")->getCurrentValueAsText() == "gorge", "and there are places to go to");
+        r.set ("place", "concert hall"); r.set ("space", "30%"); r.run (4.0, 256);
+    }
 
     std::printf ("look ahead\n");
     check (r.p->getLatencySamples() == 0, "no delay when played by hand");

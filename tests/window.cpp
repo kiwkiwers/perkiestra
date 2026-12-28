@@ -1,5 +1,6 @@
 // Opens the plugin's window in a small host and keeps it playing in real time, without a sound card, so that somebody (or a script) can click in it.
-//   perkiestra_window_test <perkiestra.vst3> <seconds> [song] [moves]     song: the song runs too, at 120 bpm. moves: the host moves things, then opens another project
+//   perkiestra_window_test <perkiestra.vst3> <seconds> [song] [moves] [file]     file: writes a second of the song to a file in the end, with the window
+//   still open: whatever it shows, the ensemble has to be in it. song: the song runs too, at 120 bpm. moves: the host moves things, then opens another project
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -42,7 +43,7 @@ int main (int argc, char** argv)
     float most = 0;
     juce::MemoryBlock before;
     {
-        Player player (*p, song);
+        auto player = std::make_unique<Player> (*p, song);
         std::unique_ptr<juce::AudioProcessorEditor> e (p->createEditorAndMakeActive());
         if (e == nullptr) { std::printf ("no window\n"); return 1; }
         juce::DocumentWindow w ("perkiestra", juce::Colours::black, 0);
@@ -60,9 +61,32 @@ int main (int argc, char** argv)
             if (how.contains ("moves") && i == 4) p->getStateInformation (before);
             if (how.contains ("moves") && i == 9) p->setStateInformation (before.getData(), (int) before.getSize());
             juce::MessageManager::getInstance()->runDispatchLoopUntil (1000);
-            const float x = player.top.exchange (0); most = juce::jmax (most, x);
+            const float x = player->top.exchange (0); most = juce::jmax (most, x);
             juce::String moved; for (auto* q : p->getParameters()) if (! q->getName (30).startsWith ("MIDI CC") && std::abs (q->getValue() - q->getDefaultValue()) > .001f) moved << q->getName (30) << " " << q->getCurrentValueAsText() << ", ";
             std::printf ("%d s: peak %.2f  %s\n", i + 1, x, moved.toRawUTF8()); std::fflush (stdout);
+        }
+        if (how.contains ("file"))
+        {
+            player.reset();
+            for (auto* q : p->getParameters()) if (q->getName (30) == "outputs apart") q->setValueNotifyingHost (1.0f);
+            const auto second = [&] (const char* what)
+            {
+                juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), 480);
+                float drums = 0;
+                for (int i = 0; i < 100; ++i)
+                {
+                    juce::MidiBuffer m; if (i == 5) m.addEvent (juce::MidiMessage::noteOn (1, 36, (juce::uint8) 110), 0);
+                    b.clear(); p->processBlock (b, m); drums = juce::jmax (drums, b.getMagnitude (2, 0, 480));
+                }
+                std::printf ("%s: the first drum of the ensemble %.3f\n", what, drums);
+                return drums;
+            };
+            second ("live");
+            p->setNonRealtime (true); p->prepareToPlay (48000.0, 480);
+            const bool there = second ("to a file") > .01f;
+            p->setNonRealtime (false); p->prepareToPlay (48000.0, 480);
+            second ("live again");
+            if (! there) { std::printf ("FAIL: the ensemble is not in the file\n"); most = 9; }
         }
         w.clearContentComponent(); w.setVisible (false); e.reset();
     }

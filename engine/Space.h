@@ -78,7 +78,7 @@ struct Lis {
   Vec at;
   float c = 1, s = 0;
   int set = 1;
-  float ref = 4, law = .8f, sr = 48000;
+  float ref = 4, law = .8f, sr = 48000, slow = 1;
 }; // the listener: where, looking where (cosine and sine), with which head
 
 // one sound on its way from one place to two ears
@@ -105,6 +105,7 @@ struct Ray {
     const float law = .47f * Pow(4 / mx(.45f, r), L.law);
     side1 = gain * law * .6f * mn(1.f, 1.5f / r);
     lp = wall > 0 ? wall : 1 / (1 + .006f * r);
+    if (L.slow != 1) lp = 1 - Pow(1 - lp, L.slow);
     if (L.set > 0) {
       const float R = kHeadRadius[L.set];
       for (int e = 0; e < 2; ++e) { // to each ear: straight where it can, around the head where it can't
@@ -231,6 +232,10 @@ struct Room {
     y1 = mx(y1, p.y + 1.5f);
     z0 = mn(z0, p.z - .9f);
     z1 = mx(z1, p.z + 1.5f);
+  }
+  Room() = default;
+  explicit Room(const PlaceS& p) {
+    for (int i = 0; i < 6; ++i) (&x0)[i] = p.wall[i];
   }
   void ease(const Room& to, float k) {
     float* a = &x0;

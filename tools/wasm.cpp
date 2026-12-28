@@ -5,7 +5,7 @@ void* memcpy (void* d, const void* s, unsigned long n) { unsigned char* p = (uns
 #define EXP(n) __attribute__ ((export_name (#n)))
 static Machine M;
 static Engine& E = M.e;
-static float rooms[PARTS][2][42000], oL[1024], oR[1024];
+static float rooms[PARTS][2][48000], oL[1024], oR[1024];
 static int turnOf[PARTS];
 static float scratch[QALL + NP];
 extern "C" {
@@ -44,6 +44,7 @@ EXP (rollPress) void w_rollPress (int s, int st, float v) { E.rollPress (s, st, 
 EXP (rollOff) void w_rollOff (int s, int st) { E.rollOff (s, st); }
 EXP (damp) void w_damp (int s) { E.dampS (s); }
 EXP (stop) void w_stop() { E.stop(); }
+EXP (at_place) void w_at_place (int i) { E.setPlace (i, true); }
 EXP (time) double w_time() { return E.tm(); }
 EXP (level) float w_level (int s) { return E.lvl (s); }
 EXP (alive) int w_alive() { return E.alive(); }
@@ -59,6 +60,7 @@ EXP (play) void w_play (int on) { M.play (on); }
 EXP (alone) void w_alone() { M.alone(); }
 EXP (tempo) void w_tempo (double b) { M.tempo (b); }
 EXP (hush) void w_hush() { M.hush(); }
+EXP (still) void w_still (int part) { M.still (part); }
 EXP (strike) void w_strike (int s, int k, float v, int orn, float tone) { M.hit (s, k, v, orn, tone); }
 EXP (midi) void w_midi (int s, int a, int b) { M.midi (s, a, b, 0); }
 EXP (way) void w_way (int w) { M.way = w; }

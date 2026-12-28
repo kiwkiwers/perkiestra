@@ -40,7 +40,7 @@ struct Seat {
   float gain = 1, lv = 0, nA = 1, nB = 1;
   bool mute = false, hush = false, fresh = true;
   Vec at, v;
-  float close = 1, dir = 0, r = 5;
+  float close = 1, dir = 0, r = 5, wet = 1;
   Ray wall[6];
   int idle = 9999, wr = 0;
   float line[kLine];
@@ -72,6 +72,8 @@ public:
   bool stir = true;
   float extB[B] = {};
   float gLim = 1, hallD = -1, hallT = -1;
+  int placeWant = 0, placeNow = 0;
+  float there = 1, thereWas = 1; // the walls fade out, others take their place, and fade in again
   int turnP = 0;
   bool split = false;
   alignas(16) float oL[1024], oR[1024], soL[SEATS][1024], soR[SEATS][1024];
@@ -83,9 +85,11 @@ public:
     ready();
     heads.make(sr);
     lis.sr = sr;
+    lis.slow = own_.slow;
     for (auto& q : pl) q.d.join(cx);
     for (auto& f : fxs) f.cx = cx;
     tank.cx = hall.cx = cx;
+    hall.go(0);
     hall.set(base.decay, base.tone);
     tank.prepare();
     for (int i = 0; i < SEATS; ++i) {
@@ -98,7 +102,24 @@ public:
     par = stage = base;
     for (int i = 0; i < 8; ++i) mods[i].rg.seed(i * 31 + 9);
   }
-  float* tau(int slot) { return own_.learnt[slot < 0 || slot >= SEATS * 6 ? 0 : slot]; }
+  void setPlace(int i, bool now_) {
+    placeWant = i < 0 || i >= kPlaces ? 0 : i;
+    if (now_) moveTo();
+  }
+  void moveTo() {
+    placeNow = placeWant;
+    hall.go(placeNow);
+    hallD = -1;
+    room = Room(PLACES[placeNow]);
+    room.hold(lis.at);
+    for (auto& S : seat) {
+      if (S.count) room.hold(S.at);
+      for (auto& w : S.wall) w.reset();
+    }
+    stir = true;
+    settle = 400;
+  }
+  float* tau(int slot) { return own_.learnt[slot < 0 || slot >= TAUS ? 0 : slot]; }
   // tables that are the same for everybody, made once
   static void ready() {
     static const bool done = [] {
@@ -609,6 +630,36 @@ public:
     for (auto& p : pl)
       for (auto& r : p.roll) r.on = false;
   }
+  // every sound gone, also what is still in the room. it is a lot of memory, so it is wiped in pieces, one in every block
+  static constexpr int kWipes = 20;
+  void still(int part) {
+    if (part == 0) {
+      stop();
+      for (auto& S : seat) {
+        for (float& v : S.line) v = 0;
+        for (auto& w : S.wall) w.reset();
+        S.idle = 9999;
+        S.lv = 0;
+      }
+      for (float& v : extB) v = 0;
+      tank.still();
+      stir = true;
+      settle = 400;
+    } else if (part <= 7)
+      for (int i = (part - 1) * 4; i < part * 4 && i < MAXP; ++i) {
+        Player& q = pl[i];
+        q.amp = 0;
+        q.age = 9;
+        q.d.still();
+        if (q.idle > kLine / B + 2) continue;
+        q.idle = 9999;
+        for (int n = 0; n < kLine; ++n) q.line[n] = q.sline[n] = 0;
+        q.way.reset();
+      }
+    else if (part <= 9)
+      for (int i = (part - 8) * 4; i < (part - 7) * 4; ++i) fxs[i].still();
+    else hall.still(part - 10);
+  }
   double tm() { return now; }
   // take back what the pattern had planned. what: only the strokes with this tag
   void unplan(int what) {
@@ -678,6 +729,14 @@ public:
           } else stroke(w, st, e.hand, e.v, at, bk);
         }
       }
+    thereWas = there;
+    if (placeWant != placeNow) {
+      there -= B / (.05f * SR);
+      if (there <= 0) {
+        there = 0;
+        moveTo();
+      }
+    } else if (there < 1) there = mn(1.f, there + B / (.14f * SR));
     space();
     float l[B], r[B], hl[B], hr[B], sb[SEATS][B], nx[B], bL[SEATS][B], bR[SEATS][B], wL[SEATS][B], wR[SEATS][B], spr[B];
     bool busy[SEATS], sprs = false;
@@ -702,6 +761,7 @@ public:
       q.d.hear = 1 - sg;
       const bool lv = q.d.live() || (par.answer > 0 && Abs(extB[0]) + Abs(extB[17]) > 3e-5f);
       if (S.count) q.wt = cl(S.nA + (S.nB - S.nA) * par.morph - q.k, 0, 1);
+      const bool woke = lv && q.idle > kLine / B + 2;
       if (lv) {
         q.d.run(l, r, extB);
         q.idle = 0;
@@ -711,7 +771,9 @@ public:
         for (int n = 0; n < B; ++n) l[n] = r[n] = 0;
       }
       const float full = (S.mute ? 0 : S.gain) * q.wt * (par.level == 0 ? 1.f : Ex2(par.level / 6.02f)) / Sqrt(1 + .55f * (S.count - 1)),
-                  want = S.hush ? q.amp * .8f : q.age > .02f ? q.amp + (full - q.amp) * .3f : full, st = (want - q.amp) / B;
+                  want = woke ? full : S.hush ? q.amp * .8f : q.age > .02f ? q.amp + (full - q.amp) * .3f : full, st = woke ? 0.f : (want - q.amp) / B;
+      // it was asleep: whatever was turned meanwhile, it begins where the knobs are now
+      if (woke) q.amp = full;
       float a = q.amp, pk = 0;
       q.amp = want;
       for (int n = 0; n < B; ++n) {
@@ -732,7 +794,8 @@ public:
       q.wr = (q.wr + B) & (kLine - 1);
     }
     for (int n = 0; n < B; ++n) extB[n] = cl(nx[n], -3, 3);
-    const float em = .15f + 1.1f * stage.mix;
+    const PlaceS& here = PLACES[placeNow];
+    const float em = (.15f + 1.1f * stage.mix) * here.early, thS = (there - thereWas) / B;
     for (int s = 0; s < SEATS; ++s) {
       Seat& S = seat[s];
       if (!S.count) continue;
@@ -763,22 +826,27 @@ public:
           bR[s][n] *= k;
         }
       }
+      if (busy[s] && S.idle > kLine / B + 2) S.wet = par.wet;
       if (busy[s]) S.idle = 0;
       else if (++S.idle > kLine / B + 2) continue;
       for (int n = 0; n < B; ++n) S.line[(S.wr + n) & (kLine - 1)] = sb[s][n];
-      static const float soak[6] = {.42f, .42f, .36f, .40f, .30f, .34f}, back[6] = {.50f, .50f, .46f, .42f, .44f, .58f};
       for (int i = 0; i < 6; ++i) {
-        if (stir || !S.wall[i].set || !S.wall[i].done) S.wall[i].aim(heads, lis, room.mirror(S.at, i), back[i], soak[i]);
+        if (here.back[i] <= 0) continue;
+        if (stir || !S.wall[i].set || !S.wall[i].done) S.wall[i].aim(heads, lis, room.mirror(S.at, i), here.back[i], here.soak[i]);
         S.wall[i].run(S.line, nullptr, S.wr, T, wL[s], wR[s]);
       }
       S.wr = (S.wr + B) & (kLine - 1);
       {
         const float pn = Sin(S.dir) * .8f, g = .17f * Pow(5 / mx(1.f, S.r), .2f), gl = g * Sqrt(1 - .6f * pn), gr = g * Sqrt(1 + .6f * pn);
+        // how much of the place this drum gets: none of it, as much as the others, more
+        const float w0 = S.wet, w1 = par.wet, e0 = Pow(mx(1e-6f, w0), .7f) * em, e1 = Pow(mx(1e-6f, w1), .7f) * em;
+        S.wet = w1;
         for (int n = 0; n < B; ++n) {
-          hl[n] += sb[s][n] * gl + wL[s][n] * .5f;
-          hr[n] += sb[s][n] * gr + wR[s][n] * .5f;
-          wL[s][n] = bL[s][n] + wL[s][n] * em;
-          wR[s][n] = bR[s][n] + wR[s][n] * em;
+          const float u = (n + 1) / (float)B, wt = w0 + (w1 - w0) * u, ee = (e0 + (e1 - e0) * u) * (thereWas + thS * n);
+          hl[n] += (sb[s][n] * gl + wL[s][n] * .5f) * wt;
+          hr[n] += (sb[s][n] * gr + wR[s][n] * .5f) * wt;
+          wL[s][n] = bL[s][n] + wL[s][n] * ee;
+          wR[s][n] = bR[s][n] + wR[s][n] * ee;
         }
       }
     }
@@ -816,7 +884,8 @@ public:
     gWas = par.gain;
     for (int n = 0; n < B; ++n) {
       gn += gs;
-      float a = (dl[n] + wl[n] * wm) * gn, b = (dr[n] + wr[n] * wm) * gn;
+      const float wn = wm * (thereWas + thS * n);
+      float a = (dl[n] + wl[n] * wn) * gn, b = (dr[n] + wr[n] * wn) * gn;
       const float p = mx(Abs(a), Abs(b));
       const float t = p > .8f ? .8f / p : 1;
       gLim += (t - gLim) * (t < gLim ? .25f : .00012f * own_.slow);
@@ -872,7 +941,7 @@ public:
     if (set != lis.set || law != lis.law) any = true;
     lis.set = set;
     lis.law = law;
-    Room to;
+    Room to(PLACES[placeNow]);
     to.hold(lis.at);
     float rm = 1e9f;
     for (int s = 0; s < SEATS; ++s) {

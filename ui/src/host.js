@@ -41,9 +41,13 @@ const Q = {
     play: 37,
     look: 38,
     apart: 39,
+    place: 40,
   },
   QN = Object.fromEntries(Object.entries(Q).map(([k, v]) => [v, k])),
-  QS = ["a", "d", "h", "vol", "mute"], // of every seat, from 40 on
+  NQ = 41, // so many for the whole stage
+  QS = ["a", "d", "h", "vol", "mute", "solo", "wet"], // of every drum, one after the other, from QSEAT on
+  QSEAT = 48,
+  QALL = QSEAT + 8 * QS.length,
   PIECE = { motion: 8, keys: 9, pattern: 10, goal: 11, mine: 12 };
 const Host = (() => {
   const back = window.__JUCE__?.backend,
@@ -55,9 +59,13 @@ const Host = (() => {
     return btoa(s);
   };
   H.send = (m) => {
-    if (m.piece) m = { ...m, piece: m.piece.map(([p, d]) => [p, d ? b64(d) : ""]) };
-    if (m.q) m = { ...m, q: Object.entries(m.q).flatMap(([k, v]) => [+k, +v]) };
-    back.emitEvent("ui", m);
+    const plain = (m) => {
+      if (m.piece) m = { ...m, piece: m.piece.map(([p, d]) => [p, d ? b64(d) : ""]) };
+      if (m.q) m = { ...m, q: Object.entries(m.q).flatMap(([k, v]) => [+k, +v]) };
+      return m;
+    };
+    if (m.bench) m = { ...m, bench: plain(m.bench) };
+    back.emitEvent("ui", plain(m));
   };
   /* everything the page keeps between days: ensembles of your own and drums it was taught */
   H.keep = (key, value) => {
@@ -73,7 +81,7 @@ const Host = (() => {
   };
   H.listen = (f) => back.addEventListener("host", f);
   if (!H.on)
-    for (const key of ["own", "learned", "ears"])
+    for (const key of ["own", "learned", "ears", "rhythms", "fav", "taste"])
       try {
         H.store[key] = JSON.parse(localStorage.getItem("perkiestra." + key) || "null");
       } catch (e) {}

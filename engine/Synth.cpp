@@ -33,6 +33,7 @@ public:
   void way(int w) override { m.way = w < 0 || w > 5 ? 0 : w; }
   void alone() override { m.alone(); }
   void hush() override { m.hush(); }
+  void still(int part) override { m.still(part); }
   int latency() const override { return m.early(); }
   void process(float* l, float* r, float* const* each, int n, bool runs, double beat, double bpm) override {
     NoTinyNumbers guard;
@@ -50,6 +51,7 @@ public:
       r.at[i * 3 + 1] = v.y;
       r.at[i * 3 + 2] = v.z;
     }
+    for (int i = 0; i < 8; ++i) r.seat[i] = m.e.lvl(i);
     r.turn = Atan2(m.e.lis.s, m.e.lis.c) * 57.29578f;
     r.beat = (float)m.beat();
     r.peak = r.peak > m.peak ? r.peak : m.peak;

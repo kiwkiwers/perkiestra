@@ -57,6 +57,11 @@ struct Fx {
     const float a = mn(4.f, Abs(x)), t = a * (27 + a * a) / (27 + 9 * a * a);
     return x < 0 ? -mn(1.f, t) : mn(1.f, t);
   }
+  void still() {
+    on = false;
+    live = 1;
+    for (int c = 0; c < 2; ++c) held[c] = sm[c] = al[c] = dl[c] = dc[c] = 0;
+  }
   bool busy() const { return dr > .001f || cr > .001f || on || live < .999f; }
   bool run(float* L, float* R, const P& p) {
     const bool need = p.drive > .003f || p.crush > .003f || p.skip > .003f || dr > .001f || cr > .001f || on || live < .999f;
@@ -173,6 +178,13 @@ struct Tank {
     a1 = 1 - Exp(-TAU * 3000 / SR);
     a2 = 1 - Exp(-TAU * 6000 / SR);
   }
+  void still() {
+    for (f4& v : ap) v = v4(0);
+    for (f4& v : hf) v = v4(0);
+    for (int i = 0; i < CAP; ++i) lA[i] = lB[i] = v4(0);
+    lp = lpH = v4(0);
+    hp = in1 = e = 0;
+  }
   void run(float x, float& l, float& r) {
     hp += (x - hp) * (TAU * 90 / SR);
     x -= hp;
@@ -221,46 +233,149 @@ struct Tank {
   }
 };
 
+// ---- places ----
+// what stands around the drums. walls: left, right, behind, in front, floor, ceiling, in metres from where you are. they move out of the way of whoever stands further away.
+// back and soak: how much each of them gives back, and how bright (left, right, in front, behind, ceiling, floor)
+// long: seconds until the hall is gone. high: how much of that is left at 4 kHz. size: how far apart its echoes are. level: how much of it there is
+// echoes: things far away that answer one by one
+struct PlaceS {
+  float wall[6], back[6], soak[6], early, longT, high, size, pre, level, low;
+  int echoes;
+  float first, last, echo, dull, thin;
+};
+constexpr int kPlaces = 12;
+static const PlaceS PLACES[kPlaces] = {
+    // concert hall
+    {{-11, 11, -8, 20, -1.6f, 8}, {.50f, .50f, .46f, .42f, .44f, .58f}, {.42f, .42f, .36f, .40f, .30f, .34f}, 1, 2.2f, .47f, 1, .02f, 1, 57, 0, 0, 0, 0, 0, 0},
+    // studio: curtains, carpet
+    {{-3.4f, 3.4f, -3, 5.6f, -1.5f, 1.6f}, {.24f, .26f, .20f, .18f, .16f, .30f}, {.16f, .18f, .15f, .15f, .14f, .14f}, .8f, .30f, .8f, .26f, .002f, 1, 80, 0, 0, 0, 0, 0, 0},
+    // wooden room
+    {{-4.3f, 4.1f, -3.4f, 6.6f, -1.6f, 1.3f}, {.58f, .55f, .50f, .52f, .50f, .62f}, {.46f, .48f, .42f, .44f, .40f, .42f}, 1, .72f, .82f, .40f, .003f, 1, 65, 0, 0, 0, 0, 0, 0},
+    // church: stone, high
+    {{-13, 13, -14, 34, -1.6f, 18}, {.62f, .62f, .58f, .60f, .42f, .70f}, {.50f, .50f, .46f, .48f, .36f, .56f}, 1, 5.6f, .36f, 1.42f, .034f, 1, 48, 0, 0, 0, 0, 0, 0},
+    // temple: old wood under a big roof
+    {{-8, 8, -5.5f, 12.5f, -1.6f, 5.6f}, {.36f, .36f, .40f, .22f, .34f, .60f}, {.32f, .32f, .34f, .26f, .24f, .40f}, 1, 1.35f, .62f, .78f, .012f, 1, 60, 0, 0, 0, 0, 0, 0},
+    // cave: rock on every side, none of it even
+    {{-5.2f, 7.4f, -4.4f, 12, -1.6f, 3.6f}, {.70f, .64f, .60f, .66f, .62f, .66f}, {.38f, .34f, .30f, .34f, .30f, .36f}, 1.1f, 3.1f, .45f, .92f, .007f, 1, 36, 7, .021f, .098f, .34f, .30f, 90},
+    // cistern: water under it, an empty tank
+    {{-9, 9, -8, 24, -1.3f, 4.4f}, {.78f, .78f, .74f, .74f, .72f, .86f}, {.44f, .44f, .40f, .40f, .40f, .60f}, 1, 11, .22f, 1.4f, .012f, 1, 34, 0, 0, 0, 0, 0, 0},
+    // courtyard: four stone walls and the sky
+    {{-9.2f, 8.8f, -7, 14.5f, -1.6f, 30}, {.70f, .70f, .66f, .64f, 0, .62f}, {.52f, .52f, .48f, .48f, 0, .50f}, 1, 1.15f, .62f, .95f, .030f, 1, 70, 5, .074f, .33f, .22f, .40f, 140},
+    // tent: cloth above, grass below
+    {{-6, 6, -4.5f, 10.5f, -1.6f, 3.2f}, {.13f, .13f, .12f, .11f, .17f, .18f}, {.13f, .13f, .12f, .12f, .12f, .12f}, .9f, .38f, .45f, .55f, .004f, 1, 90, 0, 0, 0, 0, 0, 0},
+    // forest: soft ground, and every trunk gives a little back
+    {{-30, 30, -30, 40, -1.6f, 40}, {0, 0, 0, 0, 0, .15f}, {0, 0, 0, 0, 0, .10f}, 1, 1.45f, .9f, 1.5f, .055f, 1, 260, 16, .019f, .31f, .30f, .62f, 480},
+    // open land: the ground, and the wind
+    {{-60, 60, -60, 60, -1.6f, 60}, {0, 0, 0, 0, 0, .26f}, {0, 0, 0, 0, 0, .16f}, 1, .5f, .5f, 1.5f, .1f, 1, 200, 0, 0, 0, 0, 0, 0},
+    // gorge: one rock face close by, the others far away
+    {{-60, 9.5f, -60, 60, -1.6f, 60}, {0, .56f, 0, 0, 0, .42f}, {0, .36f, 0, 0, 0, .28f}, 1, 2.7f, .5f, 1.6f, .16f, 1, 60, 5, .37f, 1.21f, .62f, .20f, 110},
+};
+// so that the same amount of hall is as much hall in every place. measured by tests/places.mjs
+static const float EVENPLACE[kPlaces] = {1, 1.3f, .72f, .93f, .95f, .88f, .74f, .6f, 1.6f, 1.15f, .25f, .6f};
+
 // ---- hall ----
 struct Hall {
   Cx* cx = nullptr;
-  static constexpr int N = 16, Z = 8192;
+  static constexpr int N = 16, Z = 32768, EZ = 1 << 17, PZ = 1 << 16;
   float buf[N][Z];
   int w = 0, len[N];
-  float lp[N], hp[N], g[N], a1 = .5f, ap[2][4][1024];
-  int aw = 0;
+  float lp[N], g[N], a1 = .5f, ap[2][4][4096], level = 1, low = .9925f;
+  int aw = 0, al[2][4] = {};
   float hpx[2], hpy[2];
   float lfo = 0;
-  float pre[2][8192];
-  int pw = 0;
-  void set(float T, float tone) {
+  float pre[2][PZ];
+  int pw = 0, pd = 960;
+  const PlaceS* at = PLACES;
+  // echoes from far away
+  int ne = 0, et[16];
+  float eg[16][2], er[EZ], el = 0, eh = 0, ea = .5f, eb = .01f;
+  int ew = 0;
+  void go(int place) {
+    at = PLACES + place;
+    level = at->level * EVENPLACE[place];
+    low = Exp(-TAU * at->low / SR);
+    pd = (int)cl(at->pre * SR, 1, PZ - 8);
+    static const int A[2][4] = {{211, 337, 523, 787}, {229, 317, 547, 761}};
+    const float k = SR / 48000 * (at->size < 1 ? .35f + .65f * at->size : 1.f);
+    for (int c = 0; c < 2; ++c)
+      for (int i = 0; i < 4; ++i) al[c][i] = (int)cl(A[c][i] * k, 3, 4090);
+    ne = at->echoes;
+    ea = at->dull > 0 ? 1 - Pow(1 - at->dull, cx->slow) : 1;
+    eb = 1 - Exp(-TAU * at->thin / SR);
+    Rng q;
+    q.seed(place * 77 + 5);
+    for (int i = 0; i < ne; ++i) {
+      // later ones lie closer together and are weaker
+      const float u = (i + .5f * q.u()) / mx(1.f, ne - .5f), t = at->first * Pow(at->last / at->first, u), side = (i & 1 ? 1 : -1) * (.25f + .7f * q.u());
+      et[i] = (int)mn((float)(EZ - 8), t * SR);
+      const float v = at->echo * Pow(at->first / t, .85f) * (.7f + .6f * q.u());
+      eg[i][0] = v * Sqrt(.5f * (1 - side));
+      eg[i][1] = v * Sqrt(.5f * (1 + side)) * (i % 3 == 2 ? -1 : 1);
+    }
+  }
+  void still(int part) { // 0 to 9
+    if (part < 8) {
+      for (float& v : buf[part * 2]) v = 0;
+      for (float& v : buf[part * 2 + 1]) v = 0;
+    } else if (part == 8) {
+      for (float& v : er) v = 0;
+    } else {
+      for (auto& b : pre)
+        for (float& v : b) v = 0;
+      for (auto& c : ap)
+        for (auto& a : c)
+          for (float& v : a) v = 0;
+      for (float& v : lp) v = 0;
+      hpx[0] = hpx[1] = hpy[0] = hpy[1] = el = eh = 0;
+    }
+  }
+  // decay: 1 is as long as the place itself. tone: the air, .5 as it is there
+  void set(float decay, float tone) {
     static const int L0[N] = {1433, 1601, 1867, 2053, 2251, 2399, 2617, 2903, 3089, 3323, 3539, 3821, 4027, 4243, 4481, 4663};
-    const float k = SR / 48000 * (.62f + .38f * cl(T / 4, 0, 1));
+    const float T = mx(.08f, at->longT * decay), k = SR / 48000 * at->size * (.835f + .25f * cl((decay - 1) / 2, -.4f, 1));
+    float mean = 0;
     for (int i = 0; i < N; ++i) {
       len[i] = (int)(L0[i] * k);
       if (len[i] > Z - 40) len[i] = Z - 40;
+      if (len[i] < 24) len[i] = 24;
       g[i] = Pow(10.f, -3.f * len[i] / (T * SR));
+      mean += len[i] / (float)N;
     }
-    a1 = .72f - .5f * tone;
+    // the high end dies sooner. every time round it loses a little more than the rest
+    const float th = T * cl(at->high * Ex2((tone - .5f) * 2.6f), .06f, .98f), db = 60 * mean / SR * (1 / th - 1 / T), q = Pow(10.f, -db / 10),
+                c = Cos(TAU * mn(4000.f, .2f * SR) / SR), m = 1 - q * c;
+    a1 = q > .9999f ? 0 : cl((m - Sqrt(mx(0.f, m * m - (1 - q) * (1 - q)))) / (1 - q), 0, .96f);
   }
   void run(const float* inL, const float* inR, float* L, float* R) {
-    static const int A[2][4] = {{211, 337, 523, 787}, {229, 317, 547, 761}};
-    const int pd = (int)cl(par.pre * SR, 1, 8000);
     lfo += B / SR;
-    const float m1 = 6 * Sin(lfo * 2.1f), m2 = 6 * Sin(lfo * 1.37f + 1);
+    const float wob = 6 * mn(1.f, at->size) * SR / 48000, m1 = wob * Sin(lfo * 2.1f), m2 = wob * Sin(lfo * 1.37f + 1);
     for (int n = 0; n < B; ++n) {
-      pre[0][pw & 8191] = inL[n];
-      pre[1][pw & 8191] = inR[n];
-      float in[2] = {pre[0][(pw - pd) & 8191], pre[1][(pw - pd) & 8191]};
+      pre[0][pw & (PZ - 1)] = inL[n];
+      pre[1][pw & (PZ - 1)] = inR[n];
+      float in[2] = {pre[0][(pw - pd) & (PZ - 1)], pre[1][(pw - pd) & (PZ - 1)]}, far[2] = {0, 0};
       ++pw;
+      if (ne) {
+        const float x = inL[n] + inR[n];
+        el += ea * (x - el);
+        eh += eb * (el - eh);
+        er[ew & (EZ - 1)] = el - eh;
+        for (int i = 0; i < ne; ++i) {
+          const float v = er[(ew - et[i]) & (EZ - 1)];
+          far[0] += v * eg[i][0];
+          far[1] += v * eg[i][1];
+        }
+        ++ew;
+        in[0] += far[0] * .35f;
+        in[1] += far[1] * .35f;
+      }
       for (int c = 0; c < 2; ++c) {
-        const float y = in[c] - hpx[c] + .9925f * hpy[c];
+        const float y = in[c] - hpx[c] + low * hpy[c];
         hpx[c] = in[c];
         hpy[c] = y;
         float v = y;
         for (int a = 0; a < 4; ++a) {
-          const float d = ap[c][a][(aw - A[c][a]) & 1023], u = v - .62f * d;
-          ap[c][a][aw & 1023] = u;
+          const float d = ap[c][a][(aw - al[c][a]) & 4095], u = v - .62f * d;
+          ap[c][a][aw & 4095] = u;
           v = d + .62f * u;
         }
         in[c] = v;
@@ -287,8 +402,8 @@ struct Hall {
         else l += (i & 2) ? -s[i] : s[i];
       }
       ++w;
-      L[n] = l;
-      R[n] = r;
+      L[n] = l * level + far[0] * 2.4f;
+      R[n] = r * level + far[1] * 2.4f;
     }
   }
 };

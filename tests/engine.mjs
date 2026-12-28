@@ -6,10 +6,11 @@ const root = new URL("..", import.meta.url),
   M = Math;
 const start = JSON.parse(fs.readFileSync(new URL("ui/default.json", root), "utf8"));
 const IDS =
-  "force life space character silk wool polyester layers noise ring answer handover becomes decay air distance drive crush skip spring backwards approach rolls pace together depth human volume morph tune swing fills youx youy youz youturn listening play lookahead apart".split(
+  "force life space character silk wool polyester layers noise ring answer handover becomes decay air distance drive crush skip spring backwards approach rolls pace together depth human volume morph tune swing fills youx youy youz youturn listening play lookahead apart place".split(
     " ",
   );
-for (let s = 1; s <= 8; s++) for (const k of ["around", "distance", "height", "loudness", "mute"]) IDS.push("drum" + s + k);
+while (IDS.length < 48) IDS.push("");
+for (let s = 1; s <= 8; s++) for (const k of ["around", "distance", "height", "loudness", "mute", "solo", "hall"]) IDS.push("drum" + s + k);
 let bad = 0;
 const check = (ok, what) => {
   console.log("  " + (ok ? "ok  " : "FAIL") + "  " + what);
@@ -57,6 +58,10 @@ function machine(sr = 48000) {
   });
   return o;
 }
+const seatOf = (i) => {
+  const u = Buffer.from(start.pieces[i], "base64");
+  return new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.length));
+};
 /* four quarters on the first drum, with little strokes before some of them */
 const quarters = (orn = 0) => [1, 4, 1, 0, 4, ...[0, 1, 2, 3].flatMap((b) => [b, 0, 0, 0.8, orn, 1, 0])];
 
@@ -145,7 +150,10 @@ console.log("look ahead");
   const t0 = m.now;
   m.e.midi(144, 36, 100);
   const ev = m.run(9600);
-  check(ev.length === 1 && M.abs(ev[0].t - t0 - 0.06) < 0.0002, "a note from a clip comes sixty milliseconds later: " + ((ev[0]?.t - t0) * 1000).toFixed(2));
+  check(
+    ev.length === 1 && M.abs(ev[0].t - t0 - 0.06) < 0.0002,
+    "a note from a clip comes sixty milliseconds later: " + ((ev[0]?.t - t0) * 1000).toFixed(2),
+  );
 }
 {
   const m = machine();
@@ -156,17 +164,17 @@ console.log("look ahead");
   m.run(4800);
   const t0 = m.now,
     ev = m.run(48000 * 2, 0);
-  check(ev.length > 3 && ev.every((q, i) => M.abs(q.t - t0 - i * 0.5 - 0.06) < 0.0002), "the rhythm comes just as much later, so live puts both back in place");
+  check(
+    ev.length > 3 && ev.every((q, i) => M.abs(q.t - t0 - i * 0.5 - 0.06) < 0.0002),
+    "the rhythm comes just as much later, so live puts both back in place",
+  );
 }
 console.log("changing drums while they play");
 {
   const m = machine();
   m.set("play", 1);
   m.e.alone();
-  const seat = (i) => {
-    const u = Buffer.from(start.pieces[i], "base64");
-    return new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.length));
-  };
+  const seat = seatOf;
   let seed = 7;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 300; i++) {
@@ -174,12 +182,127 @@ console.log("changing drums while they play");
     f[0] = f[1] = f[2] = 1 + M.floor(r() * 12);
     f[3] = i;
     m.piece(M.floor(r() * 8), r() < 0.2 ? null : f);
-    for (const id of IDS) if (r() < 0.05 && !["play", "lookahead", "apart"].includes(id)) m.set(id, r() * 3 - 1);
+    for (const id of IDS) if (id && r() < 0.05 && !["play", "lookahead", "apart"].includes(id)) m.set(id, r() * 3 - 1);
     m.set("volume", 0.8);
     if (r() < 0.3) m.e.midi(144, 30 + M.floor(r() * 40), 1 + M.floor(r() * 126));
     m.run(64 * (1 + M.floor(r() * 60)));
   }
   check(m.broken === 0, "three hundred changes, nothing breaks");
+}
+console.log("solo, hall and mute");
+{
+  const m = machine();
+  m.set("human", 0);
+  const hit = (d) => {
+      m.e.strike(d, 0, 0.8, 0, 0);
+      m.run(24000);
+      const p = m.peak;
+      m.run(48000 * 4);
+      return p;
+    },
+    a = hit(0),
+    b = hit(1);
+  m.set("drum2solo", 1);
+  m.run(24000);
+  const c = hit(0),
+    d = hit(1);
+  check(
+    c < a * 0.02 && d > b * 0.5,
+    `solo: the others are silent, it is not: ${a.toFixed(3)} -> ${c.toFixed(4)}, ${b.toFixed(3)} -> ${d.toFixed(3)}`,
+  );
+  m.set("drum2solo", 0);
+  m.set("drum1mute", 1);
+  m.run(24000);
+  check(hit(0) < a * 0.02 && hit(1) > b * 0.5, "mute: the other way round");
+  m.set("drum1mute", 0);
+  m.set("space", 0.9);
+  m.set("place", 3);
+  m.run(9600);
+  const tail = (w) => {
+    m.set("drum1hall", w);
+    m.run(4800);
+    m.e.strike(0, 0, 0.8, 0, 0);
+    m.run(48000 * 2);
+    m.run(24000);
+    const p = m.peak;
+    m.run(48000 * 9);
+    return p;
+  };
+  const none = tail(0),
+    some = tail(1),
+    much = tail(2);
+  check(none < some * 0.2 && much > some * 1.5, `hall of one drum: ${none.toFixed(4)}, ${some.toFixed(4)}, ${much.toFixed(4)}`);
+}
+console.log("places");
+{
+  const L = [];
+  for (let p = 0; p < 12; p++) {
+    const m = machine();
+    m.set("human", 0);
+    m.set("space", 0.8);
+    m.set("place", p);
+    m.run(24000);
+    m.e.strike(0, 0, 0.9, 0, 0);
+    let t = 0;
+    for (let i = 0; i < 100; i++) {
+      m.run(4800);
+      if (m.peak > 0.0008) t = i * 0.1;
+    }
+    L.push(t);
+    if (m.broken) check(false, "place " + p + " breaks");
+  }
+  console.log("       still to be heard after " + L.join(", ") + " s");
+  check(L[6] > L[3] && L[3] > L[0] && L[0] > L[1], "a cistern rings longer than a church, a church longer than a hall, a hall longer than a studio");
+  const m = machine();
+  m.set("play", 1);
+  m.e.alone();
+  for (let i = 0; i < 60; i++) {
+    m.set("place", i % 12);
+    m.set("decay", 0.1 + (i % 7) * 0.6);
+    m.run(3000);
+  }
+  check(m.broken === 0 && m.peak <= 1, "it can be carried from place to place while it plays");
+}
+console.log("wiping");
+{
+  const m = machine();
+  m.set("place", 6);
+  m.set("space", 0.9);
+  m.set("play", 1);
+  m.e.alone();
+  m.run(96000);
+  m.e.play(0);
+  for (let i = 0; i < 20; i++) m.e.still(i);
+  m.run(48000);
+  check(m.peak < 1e-6, "after twenty steps nothing is left ringing: " + m.peak.toExponential(1));
+  m.e.strike(0, 0, 0.8, 0, 0);
+  m.run(9600);
+  check(m.peak > 0.05, "and it plays again");
+}
+console.log("bent far up");
+{
+  /* high partials that ring for seconds, pressed up by almost an octave: they have to fade like all others */
+  const m = machine(),
+    f = seatOf(0);
+  f[0] = f[1] = f[2] = 1;
+  const B = 6 + 28;
+  f[B + 1] = 120; // pitch
+  f[B + 2] = 160; // partials
+  f[B + 5] = 8; // how long
+  f[B + 6] = 3000;
+  f[B + 14] = 12000;
+  const S = 6 + 108;
+  f[S + 11] = 1;
+  f[S + 12] = 1.9;
+  f[S + 13] = 60;
+  m.piece(0, f);
+  m.run(4800);
+  m.e.strike(0, 0, 0.8, 0, 0);
+  m.run(24000);
+  const p0 = m.peak;
+  m.run(48000 * 2);
+  m.run(48000);
+  check(p0 > 0.02 && m.peak < p0 * 0.8, `${p0.toFixed(3)} at first, ${m.peak.toFixed(3)} after two seconds`);
 }
 console.log("other rates");
 for (const sr of [22050, 44100, 88200, 96000, 192000]) {

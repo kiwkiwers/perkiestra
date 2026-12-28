@@ -34,8 +34,37 @@ std::vector<std::byte> asciiPage (const char* text, int size)
     return out;
 }
 
-juce::File keeping (const String& key) { return PerkiestraProcessor::folder().getChildFile (key == "own" ? "ensembles.json" : key == "learned" ? "taught drums.json" : "ears.json"); }
-bool mayKeep (const String& key) { return key == "own" || key == "learned" || key == "ears"; }
+// what the page may keep between days, and in which file
+constexpr const char* kKept[][2] { { "own", "ensembles.json" }, { "learned", "drums.json" }, { "rhythms", "rhythms.json" }, { "fav", "favourites.json" }, { "taste", "tastes.json" }, { "ears", "ears.json" } };
+juce::File keeping (const String& key)
+{
+    for (const auto& k : kKept) if (key == k[0]) return PerkiestraProcessor::folder().getChildFile (k[1]);
+    return {};
+}
+
+std::vector<float> floatsOf (const var& base64)
+{
+    juce::MemoryOutputStream out;
+    std::vector<float> f;
+    if (const auto s = base64.toString(); s.isNotEmpty() && juce::Base64::convertFromBase64 (out, s))
+    {
+        f.resize (out.getDataSize() / sizeof (float));
+        std::memcpy (f.data(), out.getData(), f.size() * sizeof (float));
+        for (auto& y : f) if (! std::isfinite (y)) y = 0.0f;
+    }
+    return f;
+}
+// strokes by hand, on the stage or on the bench
+void strike (PerkiestraProcessor& proc, const var& m, bool onBench)
+{
+    using C = PerkiestraProcessor::Command;
+    const auto num = [&m] (const char* name, int i) { const auto* a = m[name].getArray(); return a != nullptr && i < a->size() ? (float) (double) (*a)[i] : 0.0f; };
+    if (m.hasProperty ("hit")) proc.command ({ C::hit, (int) num ("hit", 0), (int) num ("hit", 1), (int) num ("hit", 3), num ("hit", 2), num ("hit", 4), onBench });
+    if (m.hasProperty ("rollOn")) proc.command ({ C::rollOn, (int) num ("rollOn", 0), (int) num ("rollOn", 1), 0, num ("rollOn", 2), 0, onBench });
+    if (m.hasProperty ("press")) proc.command ({ C::press, (int) num ("press", 0), (int) num ("press", 1), 0, num ("press", 2), 0, onBench });
+    if (m.hasProperty ("rollOff")) proc.command ({ C::rollOff, (int) num ("rollOff", 0), (int) num ("rollOff", 1), 0, 0, 0, onBench });
+    if (m.hasProperty ("hush")) proc.command ({ C::hush, 0, 0, 0, 0, 0, onBench });
+}
 
 var list (const float* x, int n)
 {
@@ -78,7 +107,8 @@ PerkiestraEditor::PerkiestraEditor (PerkiestraProcessor& p) : AudioProcessorEdit
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) kW / kH);
     startTimerHz (40);
 }
-PerkiestraEditor::~PerkiestraEditor() { stopTimer(); }
+// the bench belongs to the window: without it the stage is heard again
+PerkiestraEditor::~PerkiestraEditor() { stopTimer(); proc.openBench (PerkiestraProcessor::closed); }
 
 void PerkiestraEditor::resized() { if (web != nullptr) web->setBounds (getLocalBounds()); proc.windowScale = (float) getHeight() / (float) kH; }
 void PerkiestraEditor::paint (juce::Graphics& g)
@@ -115,18 +145,19 @@ void PerkiestraEditor::heard (const var& m)
     }
     if (const auto* pieces = m["piece"].getArray())
         for (const auto& x : *pieces)
-            if (const auto* a = x.getArray(); a != nullptr && a->size() == 2)
-            {
-                juce::MemoryOutputStream out;
-                std::vector<float> f;
-                if (const auto s = (*a)[1].toString(); s.isNotEmpty() && juce::Base64::convertFromBase64 (out, s))
-                {
-                    f.resize (out.getDataSize() / sizeof (float));
-                    std::memcpy (f.data(), out.getData(), f.size() * sizeof (float));
-                    for (auto& y : f) if (! std::isfinite (y)) y = 0.0f;
-                }
-                proc.setPiece ((int) (*a)[0], std::move (f));
-            }
+            if (const auto* a = x.getArray(); a != nullptr && a->size() == 2) proc.setPiece ((int) (*a)[0], floatsOf ((*a)[1]));
+    if (const auto& b = m["bench"]; b.isObject())
+    {
+        if (const auto* q = b["q"].getArray()) for (int i = 0; i + 1 < q->size(); i += 2) if (const auto v = (float) (double) (*q)[i + 1]; std::isfinite (v)) proc.setBench ((int) (*q)[i], v);
+        if (const auto* pieces = b["piece"].getArray())
+            for (const auto& x : *pieces)
+                if (const auto* a = x.getArray(); a != nullptr && a->size() == 2) proc.setBenchPiece ((int) (*a)[0], floatsOf ((*a)[1]));
+        if (b.hasProperty ("way")) proc.benchWay = (int) b["way"];
+        if (b.hasProperty ("bpm")) proc.benchBpm = juce::jlimit (20.0, 400.0, (double) b["bpm"]);
+        if (b.hasProperty ("on")) proc.openBench ((PerkiestraProcessor::Bench) juce::jlimit (0, 2, (int) b["on"]));
+        if (b.hasProperty ("play")) proc.command ({ (int) b["play"] != 0 ? C::play : C::quiet, 0, 0, 0, 0, 0, true });
+        strike (proc, b, true);
+    }
     if (m.hasProperty ("way")) proc.setWay ((int) m["way"]);
     if (m.hasProperty ("play"))
     {
@@ -135,18 +166,13 @@ void PerkiestraEditor::heard (const var& m)
         told[37] = on ? 1.0f : 0.0f;
         if (on) proc.command ({ C::alone });
     }
-    const auto num = [&m] (const char* name, int i) { const auto* a = m[name].getArray(); return a != nullptr && i < a->size() ? (float) (double) (*a)[i] : 0.0f; };
-    if (m.hasProperty ("hit")) proc.command ({ C::hit, (int) num ("hit", 0), (int) num ("hit", 1), (int) num ("hit", 3), num ("hit", 2), num ("hit", 4) });
-    if (m.hasProperty ("rollOn")) proc.command ({ C::rollOn, (int) num ("rollOn", 0), (int) num ("rollOn", 1), 0, num ("rollOn", 2) });
-    if (m.hasProperty ("press")) proc.command ({ C::press, (int) num ("press", 0), (int) num ("press", 1), 0, num ("press", 2) });
-    if (m.hasProperty ("rollOff")) proc.command ({ C::rollOff, (int) num ("rollOff", 0), (int) num ("rollOff", 1) });
-    if (m.hasProperty ("hush")) proc.command ({ C::hush });
+    strike (proc, m, false);
     if (m.hasProperty ("bpm")) proc.ownBpm = juce::jlimit (20.0, 400.0, (double) m["bpm"]);
     if (m.hasProperty ("snap")) proc.setWindow (m["snap"].toString(), m["page"].toString());
     if (m.hasProperty ("space")) if (auto* peer = getPeer()) passSpaceToHost (peer->getNativeHandle());
-    if (const auto* k = m["keep"].getArray(); k != nullptr && k->size() == 2 && mayKeep ((*k)[0].toString()))
+    if (const auto* k = m["keep"].getArray(); k != nullptr && k->size() == 2)
+        if (const auto f = keeping ((*k)[0].toString()); f != juce::File())
     {
-        const auto f = keeping ((*k)[0].toString());
         f.getParentDirectory().createDirectory();
         f.replaceWithText ((*k)[1].toString());
     }
@@ -164,6 +190,7 @@ void PerkiestraEditor::heard (const var& m)
 // ---- to the page ----
 void PerkiestraEditor::begin()
 {
+    proc.openBench (PerkiestraProcessor::closed);   // a page that begins has nothing on its bench yet
     auto* o = new juce::DynamicObject();
     const var v (o);
     auto* info = new juce::DynamicObject();
@@ -171,7 +198,7 @@ void PerkiestraEditor::begin()
     info->setProperty ("alone", proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone);
     info->setProperty ("host", juce::PluginHostType().getHostDescription());
     auto* store = new juce::DynamicObject();
-    for (const auto* key : { "own", "learned", "ears" }) { const auto f = keeping (key); store->setProperty (key, f.existsAsFile() ? f.loadFileAsString() : String ("null")); }
+    for (const auto& k : kKept) { const auto f = keeping (k[0]); store->setProperty (k[0], f.existsAsFile() ? f.loadFileAsString() : String ("null")); }
     juce::Array<var> q;
     for (auto* k : proc.allKnobs()) { told[(size_t) k->setting] = k->raw(); q.add (k->setting); q.add ((double) k->raw()); }
     o->setProperty ("begin", 1);
@@ -192,7 +219,8 @@ void PerkiestraEditor::timerCallback()
 {
     if (web == nullptr || ! awake) return;
     if (seen != proc.loaded) { begin(); return; }   // the host has brought another state
-    if (! proc.takeReport (report)) return;
+    int whose = 0;
+    if (! proc.takeReport (report, whose)) return;
 
     juce::Array<var> q;
     for (auto* k : proc.allKnobs())
@@ -202,7 +230,8 @@ void PerkiestraEditor::timerCallback()
         if (std::abs (v - t) > 2.0e-5f * (k->hi - k->lo)) { t = v; q.add (k->setting); q.add ((double) v); }
     }
     // when nothing happens, nothing is sent, apart from a sign of life now and then
-    const bool still = q.isEmpty() && report.events == 0 && report.played == 0 && report.alive == 0 && report.state < 2;
+    const bool runs = proc.songRuns;
+    const bool still = q.isEmpty() && runs == ran && report.events == 0 && report.played == 0 && report.alive == 0 && report.state < 2;
     sleep = still ? sleep + 1 : 0;
     if (sleep > 40 && sleep % 20 != 0) return;
 
@@ -211,6 +240,10 @@ void PerkiestraEditor::timerCallback()
     if (! q.isEmpty()) o->setProperty ("q", q);
     if (report.events > 0) o->setProperty ("ev", list (report.event, report.events * 6));
     if (report.played > 0) o->setProperty ("pl", list (report.hand, report.played * 4));
+    o->setProperty ("bench", whose);
+    if (runs != ran) o->setProperty ("runs", runs);
+    ran = runs;
+    o->setProperty ("seats", list (report.seat, 8));
     o->setProperty ("lv", report.peak);
     o->setProperty ("alive", report.alive);
     o->setProperty ("beat", report.beat);

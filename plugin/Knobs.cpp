@@ -70,6 +70,7 @@ juce::String airWord (float v) { return (v < 0.4f ? "dark, " : v > 0.65f ? "brig
 juce::String humanWord (float v) { return juce::String (juce::roundToInt (v * 200.0f)) + "%"; }
 juce::String metres (float v) { return juce::String (v, 2) + " m"; }
 juce::String degrees (float v) { return juce::String (juce::roundToInt (v)) + " deg"; }
+juce::String placeWord (float v) { return std::abs (v - 1.0f) < .015f ? juce::String ("as the place") : percent (v) + " of it"; }
 juce::String decibels (float v) { return juce::String (v, 1) + " dB"; }
 }
 
@@ -91,7 +92,7 @@ std::vector<std::unique_ptr<Knob>> makeKnobs()
     add (10, "answer", "they hear each other", W::plain, 0, 1.6f, 0, off);
     add (11, "handover", "handover", W::stretched, .02f, 3, .25f, seconds);
     add (12, "becomes", "becomes", W::words, 0, 3, 0, nullptr, { "deep", "reed", "glass", "fog" });
-    add (13, "decay", "hall decay", W::stretched, .4f, 7, 2.2f, seconds);
+    add (13, "decay", "hall decay", W::stretched, .1f, 4, 1, placeWord);
     add (14, "air", "hall air", W::plain, 0, 1, .5f, airWord);
     add (15, "distance", "how much distance matters", W::plain, 0, 1, .5f, percent);
     add (16, "drive", "drive", W::plain, 0, 1, 0, off);
@@ -118,15 +119,18 @@ std::vector<std::unique_ptr<Knob>> makeKnobs()
     add (37, "play", "play the rhythm", W::onOff, 0, 1, 0, nullptr);
     add (38, "lookahead", "look ahead", W::onOff, 0, 1, 0, nullptr);
     add (39, "apart", "outputs apart", W::onOff, 0, 1, 0, nullptr);
+    add (40, "place", "place", W::words, 0, 11, 0, nullptr, { "concert hall", "studio", "wooden room", "church", "temple", "cave", "cistern", "courtyard", "tent", "forest", "open land", "gorge" });
     for (int s = 0; s < pk::kSeats; ++s)
     {
         const auto id = "drum" + juce::String (s + 1), n = "drum " + juce::String (s + 1) + " ";
-        const auto one = [&] (int j, const char* i, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say) { k.push_back (std::make_unique<Knob> (40 + s * 5 + j, id + i, n + name, w, lo, hi, d, say)); };
+        const auto one = [&] (int j, const char* i, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say) { k.push_back (std::make_unique<Knob> (48 + s * 7 + j, id + i, n + name, w, lo, hi, d, say)); };
         one (0, "around", "around", W::middle, -180, 180, 0, degrees);
         one (1, "distance", "distance", W::stretched, .5f, 16, 5, metres);
         one (2, "height", "height", W::middle, -6, 6, 0, metres);
         one (3, "loudness", "loudness", W::middle, -24, 12, 0, decibels);
         one (4, "mute", "mute", W::onOff, 0, 1, 0, nullptr);
+        one (5, "solo", "solo", W::onOff, 0, 1, 0, nullptr);
+        one (6, "hall", "hall", W::middle, 0, 2, 1, percent);
     }
     return k;
 }

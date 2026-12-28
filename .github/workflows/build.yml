@@ -62,6 +62,12 @@ jobs:
           [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
           Start-Sleep -Seconds 5
           Shot "window-2.png"
+          # and into the workshop, while it plays
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1235, 109
+          Start-Sleep -Milliseconds 300
+          [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+          Start-Sleep -Seconds 5
+          Shot "window-3.png"
           $p.WaitForExit(40000) | Out-Null
           Get-Content "$env:RUNNER_TEMP\window.txt"
 

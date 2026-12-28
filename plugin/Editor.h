@@ -30,6 +30,7 @@ private:
     int seen = 0;
     bool awake = false;
     int sleep = 0;
+    bool ran = false;   // whether the page knows that the song runs
     juce::Point<int> first;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PerkiestraEditor)

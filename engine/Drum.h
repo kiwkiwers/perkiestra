@@ -99,10 +99,98 @@ struct Cup {
   }
 };
 
+// many small things that clash at random: jingles on a hoop, seeds in a gourd, sand between two skins. energy goes in with every stroke and runs out again
+struct Rattle {
+  Cx* cx = nullptr;
+  float e = 0, q = 0, k = 1, l = 0;
+  int n = 0;
+  alignas(16) float x[32], y[32], c[32], s[32], g[32];
+  void make(Rng& rg, float many, float f, float t) {
+    n = 0;
+    e = q = l = 0;
+    if (many <= 0) return;
+    for (int j = 0; j < 8; ++j)
+      for (int p = 0; p < 4; ++p) {
+        static const float w4[4] = {1, 1.52f, 2.18f, 2.93f};
+        const float fq = f * w4[p] * (1 + .16f * rg.b()), T = t * (.6f + .8f * rg.u()) / (1 + .25f * p);
+        const float R = Exp(-6.91f / (T * SR)), w = TAU * mn(fq, SR * .43f) / SR;
+        const int i = n++;
+        c[i] = R * Cos(w);
+        s[i] = R * Sin(w);
+        x[i] = y[i] = 0;
+        g[i] = (.4f + .6f * rg.u()) / (1 + .25f * p);
+      }
+  }
+  // sec: it takes them so long to get going
+  void feed(float a, float sec) {
+    if (sec > .0008f) {
+      q += a;
+      k = 1 - Exp(-B / (sec * SR));
+    } else e += a;
+    e = mn(2.f, e);
+    q = mn(3.f, q);
+  }
+  void run(float many, float gain, float perSec, float dies, Rng& rg, float* L, float* R, bool& any) {
+    if (q > 1e-5f) {
+      e = mn(2.f, e + q * k);
+      q *= 1 - k;
+    } else q = 0;
+    if (e < 1e-4f && l < 1e-9f && q <= 0) {
+      e = 0;
+      return;
+    }
+    any = true;
+    const float rate = perSec / SR, d = Exp(-1 / (dies * SR));
+    f4 l4[B], r4[B];
+    for (int i = 0; i < B; ++i) l4[i] = r4[i] = v4(0);
+    int at[8], who[8], na = 0;
+    float am[8];
+    for (int i = 0; i < B; ++i) {
+      if (rg.u() < rate && na < 8) {
+        at[na] = i;
+        who[na] = rg.n() & 7;
+        if (who[na] >= (int)many) who[na] %= (int)many;
+        am[na] = e * e * (.2f + .8f * rg.u()) * .5f;
+        ++na;
+      }
+      e *= d;
+    }
+    float en = 0;
+    for (int o = 0; o < n; o += 4) {
+      const int j = o >> 2;
+      if (j >= (int)many) break;
+      f4 X = *(f4*)(x + o), Y = *(f4*)(y + o);
+      const f4 C = *(f4*)(c + o), S = *(f4*)(s + o), G = *(f4*)(g + o);
+      const float pn = (j & 1) ? .62f : .38f;
+      const f4 gl = G * v4(pn), gr = G * v4(1 - pn);
+      int i = 0;
+      for (int t1 = 0; t1 < B; ++t1) {
+        while (i < na && at[i] <= t1) {
+          if (who[i] == j) X = X + v4(am[i]);
+          ++i;
+        }
+        const f4 t = X * C - Y * S;
+        Y = X * S + Y * C;
+        X = t;
+        l4[t1] = l4[t1] + Y * gl;
+        r4[t1] = r4[t1] + Y * gr;
+      }
+      *(f4*)(x + o) = X;
+      *(f4*)(y + o) = Y;
+      en += hsum(X * X + Y * Y);
+    }
+    l = en;
+    for (int i = 0; i < B; ++i) {
+      L[i] += gain * hsum(l4[i]);
+      R[i] += gain * hsum(r4[i]);
+    }
+  }
+};
+
 struct Drum {
   Cx* cx = nullptr;
   void join(Cx* c) {
-    cx = loose.cx = cup.cx = c;
+    cx = loose.cx = cup.cx = jin.cx = grs.cx = c;
     for (auto& q : b) q.cx = c;
   }
   Loose loose;
@@ -118,16 +206,16 @@ struct Drum {
   float wh[16], wv[16], wg[16], wp = 0, wlp = 0;
   int wq = 0;
   alignas(16) float wx[8], wy[8], wc[8], ws[8];
-  // jingles
-  float je = 0;
-  alignas(16) float jx[32], jy[32], jc[32], js[32], jg[32];
-  int jn = 0;
-  float jl = 0;
+  Rattle jin, grs; // jingles on it, grains in it
+  struct {
+    int left = 0;
+    float j = 0, g = 0;
+  } rubs; // what a rubbing finger keeps shaking
   // the noise of the touch itself
   struct Tap {
     bool on = false;
-    int t = 0;
-    float e = 0, d = 0, g = 0, k = 1;
+    int t = 0, len = 0;
+    float e = 0, d = 0, g = 0, k = 0;
     Svf f;
   } tap[4];
   int tn = 0;
@@ -172,17 +260,25 @@ struct Drum {
     s.jg = lin(da.jn > 0 ? da.jg : 0, e.jn > 0 ? e.jg : 0, q);
     s.jr = da.jn > 0 ? (e.jn > 0 ? geo(da.jr, e.jr, q) : da.jr) : e.jr;
     s.jd = da.jn > 0 ? da.jd : e.jd;
+    s.ja = da.jn > 0 ? da.ja : e.ja;
+    s.gn = mx(da.gn, e.gn);
+    s.gg = lin(da.gn > 0 ? da.gg : 0, e.gn > 0 ? e.gg : 0, q);
+    s.gr = da.gn > 0 ? (e.gn > 0 ? geo(da.gr, e.gr, q) : da.gr) : e.gr;
+    s.gd = da.gn > 0 ? da.gd : e.gd;
+    s.ga = da.gn > 0 ? da.ga : e.ga;
     for (int k = 0; k < 4; ++k) s.syn[k] = lin(da.syn[k], e.syn[k], q);
     for (int i = 0; i < STR; ++i) {
       StrokeS& o = s.s[i];
       const StrokeS& u = e.s[i];
-      const float b0 = o.body, h = q < .5f ? o.hand : u.hand, b2 = q < .5f ? o.b2 : u.b2;
+      const float b0 = o.body, h = q < .5f ? o.hand : u.hand, b2 = q < .5f ? o.b2 : u.b2, b3 = q < .5f ? o.b3 : u.b3, rub = q < .5f ? o.rub : u.rub;
       float* p = (float*)&o;
       const float* w = (const float*)&u;
-      for (int k = 0; k < 20; ++k) p[k] = k == 3 || k == 5 || k == 7 || k == 10 || k == 17 ? geo(p[k], w[k], q) : lin(p[k], w[k], q);
+      for (int k = 0; k < kStroke; ++k) p[k] = k == 3 || k == 5 || k == 7 || k == 10 || k == 17 ? geo(p[k], w[k], q) : lin(p[k], w[k], q);
       o.body = b0;
       o.hand = h;
       o.b2 = b2;
+      o.b3 = b3;
+      o.rub = rub;
       o.fing = (float)(int)(o.fing + .5f);
       if (!(q < 1)) o.bounce = u.bounce;
     }
@@ -249,6 +345,10 @@ struct Drum {
         S.jf = Bq->jf;
         S.jt = Bq->jt;
       }
+      if (!(A.gn > 0)) {
+        S.gf = Bq->gf;
+        S.gt = Bq->gt;
+      }
     }
     for (int i = 0; i < 16; ++i) {
       wh[i] = 0;
@@ -264,26 +364,15 @@ struct Drum {
       ws[i] = R * Sin(w);
       wx[i] = wy[i] = 0;
     }
-    jn = 0;
-    if (S.jn > 0)
-      for (int j = 0; j < 8; ++j)
-        for (int p = 0; p < 4; ++p) {
-          static const float q[4] = {1, 1.52f, 2.18f, 2.93f};
-          const float f = S.jf * q[p] * (1 + .16f * rg.b()), T = S.jt * (.6f + .8f * rg.u()) / (1 + .25f * p);
-          const float R = Exp(-6.91f / (T * SR)), w = TAU * mn(f, SR * .43f) / SR;
-          const int k = jn++;
-          jc[k] = R * Cos(w);
-          js[k] = R * Sin(w);
-          jx[k] = jy[k] = 0;
-          jg[k] = (.4f + .6f * rg.u()) / (1 + .25f * p);
-        }
+    jin.make(rg, S.jn, S.jf, S.jt);
+    grs.make(rg, S.gn, S.gf, S.gt);
+    rubs.left = 0;
     hl = hr = hl2 = hr2 = 0;
     rback = 0;
     re = rl = rr = 0;
     rpk = 1e-6f;
     loose.make(rg);
     cup.make(rg);
-    je = 0;
     for (auto& q : tap) q.on = false;
     env = amt = 0;
     since = 9;
@@ -329,6 +418,7 @@ struct Drum {
     if (D > 0) {
       o.hitBack(r, a, force, (int)ct, D, rise);
       if (q.g2 > 0 && (int)q.b2 < (int)s.nb) b[(int)q.b2].hitBack(r * .8f, a + 1, force * q.g2, (int)(ct * 1.3f), D);
+      if (q.g3 > 0 && (int)q.b3 < (int)s.nb) b[(int)q.b3].hitBack(r * .7f, a + 2, force * q.g3, (int)(ct * 1.2f), D);
       o.shape(o.c[o.cn].phi, r, a);
       o.note(o.c[o.cn], ct / SR);
       const float x1 = mx(.03f, s.x1);
@@ -336,13 +426,15 @@ struct Drum {
       re = force * mx(.3f, s.x0) * .055f * (.25f + 1.2f * par.rattle) * Exp(-6.91f * D / (x1 * SR));
       rc = mn(.5f, TAU * mx(900.f, q.nf) / SR);
       rback = D;
-      if (s.jn > 0) je = mx(je, q.jing * v * .25f);
+      if (s.jn > 0) jin.e = mx(jin.e, q.jing * v * .25f);
+      if (s.gn > 0) grs.e = mx(grs.e, q.grn * v * .25f);
       last = bi;
       since = 0;
       act = 1;
       return;
     }
-    const int nf = q.fing < 1.5f ? 1 : (int)q.fing;
+    const int nf = q.rub > 0 ? 0 : q.fing < 1.5f ? 1 : (int)q.fing, len = q.rub > 0 ? (int)(mx(40.f, q.hold) * .001f * SR) : 0;
+    if (len) o.drag(at, r, a, force * .5f, (int)ct, q.rub * (.86f + .28f * v), len, q.noise * .5f);
     for (int i = 0; i < nf; ++i) {
       const float da = i ? rg.b() * .35f : 0, rr = cl(r + (i ? rg.b() * .1f : 0), 0, .97f);
       o.hit(at + (i ? (int)(rg.u() * q.fsp * .001f * SR) : 0), rr, a + da, force / Sqrt((float)nf) * (i ? .5f + .7f * rg.u() : 1),
@@ -350,6 +442,7 @@ struct Drum {
     }
     o.note(o.c[(o.cn + CN - 1) % CN], ct / SR);
     if (q.g2 > 0 && (int)q.b2 < (int)s.nb) b[(int)q.b2].hit(at, r * .8f, a + 1, force * q.g2, (int)(ct * 1.3f), 0, rise);
+    if (q.g3 > 0 && (int)q.b3 < (int)s.nb) b[(int)q.b3].hit(at, r * .7f, a + 2, force * q.g3, (int)(ct * 1.2f), 0, rise);
     if (q.noise > 0) {
       Tap& p = tap[tn];
       tn = (tn + 1) % 4;
@@ -359,18 +452,31 @@ struct Drum {
       p.d = Exp(-1 / (mx(.0012f, q.ct * .0011f * hard) * SR));
       p.g = (float)(jsin(PI * mn(.4f, q.nf * Pow(mx(.05f, v), .25f) / SR)) / jcos(PI * mn(.4f, q.nf * Pow(mx(.05f, v), .25f) / SR)));
       p.f.a = p.f.b = 0;
+      p.len = len;
+      if (len) {
+        p.e *= .3f;
+        p.k = 0;
+      }
     }
     if (rback > 0) {
       rback = 0;
       re = 0;
     }
-    if (s.x0 > 0) {
+    if (s.x0 > 0 && !len) {
       re = re * .5f + force * Pow(dn, .1f + 2.2f * sf) * s.x0 * .055f * (.25f + 1.2f * par.rattle);
       rd = Exp(-6.91f / (mx(.03f, s.x1 * (q.choke > .3f ? .35f : 1.f)) * SR));
       rc = mn(.85f, TAU * mx(1300.f, q.nf * 1.5f) * (.5f + .7f * v) / SR);
     }
     wsoft = Pow(mx(.03f, mn(1.f, v / .8f)), 1.7f);
-    if (s.jn > 0) je = mn(2.f, je + q.jing * v * (.7f + .5f * v));
+    if (len) {
+      rubs.left = len;
+      rubs.j = q.jing * v;
+      rubs.g = q.grn * v;
+    } else {
+      const float slow = q.ct > 8 ? q.ct * .0005f : 0; // a slow push takes its time
+      if (s.jn > 0) jin.feed(q.jing * v * (.7f + .5f * v), mx(s.ja, slow));
+      if (s.gn > 0) grs.feed(q.grn * v * (.7f + .5f * v), mx(s.ga, slow));
+    }
     last = bi;
     since = -at / SR;
     act = 1;
@@ -381,12 +487,40 @@ struct Drum {
       thinG = mn(9.f, 1 / Sqrt(thin));
     }
   }
+  void still() {
+    for (auto& q : b) {
+      for (int k = 0; k < MM; ++k) q.x[k] = q.y[k] = 0;
+      for (auto& g : q.ge) g = 0;
+      for (auto& c : q.c) c.on = false;
+      q.rv.on = q.live = false;
+      q.en = q.low = q.casc = q.damp = 0;
+      q.hold = 0;
+      q.bend = q.glide = 1;
+      q.glN = 0;
+    }
+    Rattle* two2[2] = {&jin, &grs};
+    for (auto* r : two2) {
+      r->e = r->q = r->l = 0;
+      for (int k = 0; k < 32; ++k) r->x[k] = r->y[k] = 0;
+    }
+    rubs.left = 0;
+    for (auto& p : tap) p.on = false;
+    re = rl = rr = env = amt = hl = hr = hl2 = hr2 = act = 0;
+    rback = 0;
+    for (int i = 0; i < 8; ++i) wx[i] = wy[i] = 0;
+    loose.env = 0;
+    loose.on = false;
+    cup.left = 0;
+  }
   void mute() {
     for (int i = 0; i < (int)s.nb; ++i) {
       b[i].damp = .010f;
       b[i].hold = (int)(.25f * SR / B);
     }
-    je *= .2f;
+    jin.e *= .2f;
+    grs.e *= .2f;
+    jin.q = grs.q = 0;
+    rubs.left = 0;
   }
   void run(float* L, float* R, const float* ext) {
     f4 l4[B], r4[B];
@@ -414,10 +548,16 @@ struct Drum {
         for (int n = 0; n < B; ++n, ++p.t)
           if (p.t >= 0) {
             float lp, bp;
-            p.f.run(grain() * p.e, p.g, .9f, lp, bp);
+            if (p.len > 0) {
+              --p.len;
+              p.k += (1 - p.k) * .0015f;
+              p.f.run(grain() * p.e * p.k, p.g, .9f, lp, bp);
+            } else {
+              p.f.run(grain() * p.e, p.g, .9f, lp, bp);
+              p.e *= p.d;
+            }
             L[n] += bp;
             R[n] += bp;
-            p.e *= p.d;
           }
         if (p.e < 1e-6f) p.on = false;
       }
@@ -450,7 +590,15 @@ struct Drum {
       }
     }
     if (s.wn > 0) wires(head, L, R, any);
-    if (jn) jingle(L, R, any);
+    if (rubs.left > 0) {
+      const float u = B / (.045f * SR);
+      if (s.jn > 0) jin.e += (mx(jin.e, rubs.j) - jin.e) * mn(1.f, u);
+      if (s.gn > 0) grs.e += (mx(grs.e, rubs.g) - grs.e) * mn(1.f, u);
+      rubs.left -= B;
+      any = true;
+    }
+    if (jin.n) jin.run(s.jn, s.jg * par.rattle * 1.6f, s.jr, s.jd, rg, L, R, any);
+    if (grs.n) grs.run(s.gn, s.gg * par.rattle * 1.6f, s.gr, s.gd, rg, L, R, any);
     if (par.tone3 > .02f) {
       loose.run(L, par.tone3, L, R, rg);
       any = any || loose.on;
@@ -529,58 +677,6 @@ struct Drum {
     if (!(Abs(wx[0]) < 1e5f)) {
       for (int i = 0; i < 8; ++i) wx[i] = wy[i] = 0;
       for (int i = 0; i < 16; ++i) wh[i] = wv[i] = 0;
-    }
-  }
-  void jingle(float* L, float* R, bool& any) {
-    if (je < 1e-4f && jl < 1e-9f) {
-      je = 0;
-      return;
-    }
-    any = true;
-    const float rate = s.jr / SR, d = Exp(-1 / (s.jd * SR));
-    const float out = s.jg * par.rattle * 1.6f;
-    f4 l4[B], r4[B];
-    for (int n = 0; n < B; ++n) l4[n] = r4[n] = v4(0);
-    int at[8], who[8], na = 0;
-    float am[8];
-    for (int n = 0; n < B; ++n) {
-      if (rg.u() < rate && na < 8) {
-        at[na] = n;
-        who[na] = rg.n() & 7;
-        if (who[na] >= (int)s.jn) who[na] %= (int)s.jn;
-        am[na] = je * je * (.2f + .8f * rg.u()) * .5f;
-        ++na;
-      }
-      je *= d;
-    }
-    float e = 0;
-    for (int k = 0; k < jn; k += 4) {
-      const int j = k >> 2;
-      if (j >= (int)s.jn) break;
-      f4 X = *(f4*)(jx + k), Y = *(f4*)(jy + k);
-      const f4 C = *(f4*)(jc + k), S = *(f4*)(js + k), G = *(f4*)(jg + k);
-      const float pn = (j & 1) ? .62f : .38f;
-      const f4 gl = G * v4(pn), gr = G * v4(1 - pn);
-      int i = 0;
-      for (int n = 0; n < B; ++n) {
-        while (i < na && at[i] <= n) {
-          if (who[i] == j) X = X + v4(am[i]);
-          ++i;
-        }
-        const f4 t = X * C - Y * S;
-        Y = X * S + Y * C;
-        X = t;
-        l4[n] = l4[n] + Y * gl;
-        r4[n] = r4[n] + Y * gr;
-      }
-      *(f4*)(jx + k) = X;
-      *(f4*)(jy + k) = Y;
-      e += hsum(X * X + Y * Y);
-    }
-    jl = e;
-    for (int n = 0; n < B; ++n) {
-      L[n] += out * hsum(l4[n]);
-      R[n] += out * hsum(r4[n]);
     }
   }
   // real and synth. The synth listens to the real drum: it takes its note, its loudness, its brightness and every bend from it, so it

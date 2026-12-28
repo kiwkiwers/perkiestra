@@ -53,9 +53,10 @@
         ["bangu", 1, 0.42, 4.5],
         ["luo", 1, -0.62, 6.5],
       ],
+      { place: 4 },
     ],
-    ["mongolian", "", [["khets", 5, 0, 6]]],
-    ["choir", "", [["hands", 10, 0, 6]]],
+    ["mongolian", "", [["khets", 5, 0, 6]], { place: 8 }],
+    ["choir", "", [["hands", 10, 0, 6]], { place: 3, mix: 0.34 }],
     [
       "balkan choir",
       "",
@@ -71,6 +72,7 @@
         ["framedrum", 4, -0.15, 5.5],
         ["tabor", 1, 0.5, 5],
       ],
+      { place: 9, mix: 0.4 },
     ],
     [
       "indian",
@@ -79,6 +81,7 @@
         ["tabla", 1, -0.22, 3.6],
         ["mridangam", 1, 0.32, 4],
       ],
+      { place: 2, mix: 0.22 },
     ],
     [
       "middle east",
@@ -88,8 +91,9 @@
         ["daf", 3, -0.5, 5.5],
         ["riq", 1, 0.5, 4.5],
       ],
+      { place: 7, mix: 0.24 },
     ],
-    ["irish", "", [["bodhran", 3, 0, 4]]],
+    ["irish", "", [["bodhran", 3, 0, 4]], { place: 2, mix: 0.26 }],
     [
       "korean",
       "",
@@ -98,6 +102,7 @@
         ["buk", 2, -0.42, 5.5],
         ["jing", 1, 0.62, 7],
       ],
+      { place: 4 },
     ],
     [
       "medieval",
@@ -106,8 +111,71 @@
         ["tabor", 2, -0.25, 5],
         ["nakers", 1, 0.3, 4.6],
       ],
+      { place: 3, mix: 0.24 },
     ],
-    ["parlour", "", [["suitcase", 1, 0, 3]]],
+    [
+      "guinea",
+      "",
+      [
+        ["djembe", 2, 0.2, 4],
+        ["dunun", 1, -0.35, 5],
+        ["shakers", 1, 0.75, 5],
+      ],
+      { place: 7, mix: 0.24 },
+    ],
+    [
+      "yoruba",
+      "",
+      [
+        ["talking", 3, 0.05, 4],
+        ["dunun", 1, -0.5, 6],
+        ["bells", 1, 0.55, 5],
+        ["shakers", 2, 0.85, 5.5],
+      ],
+      { place: 7, mix: 0.22 },
+    ],
+    [
+      "havana",
+      "",
+      [
+        ["congas", 1, -0.2, 3.6],
+        ["bongos", 1, 0.3, 3.8],
+        ["bells", 1, 0.65, 4.6],
+        ["shakers", 1, -0.7, 4.6],
+      ],
+      { place: 2, mix: 0.24 },
+    ],
+    [
+      "rio",
+      "",
+      [
+        ["surdo", 3, -0.25, 7],
+        ["repique", 2, 0.35, 5],
+        ["pandeiro", 2, 0.05, 4.2],
+        ["bells", 1, 0.7, 5.5],
+        ["shakers", 3, -0.7, 5.5],
+      ],
+      { place: 7, mix: 0.2 },
+    ],
+    [
+      "andalusia",
+      "",
+      [
+        ["cajon", 1, -0.1, 3.4],
+        ["hands", 4, 0.45, 4.5],
+      ],
+      { place: 2, mix: 0.3 },
+    ],
+    [
+      "japanese",
+      "",
+      [
+        ["taiko", 7, 0, 7],
+        ["jing", 1, 0.7, 8],
+      ],
+      { place: 4, mix: 0.36 },
+    ],
+    ["parlour", "", [["suitcase", 1, 0, 3]], { place: 2, mix: 0.24 }],
     ["early electric", "", [["box", 1, 0, 4]]],
     [
       "carpathian",
@@ -116,6 +184,7 @@
         ["buben", 4, 0.15, 5],
         ["tapan", 1, -0.4, 5.5],
       ],
+      { place: 9, mix: 0.4 },
     ],
     [
       "river crossing",
@@ -136,6 +205,29 @@
         ["bodhran", 1, 0, 4],
         ["tamtam", 1, 0.7, 9.5],
       ],
+    ],
+    [
+      "atlantic",
+      "mixed",
+      [
+        ["dunun", 1, -0.4, 5.5],
+        ["congas", 1, 0.1, 3.8],
+        ["pandeiro", 2, 0.5, 4.4],
+        ["talking", 1, -0.1, 4],
+        ["bells", 1, 0.8, 5.5],
+      ],
+      { mix: 0.24, place: 7 },
+    ],
+    [
+      "silk road",
+      "mixed",
+      [
+        ["taiko", 2, -0.4, 7],
+        ["tabla", 1, 0.1, 3.6],
+        ["daf", 3, 0.55, 5.5],
+        ["tapan", 1, 0, 6.5],
+      ],
+      { mix: 0.34, place: 5 },
     ],
     [
       "quiet table",
@@ -206,6 +298,27 @@
         ["bodhran", 2, -0.4, 5],
       ],
       { synth: 0.75, hand: 0.06, kind: 0, ring: 0.3 },
+    ],
+    [
+      "carnival engine",
+      "hybrid",
+      [
+        ["surdo", 3, -0.2, 4.8],
+        ["repique", 2, 0.4, 3.8],
+        ["pandeiro", 1, 0.1, 3.2],
+        ["shakers", 2, -0.7, 4],
+      ],
+      { char: 0.68, layer: 3, kind: 0, hand: 0.12, drive: 0.18, mix: 0.24, place: 1 },
+    ],
+    [
+      "temple machine",
+      "hybrid",
+      [
+        ["taiko", 5, 0, 6.5],
+        ["talking", 2, 0.5, 4.5],
+        ["khets", 2, -0.55, 6],
+      ],
+      { synth: 0.5, hand: 0.35, kind: 1, ring: 0.25, mix: 0.42, place: 6, decay: 0.6 },
     ],
     [
       "fog drums",
@@ -351,6 +464,16 @@
       },
     ],
     [
+      "echo across",
+      "in space",
+      [
+        ["taiko", 4, 0, 5],
+        ["djembe", 1, -0.5, 3.2],
+        ["bells", 1, 0.5, 4],
+      ],
+      { mix: 0.55, place: 11 },
+    ],
+    [
       "drums in the pit",
       "in space",
       [
@@ -359,7 +482,7 @@
         ["tamtam", 1, 0.05, 6.5, { h: -3.5 }],
         ["timpani", 1, 0, 3, { h: -5.5 }],
       ],
-      { mix: 0.55, decay: 4.2 },
+      { mix: 0.5, place: 5, decay: 1.2 },
     ],
     [
       "in the middle",
@@ -371,7 +494,7 @@
         ["nakers", 1, 0, 2.6, { a: -144 }],
         ["janggu", 1, 0, 2.6, { a: -72 }],
       ],
-      { mix: 0.25 },
+      { mix: 0.25, place: 2 },
     ],
     [
       "rain on the roof",
@@ -397,42 +520,55 @@
   ];
   /* what makes them equally loud, in dB. measured with tools/loud.py */
   const EVEN = {
-    symphony: 6,
-    chinese: 2.5,
+    symphony: 1,
+    chinese: -1.5,
     mongolian: 1.5,
-    choir: 1,
-    "balkan choir": 0.5,
-    "old north": 2,
-    "middle east": -2.5,
-    korean: 1,
-    medieval: 3,
-    parlour: -1,
-    "early electric": -2.5,
-    carpathian: 1.5,
-    "river crossing": 1,
-    "north by east": 2,
-    "quiet table": 3,
-    "glass skins": 1.5,
-    "silk machines": 2.5,
-    "rust and bark": -1,
-    "porcelain rain": 1.5,
-    "deep machine": -0.5,
-    "fog drums": -3.5,
-    "slow weather": 3,
-    "running back": -0.5,
-    "stuck disc": 2,
-    "every stroke new": 2,
-    "in one key": 3,
-    "walking round you": -2.5,
-    "drums in the pit": 3,
-    "in the middle": -2,
-    "rain on the roof": 2,
+    choir: 2,
+    "balkan choir": -2.5,
+    "old north": 1.5,
+    indian: -0.5,
+    "middle east": -5,
+    irish: -2,
+    korean: -1,
+    medieval: 0.5,
+    guinea: -0.5,
+    yoruba: 1.5,
+    havana: -1.5,
+    rio: -0.5,
+    andalusia: -4.5,
+    japanese: 0.5,
+    parlour: -2,
+    "early electric": -3,
+    carpathian: -1.5,
+    "river crossing": -2,
+    atlantic: -1.5,
+    "silk road": -5,
+    "quiet table": 2.5,
+    "iron weather": -2.5,
+    "glass skins": -0.5,
+    "silk machines": -1.5,
+    "rust and bark": -3.5,
+    "porcelain rain": -1.5,
+    "deep machine": -2.5,
+    "temple machine": -6,
+    "fog drums": -6.5,
+    wildfire: -3,
+    "running back": -1.5,
+    "stuck disc": -1.5,
+    "breathing machines": -1,
+    "every stroke new": -0.5,
+    "in one key": 0.5,
+    "walking round you": -7.5,
+    "echo across": -2.5,
+    "drums in the pit": -3,
+    "in the middle": -4,
+    "rain on the roof": -0.5,
   };
   const FITS = {
     symphony: ["Krakowiak", "Mazurka", "Habanera"],
     chinese: ["Zaffa", "Fallahi", "Tresillo"],
     mongolian: ["Ayyub", "Dununba", "Shiko"],
-    choir: ["Venda clapping", "Bulería", "Siguiriya"],
+    choir: ["Venda clapping", "Adi tala", "Bulería"],
     "balkan choir": ["Rachenitsa", "Kopanitsa", "Čoček"],
     "old north": ["Mazurka", "Insiraf", "Tiriba"],
     indian: ["Tintal", "Keherwa", "Rupak"],
@@ -440,6 +576,17 @@
     irish: ["Yürük semai", "Insiraf", "Persian six"],
     korean: ["Gutgeori", "Jajinmori", "Eotmori"],
     medieval: ["Khafif-e ramal", "Khlas", "Fallahi"],
+    guinea: ["Kassa", "Soli", "Dununba", "Kuku", "Sofa"],
+    yoruba: ["Dùndún", "Shiko", "Standard bell", "Gahu"],
+    havana: ["Son montuno", "Tumbao", "Rumba clave", "Cumbia"],
+    rio: ["Batucada", "Samba", "Candombe", "Bossa nova"],
+    andalusia: ["Bulería", "Tangos", "Soleá", "Siguiriya"],
+    japanese: ["Matsuri", "Horse beat", "Dongo"],
+    atlantic: ["Kassa", "Candombe", "Soukous"],
+    "silk road": ["Khlas", "Keherwa", "Karşılama"],
+    "carnival engine": ["Batucada", "Samba", "Soukous"],
+    "temple machine": ["Horse beat", "Matsuri", "Jajinmori"],
+    "echo across": ["Dongo", "Tresillo", "Habanera"],
     parlour: ["Bossa nova", "Habanera", "Cumbia"],
     "early electric": ["Son clave 3-2", "Cinquillo", "Soukous"],
     carpathian: ["Krakowiak", "Čoček", "Paidushko"],
@@ -454,6 +601,26 @@
     "deep machine": ["Tresillo", "Rumba clave", "Malfuf"],
     "fog drums": ["Wahda w-nuss", "Masmudi kabir", "Zeybek"],
   };
+  /* which ensemble a rhythm is at home in: by name, or by where it comes from */
+  const named = (e, ...L) => Object.fromEntries(L.map((n) => [n, e])),
+    HOME = {
+      ...named("havana", "Tumbao", "Son clave 3-2", "Son clave 2-3", "Rumba clave", "Tresillo", "Cinquillo", "Habanera", "Cumbia"),
+      ...named("rio", "Samba", "Batucada", "Bossa nova", "Candombe"),
+      ...named("yoruba", "Gahu", "Shiko", "Standard bell", "Mpre", "Soukous", "Nine-stroke bell", "Aka necklace"),
+      ...named("andalusia", "Bulería", "Soleá", "Siguiriya"),
+      ...named("korean", "Semachi", "Gutgeori", "Jajinmori", "Eotmori"),
+      ...named("carpathian", "Krakowiak", "Mazurka"),
+      ...named("choir", "Venda clapping"),
+    },
+    HOMETAG = {
+      "West Africa": "guinea",
+      "Arab world": "middle east",
+      "North Africa": "middle east",
+      "Turkey and Persia": "middle east",
+      Balkans: "balkan choir",
+      Asia: "indian",
+    },
+    homeOf = (w) => HOME[w[0]] || HOMETAG[w[2]] || null;
   /* [name, colour, kind, default, how to say it, help, engine number] */
   const pc = (x) => Math.round(x * 100) + "%";
   const P = {
@@ -485,7 +652,7 @@
       "how much hands, places on the skin and force differ from stroke to stroke. when a rhythm falls into place is up to human, on the rhythm page",
       0,
     ],
-    mix: ["space", "--c2", "room", 0.3, pc, "how much of the hall you hear", 7],
+    mix: ["space", "--c2", "the place", 0.3, pc, "how much you hear of the place the drums are in. which place it is: place, room", 7],
     char: [
       "character",
       "--c3",
@@ -535,7 +702,16 @@
       2,
     ],
     kind: ["becomes", "--c3", "source", 0, null, "what the ringing drum turns into", 3],
-    decay: ["decay", "--c2", "room", 2.2, (x) => x.toFixed(1) + " s", "how long the hall rings", 8],
+    decay: [
+      "decay",
+      "--c2",
+      "room",
+      1,
+      (x) => ((t) => (t < 1 ? t.toFixed(2) : t.toFixed(1)) + " s")(PLACES[S.p.place][1] * x),
+      "how long this place rings. it starts at what is usual there",
+      8,
+    ],
+    place: ["place", "--c2", "where", 0, (x) => PLACES[x][0], "what stands around the drums and you: walls, a roof, water, trees or nothing"],
     tone: [
       "air",
       "--c2",
@@ -598,6 +774,21 @@
     ],
     dist: ["distance", "--c2", "room", 0.5, pc, "how much further away the far seats sound", 14],
   };
+  /* where they play. name, seconds until it is quiet again, what it is. the walls themselves are in engine/Moves.h, in the same order */
+  const PLACES = [
+    ["concert hall", 2.2, "a large hall made for music: even walls, a warm end"],
+    ["studio", 0.3, "carpet and curtains. close, dry, nothing in the way"],
+    ["wooden room", 0.72, "bare boards all around, a low ceiling. small and lively"],
+    ["church", 5.6, "stone, and a very high roof. everything stays in the air for a long time"],
+    ["temple", 1.35, "old wood and paper under a wide roof"],
+    ["cave", 3.1, "rock on every side, none of it even. the first answers come from everywhere at once"],
+    ["cistern", 11, "an empty water tank underground. a stroke hangs there for ten seconds"],
+    ["courtyard", 1.15, "four stone walls and the sky. it answers in steps"],
+    ["tent", 0.38, "felt above you, grass below. it swallows most of it"],
+    ["forest", 1.45, "soft ground, and every trunk gives a little back"],
+    ["open land", 0.5, "nothing but the ground. the driest place there is"],
+    ["gorge", 2.7, "one rock face close by, the others far away. the echoes come late and one by one"],
+  ];
   const LAYERS = [
     ["blend", "drum and synth turn into each other as one sound"],
     ["real start", "a real strike that becomes a synth while it rings"],
@@ -665,8 +856,9 @@
     ["long rolls: depth", 35, 1, "how far they fall", false, "depth"],
     ["long rolls: together", 34, 1, "how much they follow each other", false, "together"],
     ["morph", 31, 1, "the slide on the morph page", false, "morph"],
-    ["space", 7, 1, "how much hall", true, "mix"],
-    ["decay", 8, 3, "how long the hall rings", true, "decay"],
+    ["space", 7, 1, "how much you hear of the place", true, "mix"],
+    ["hall of one drum", 46, 1, "how much of the place this drum gets"],
+    ["decay", 8, 1.5, "how long the place rings", true, "decay"],
     ["air", 9, 0.6, "how bright the hall is", true, "tone"],
     ["human", 36, 1, "how freely the rhythm is played", true, "human"],
     ["around you", 38, 180, "a full link leads once around you. a rising wave makes it circle"],
@@ -710,9 +902,21 @@
     look: false,
     apart: false,
     playing: false,
+    keys: "octaves",
+    lock: {},
+    base: null,
+    shelf: null,
+    work: null,
   };
   for (const k in P) S.p[k] = P[k][3];
   let own = Host.store.own || [];
+  const FAV = { e: [], r: [], d: [], ...(Host.store.fav || {}) };
+  /* what every control can do, for the menu behind the right mouse button. set and get in 0 to 1 */
+  const CTL = new WeakMap(),
+    ctl = (t, o) => {
+      CTL.set(t, o);
+      t.dataset.ctl = "";
+    };
   const want = (i) => {
       const b = S.seats[i].n,
         z = S.p.size;
@@ -722,6 +926,21 @@
       const t = S.seats.reduce((a, _, k) => a + want(k), 0);
       return t <= 28 ? want(i) : Math.max(1, Math.floor((want(i) * 28) / t));
     }; /* the stage holds 28 */
+  /* every drum on the stage has a number of its own from 0 to 7, and keeps it when others come and go: its keys, its colour, its output, its
+     knobs in the song, and everything that points at it (links, lanes, the slide) go by that number and not by its place in the list */
+  const free = () => [0, 1, 2, 3, 4, 5, 6, 7].find((o) => !S.seats.some((s) => s.o === o)),
+    seatAt = (o) => S.seats.findIndex((s) => s.o === o),
+    col = (i) => COL[S.seats[i]?.o ?? 0],
+    numbered = (L) => {
+      for (const s of L)
+        if (!(s.o >= 0 && s.o < 8) || L.some((q) => q !== s && q.o === s.o)) s.o = [0, 1, 2, 3, 4, 5, 6, 7].find((o) => !L.some((q) => q.o === o));
+      return L;
+    },
+    put = (s) => {
+      s.o = free();
+      S.seats.push(s);
+      return (S.sel = S.seats.length - 1);
+    };
   const strokes = (i) => D[S.seats[i].stroke || S.seats[i].id].s,
     seatName = (s) => (s.skin || s.stroke || s.extra ? D[s.skin || s.id].n + " + " + D[s.stroke || s.id].n : D[s.id].n);
 
@@ -792,7 +1011,8 @@
     const x = S.morph.x,
       o = { ...S.p },
       q = settings(T[3]);
-    for (const k in q) if (k in P) o[k] = k === "layer" || k === "kind" ? (x < 0.5 ? S.p[k] : q[k]) : S.p[k] + (q[k] - S.p[k]) * x;
+    for (const k in q)
+      if (k in P) o[k] = k === "layer" || k === "kind" || k === "place" || k === "tex" ? (x < 0.5 ? S.p[k] : q[k]) : S.p[k] + (q[k] - S.p[k]) * x;
     return o;
   };
   /* what the engine makes of the settings, for the silent one that only listens (ideas, teach, partials). the same sum as Machine::numbers */
@@ -806,7 +1026,6 @@
     for (const i of [0, 1, 2, 3, 4, 6, 7, 8, 9, 11, 14, 16, 17, 18, 19, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36]) o[i] = f[at + QALL + i];
     return o;
   };
-  const QALL = 80;
   /* settings that can belong to one drum alone */
   const SCOPED = new Set(
     "char hand kind layer feel rattle ring silk wool poly drive crush skip spring back backLen tex pace together depth".split(" "),
@@ -841,24 +1060,31 @@
     }
     return ref * 2 ** ((o * 1200 + b) / 1200);
   }
-  const NOTE0 = 292;
+  /* where things are in the row of numbers a drum is made of */
+  const B0 = GK.length + 6 + RK.length,
+    BN = BK.length,
+    S0 = B0 + BODIES * BN,
+    SN = SK.length,
+    NOTE0 = S0 + 10 * SN + 12,
+    TAUS = 2 * BODIES;
   function spec(s, slot = 0) {
     const f = flat(s.id, { skin: s.skin, stroke: s.stroke, extra: s.extra }),
       k = 2 ** ((s.tune || 0) / 12);
-    for (let b = 0; b < 3; b++) {
+    for (let b = 0; b < BODIES; b++) {
       if (k !== 1) {
-        f[20 + b * 20 + 1] *= k;
-        f[20 + b * 20 + 16] *= k;
+        f[B0 + b * BN + 1] *= k;
+        f[B0 + b * BN + 16] *= k;
       }
       if (skinOf(s).b[b] && sung(s, b)) {
         const h = lowOf(s, b);
         f[NOTE0 + b] = land(h) / h;
       }
-      if (skinOf(s).tm?.[b]) f[20 + b * 20 + 13] = slot + b;
+      if (skinOf(s).tm?.[b]) f[B0 + b * BN + 13] = slot + b;
     }
     return f;
   }
-  const taus = (s, slot) => (skinOf(s).tm || []).map((l, b) => [slot + b, [l.length, ...l.flat()]]);
+  const taus = (s, slot) => (skinOf(s).tm || []).map((l, b) => [slot + b, inOwn(l, skinOf(s).b[b].f0)]),
+    inOwn = (l, f0) => [l.length, ...l.flatMap(([f, a, T]) => [f / f0, a, T])];
   /* the other end of the slide, lined up: for every stroke of this drum the nearest one of the other */
   function other(s, t, slot) {
     const a = skinOf(s),
@@ -891,21 +1117,27 @@
     const na = o[1];
     for (let b = 0; b < na; b++) {
       const i = as.findIndex((q) => (q.body || 0) % na === b);
-      bod[b] = i < 0 ? Math.min(b, nb - 1) : f[80 + at[i] * 20];
+      bod[b] = i < 0 ? Math.min(b, nb - 1) : f[S0 + at[i] * SN];
     }
     g[1] = na;
     g[2] = o[2];
-    for (let b = 0; b < 3; b++) {
-      for (let k = 0; k < 20; k++) g[20 + b * 20 + k] = f[20 + (bod[b] ?? 0) * 20 + k];
+    for (let b = 0; b < BODIES; b++) {
+      for (let k = 0; k < BN; k++) g[B0 + b * BN + k] = f[B0 + (bod[b] ?? 0) * BN + k];
       g[NOTE0 + b] = f[NOTE0 + (bod[b] ?? 0)];
     }
     for (let i = 0; i < 10; i++) {
-      const k = at[i] ?? 0;
-      for (let q = 0; q < 20; q++) g[80 + i * 20 + q] = f[80 + k * 20 + q];
-      const b2 = bod.indexOf(f[80 + k * 20 + 15]);
-      g[80 + i * 20 + 0] = o[80 + i * 20];
-      if (b2 < 0 || b2 === o[80 + i * 20]) g[80 + i * 20 + 16] = 0;
-      else g[80 + i * 20 + 15] = b2;
+      const k = at[i] ?? 0,
+        z = S0 + i * SN;
+      for (let q = 0; q < SN; q++) g[z + q] = f[S0 + k * SN + q];
+      g[z] = o[z];
+      for (const [to, much] of [
+        [15, 16],
+        [20, 21],
+      ]) {
+        const b2 = bod.indexOf(f[S0 + k * SN + to]);
+        if (b2 < 0 || b2 === o[z]) g[z + much] = 0;
+        else g[z + to] = b2;
+      }
     }
     return g;
   }
@@ -917,8 +1149,8 @@
     if (!T && !Object.keys(S.morph.one).length) return null;
     const Q = T ? seatsOf(T) : [];
     return S.seats.map((s, i) =>
-      S.morph.one[i]
-        ? { t: { ...newSeat(S.morph.one[i], s.n, 0, s.d, { seed: s.seed }), a: s.a, h: s.h, vol: s.vol }, n: cnt(i) }
+      S.morph.one[s.o]
+        ? { t: { ...newSeat(S.morph.one[s.o], s.n, 0, s.d, { seed: s.seed }), a: s.a, h: s.h, vol: s.vol }, n: cnt(i) }
         : Q[i]
           ? { t: Q[i], n: Q[i].n }
           : T
@@ -948,13 +1180,7 @@
     o[Q.ears] = S.ears;
     o[Q.look] = S.look ? 1 : 0;
     o[Q.apart] = S.apart ? 1 : 0;
-    S.seats.forEach((s, i) => {
-      o[40 + i * 5] = s.a;
-      o[41 + i * 5] = s.d;
-      o[42 + i * 5] = s.h;
-      o[43 + i * 5] = s.vol || 0;
-      o[44 + i * 5] = s.mute ? 1 : 0;
-    });
+    S.seats.forEach((s) => QS.forEach((k, j) => (o[QSEAT + s.o * QS.length + j] = +(s[k] ?? (k === "wet" ? 1 : 0)))));
     return o;
   }
   let sentQ = {},
@@ -973,26 +1199,25 @@
     if (any) tell({ q });
   }
   /* bigger things: every seat, what moves by itself, the keys, the rhythm, where the slide leads, and what belongs to one drum alone */
+  /* one drum with its players. q: what it can turn into */
+  function seatPiece(s, n, k, q) {
+    const z = k * TAUS,
+      t = taus(s, z),
+      f = [Math.max(n, q ? q.n : 0), n, q ? q.n : n, s.seed, q ? 1 : 0, 0, ...spec(s, z)];
+    if (q) {
+      f.push(...(q.t ? other(s, q.t, z + BODIES) : spec(s, z)));
+      if (q.t) t.push(...taus(q.t, z + BODIES));
+    }
+    f[5] = t.length;
+    for (const [slot, l] of t) f.push(slot, l.length, ...l);
+    return f;
+  }
   function pieces() {
     const o = [],
       Qs = pairs();
-    for (let i = 0; i < 8; i++) {
-      const s = S.seats[i];
-      if (!s) {
-        o.push(null);
-        continue;
-      }
-      const q = Qs?.[i],
-        n = cnt(i),
-        t = taus(s, i * 6),
-        f = [Math.max(n, q ? q.n : 0), n, q ? q.n : n, s.seed, q ? 1 : 0, 0, ...spec(s, i * 6)];
-      if (q) {
-        f.push(...(q.t ? other(s, q.t, i * 6 + 3) : spec(s, i * 6)));
-        if (q.t) t.push(...taus(q.t, i * 6 + 3));
-      }
-      f[5] = t.length;
-      for (const [slot, l] of t) f.push(slot, l.length, ...l);
-      o.push(f);
+    for (let k = 0; k < 8; k++) {
+      const i = seatAt(k);
+      o.push(i < 0 ? null : seatPiece(S.seats[i], cnt(i), k, Qs?.[i]));
     }
     const mv = [];
     for (let i = 0; i < 8; i++) {
@@ -1002,7 +1227,7 @@
       for (let j = 0; j < 16; j++) z.push(m?.pt?.[j] || 0);
       mv.push(...z);
     }
-    const L = S.links.filter((l) => l.s < S.seats.length && S.mods[l.m] && DEST[l.d]);
+    const L = S.links.filter((l) => (l.s < 0 || seatAt(l.s) >= 0) && S.mods[l.m] && DEST[l.d]);
     mv.push(L.length);
     for (const l of L) mv.push(l.m, DEST[l.d][4] ? -1 : l.s, DEST[l.d][1], l.a * DEST[l.d][2]);
     o.push(mv);
@@ -1011,10 +1236,10 @@
       pt = [p.lanes.length];
     for (const l of p.lanes) {
       pt.push(l.len, l.step, l.grid || 0, l.hits.length);
-      for (const h of l.hits) pt.push(...h);
+      for (const h of l.hits) pt.push(h[0], S.seats[h[1]].o, ...h.slice(2));
     }
     o.push(pt);
-    const goal = Array(80).fill(0),
+    const goal = Array(NQ * 2).fill(0),
       T = target();
     if (T && T[3]) {
       const q = settings(T[3]);
@@ -1025,20 +1250,23 @@
         }
     }
     for (let i = 0; i < 8; i++) {
-      const t = Qs?.[i]?.t;
+      const t = Qs?.[seatAt(i)]?.t;
       goal.push(...(t ? [1, t.a, t.d, t.h, t.vol || 0] : [0, 0, 0, 0, 0]));
     }
     o.push(goal);
-    const me = Array(8 * 80).fill(0);
-    S.seats.forEach((s, i) => {
+    o.push(minePiece(S.seats));
+    return o;
+  }
+  /* what belongs to one drum alone */
+  function minePiece(L) {
+    const me = Array(8 * NQ * 2).fill(0);
+    for (const s of L)
       for (const k in s.own || {})
         if (Q[k] !== undefined) {
-          me[i * 80 + Q[k] * 2] = s.own[k];
-          me[i * 80 + Q[k] * 2 + 1] = 1;
+          me[(s.o * NQ + Q[k]) * 2] = s.own[k];
+          me[(s.o * NQ + Q[k]) * 2 + 1] = 1;
         }
-    });
-    o.push(me);
-    return o;
+    return me;
   }
   function sendAll() {
     clearTimeout(resend);
@@ -1066,9 +1294,10 @@
     force = () => 0.15 + S.p.force * 1.03; /* the wheel and the force fader belong to the rhythm alone */
   function strike(i, st, v, ratio) {
     start();
-    tell({ hit: [i, st, byHand(v), S.orn < 4 ? S.orn : 0, ratio || 0] });
+    tell({ hit: [S.seats[i].o, st, byHand(v), S.orn < 4 ? S.orn : 0, ratio || 0] });
   }
   const log = [];
+  let levels = [];
   let mval = [0, 0, 0, 0, 0, 0, 0, 0],
     beat = -1,
     alive = 0,
@@ -1116,10 +1345,18 @@
       take(q);
     }
     const t = performance.now();
+    if (m.seats) levels = m.seats;
+    if ("runs" in m) Host.info.runs = m.runs;
+    if (tasting && (Host.info.runs || state >= 2)) hushTaste();
+    if (m.bench === 2) {
+      benchHeard(m, t);
+      wake();
+      return;
+    }
     if (m.ev)
       for (let i = 0; i < m.ev.length; i += 6) {
-        const e = { t, s: m.ev[i], p: m.ev[i + 1], h: m.ev[i + 2], st: m.ev[i + 3], v: m.ev[i + 4] };
-        if (!S.seats[e.s]) continue;
+        const e = { t, s: seatAt(m.ev[i]), p: m.ev[i + 1], h: m.ev[i + 2], st: m.ev[i + 3], v: m.ev[i + 4] };
+        if (e.s < 0) continue;
         log.push(e);
         flash.set(e.s + "." + e.p, e);
         last = e;
@@ -1137,11 +1374,11 @@
         v = q[k],
         n = QN[i];
       sentQ[i] = v;
-      if (i >= 40) {
-        const s = S.seats[Math.floor((i - 40) / 5)],
-          w = QS[(i - 40) % 5];
+      if (i >= QSEAT) {
+        const s = S.seats[seatAt(Math.floor((i - QSEAT) / QS.length))],
+          w = QS[(i - QSEAT) % QS.length];
         if (s) {
-          s[w] = w === "mute" ? v > 0.5 : v;
+          s[w] = w === "mute" || w === "solo" ? v > 0.5 : v;
           seat = true;
         }
       } else if (n in P) {
@@ -1191,7 +1428,7 @@
   const pitch = (i) => {
     const s = S.seats[i],
       b = D[s.skin || s.id].b[0];
-    return (b.kind ? 2000 : 0) + b.f0 * 2 ** ((s.tune || 0) / 12);
+    return (b.kind && !D[s.id].skinny ? 2000 : 0) + b.f0 * 2 ** ((s.tune || 0) / 12);
   };
   const bend = (L, t) => {
     const c = Math.floor(t / L.per + 1e-9),
@@ -1230,6 +1467,15 @@
     let len = 0;
     for (const k in q) {
       const l = [];
+      if (k.length > 1) {
+        /* for one drum alone: the letters are its strokes, small ones are soft */
+        [...q[k]].forEach((c, j) => {
+          const R = c === "k" || c === "c" ? c : c.toUpperCase();
+          if (c !== ".") l.push([j, R, R === c ? (c === "k" || c === "c" ? 0.4 : 0.8) : 0.5, 0]);
+        });
+        o.push([k, l]);
+        continue;
+      }
       [...q[k]].forEach((c, j) => {
         const v = { O: 0.84, o: 0.5, c: 0.36, x: 0.72 }[c];
         if (v) l.push([j, c === "c" ? "c" : k, v, 0]);
@@ -1245,7 +1491,10 @@
       has = (r) => by.filter((i) => strokes(i).some((s) => s.role === r)),
       mid = by[Math.floor((n - 1) / 2)],
       skin = by.filter((i) => pitch(i) < 2000),
-      hi = (skin.length ? skin : by).at(-1);
+      hi = (skin.length ? skin : by).at(-1),
+      /* a drum that is made for this line takes it: the three dunun and their bell, the claves, the surdos */
+      own = by.find((i) => D[S.seats[i].id].plays?.[line] && !S.seats[i].stroke);
+    if (own !== undefined) return [own, D[S.seats[own].id].plays[line]];
     return {
       L: [by[0], "D"],
       M: [skin[Math.floor((skin.length - 1) / 2)] ?? mid, n > 1 ? "D" : "T"],
@@ -1270,6 +1519,41 @@
     j: ["j", "k", "T"],
     H: ["H", "T"],
   };
+  /* nobody stands around: whoever has no line in this rhythm goes along with the one that suits, softer than the one it belongs to */
+  function join(q, has, put) {
+    const rest = S.seats.map((_, i) => i).filter((i) => !has.has(i) && !D[S.seats[i].id].pulse),
+      L = [...has].flatMap(([i, l]) => (l || []).map((x) => [i, x])),
+      skins = rest.filter((i) => pitch(i) < 2000).sort((a, b) => pitch(a) - pitch(b)),
+      all = S.seats
+        .map((_, i) => i)
+        .filter((i) => pitch(i) < 2000)
+        .sort((a, b) => pitch(a) - pitch(b)),
+      drums = L.filter(([, l]) => "LMOSNH".includes(l[0])).sort((a, b) => "LMOSNH".indexOf(a[1][0]) - "LMOSNH".indexOf(b[1][0])),
+      signs = L.filter(([, l]) => "BWCK".includes(l[0]));
+    skins.forEach((i, n) => {
+      if (drums.length) {
+        /* low ones with the low line, high ones with a high one, and only what is loud in it */
+        const [, [, l, r]] = drums[Math.floor(((all.indexOf(i) + 0.5) / all.length) * drums.length)],
+          loud = l.filter((h) => h[1] !== "c" && h[2] > 0.6);
+        for (const [k, , v, o] of loud.length ? loud : l) put(k, i, r === "D" ? ["D"] : alt.T, v * 0.72, o);
+      } else if (signs.length) {
+        /* only a bell, a clave or hands are written down: the lowest marks where it begins and where it ends, the others lean on it */
+        const l = signs[0][1][1],
+          low = n === 0 && (skins.length > 1 || S.seats.length < 3);
+        l.forEach(([k, , v], j) => {
+          if (!low) put(k, i, j % 2 ? alt.k : alt.T, v * (j % 2 ? 0.6 : 0.78), 0);
+          else if (j === 0 || j === l.length - 1 || k * 2 === q.len) put(k, i, ["D"], v * (j ? 0.85 : 1.05), 0);
+        });
+        if (!low) for (let k = 0; k < q.len; k++) if (!l.some((h) => h[0] === k)) put(k, i, alt.k, 0.28, 0, 0.4);
+      }
+    });
+    for (const i of rest)
+      if (pitch(i) >= 2000) {
+        const b = signs.find(([, l]) => "BW".includes(l[0]) && strokes(i).some((s) => s.role === l[0]));
+        if (b) for (const [k, , v] of b[1][1]) put(k, i, alt[b[1][0]], v * 0.6, 0);
+        else put(0, i, ["D"], 0.6, 0);
+      }
+  }
   function pattern() {
     if (S.own) return ownPattern();
     const w = find(S.rh),
@@ -1293,6 +1577,11 @@
       for (const i of who) {
         const metal = pitch(i) >= 2000,
           low = who.length > 2 && i === by[0] && !metal;
+        /* shakers do not play the rhythm, they keep the time that goes by under it */
+        if (who.length > 1 && D[S.seats[i].id].pulse) {
+          for (let k = 0; k < q.len; k++) put(k, i, k % per === 0 ? ["D"] : k % 2 ? alt.k : ["D"], k % per === 0 ? 0.62 : k % 2 ? 0.3 : 0.42, 0);
+          continue;
+        }
         for (const [k, r, v, o] of q.lines[0][1]) {
           if (who.length > 1 && metal && !(k === 0 && r === "D")) continue;
           if (low && r !== "D") continue;
@@ -1307,13 +1596,30 @@
             } else put(k, i, alt.k, 0.3, 0, 0.55);
           }
       }
-    } else
+    } else {
+      const has = new Map(); // who plays which line
       for (const [line, l] of q.lines) {
+        if (line.length > 1) {
+          const i = S.seats.findIndex((s) => (s.stroke || s.id) === line);
+          if (i < 0) continue;
+          for (const [k, r, v, o] of l) put(k, i, alt[r] || ["T"], v, o);
+          if (!has.has(i)) has.set(i, []);
+          continue;
+        }
         const [i, r] = cast(line) || [sel, "T"];
+        has.set(i, [...(has.get(i) || []), [line, l, r]]);
         const used = new Set(l.map((h) => h[0]));
-        for (const [k, rr, v, o] of l) put(k, i, rr === "c" ? alt.c : alt[r] || ["T"], v * (line === "B" || line === "W" ? 0.8 : 1), o);
+        for (const [k, rr, v, o] of l)
+          put(k, i, rr === "c" ? (D[S.seats[i].id].pulse ? alt.k : alt.c) : alt[r] || ["T"], v * (line === "B" || line === "W" ? 0.8 : 1), o);
         if ("MHO".includes(line)) for (let k = 0; k < q.len; k++) if (!used.has(k)) put(k, i, alt.k, 0.28, 0, 0.3);
       }
+      join(q, has, put);
+    }
+    if (q.lines[0][0] !== "1")
+      S.seats.forEach((s, i) => {
+        if (D[s.id].pulse && S.seats.length > 1 && !hits.some((h) => h[1] === i))
+          for (let k = 0; k < q.len; k++) put(k, i, k % per === 0 || k % 2 === 0 ? ["D"] : alt.k, k % per === 0 ? 0.6 : k % 2 ? 0.28 : 0.4, 0);
+      });
     hits.sort((a, b) => a[0] - b[0]);
     for (const h of hits) h[0] = Math.max(0, h[0]);
     return { lanes: [{ hits, len, step: 1 / per, grid }], bpm: S.bpm };
@@ -1354,31 +1660,89 @@
     if (!S.playing || state < 2) beat = -1;
   }
 
-  /* ---------- the pages ---------- */
-  const PAGES = [
-      ["ensemble", "--c1"],
-      ["place", "--c2"],
-      ["parts", "--c3"],
-      ["ideas", "--c6"],
-      ["rhythm", "--c8"],
-      ["material", "--c7"],
-      ["life", "--c5"],
-      ["synth", "--c4"],
-      ["tuning", "--c4"],
-      ["motion", "--c5"],
-      ["effects", "--c7"],
-      ["morph", "--c6"],
-      ["teach", "--c8"],
+  /* ---------- the pages: six groups, and what is in them ---------- */
+  const GROUPS = [
+      [
+        "ensemble",
+        "--c1",
+        [
+          ["ensemble", "who plays"],
+          ["mixer", "mixer"],
+          ["morph", "morph"],
+        ],
+      ],
+      [
+        "place",
+        "--c2",
+        [
+          ["place", "where they stand"],
+          ["room", "room"],
+        ],
+      ],
+      ["rhythm", "--c8", [["rhythm", "rhythm"]]],
+      [
+        "sound",
+        "--c4",
+        [
+          ["material", "material"],
+          ["synth", "synth"],
+          ["effects", "effects"],
+          ["tuning", "tuning"],
+        ],
+      ],
+      [
+        "life",
+        "--c5",
+        [
+          ["life", "life"],
+          ["motion", "motion"],
+        ],
+      ],
+      [
+        "workshop",
+        "--c7",
+        [
+          ["make", "make a drum"],
+          ["parts", "parts"],
+          ["teach", "teach"],
+        ],
+      ],
     ],
-    WITHSCOPE = new Set(["material", "life", "synth", "effects"]);
-  for (const [p, c] of PAGES) {
+    PAGES = [...GROUPS.flatMap(([, c, L]) => L.map(([p, n]) => [p, c, n])), ["ideas", "--c6", "ideas"]],
+    groupOf = (p) => GROUPS.find((g) => g[2].some((q) => q[0] === p)),
+    WITHSCOPE = new Set(["material", "life", "synth", "effects"]),
+    lastIn = {};
+  const tabRow = el("div", "g6"),
+    subRow = el("div", "sub");
+  $("tabs").append(tabRow, subRow);
+  for (const [g, c, L] of GROUPS) {
     const b = el("button");
-    b.dataset.p = p;
+    b.dataset.g = g;
     b.style.setProperty("--c", `var(${c})`);
-    b.append(el("span", "dot"), p);
-    b.onclick = () => page(p);
-    $("tabs").append(b);
+    b.append(el("span", "dot"), g);
+    b.onclick = () => page(lastIn[g] || L[0][0]);
+    tabRow.append(b);
   }
+  const names = el("span", "names"),
+    tools = el("span", "ptools");
+  subRow.append(names, tools);
+  for (const [, c, L] of GROUPS)
+    for (const [p, n] of L) {
+      const w = el("span", "pn"),
+        b = el("button", "", n),
+        m = el("button", "mark");
+      w.dataset.of = p;
+      b.dataset.p = p;
+      b.onclick = () => page(p);
+      m.hidden = true;
+      m.append(el("i"));
+      m.dataset.i = "something here is not as the ensemble had it. click to put this page back. undo brings it again";
+      m.setAttribute("aria-label", "put " + n + " back");
+      m.onclick = () => putBack(p);
+      w.style.setProperty("--c", `var(${c})`);
+      w.append(b, m);
+      names.append(w);
+    }
   {
     const c = el("span", "slash");
     c.id = "scope";
@@ -1397,7 +1761,18 @@
       b.dataset.s = k;
       c.append(b);
     }
-    $("tabs").append(c);
+    const l = el("button", "lockw", "lock");
+    l.id = "lock";
+    l.onclick = () => {
+      const p = lockOf(S.page);
+      if (!p) return;
+      if (S.lock[p]) delete S.lock[p];
+      else S.lock[p] = true;
+      marks();
+      touched();
+      say(S.lock[p] ? "locked: another ensemble or a random mix leaves this page as it is" : "not locked any more");
+    };
+    tools.append(c, l);
   }
   const scoped = (k) => S.scope === "one" && SCOPED.has(k) && !!S.seats[S.sel],
     scopeUI = () => {
@@ -1406,14 +1781,28 @@
     };
   const getP = (k) => (scoped(k) ? (S.seats[S.sel].own?.[k] ?? S.p[k]) : S.p[k]),
     isOwn = (k) => SCOPED.has(k) && S.seats[S.sel]?.own?.[k] !== undefined;
+  let pageWas = "ensemble";
   function page(p) {
+    if (p !== "ideas") pageWas = p;
     S.page = p;
+    const g = groupOf(p);
+    if (g) lastIn[g[0]] = p;
     $("scope").hidden = !WITHSCOPE.has(p);
     for (const [q] of PAGES) $("pg-" + q).hidden = q !== p;
-    for (const b of $("tabs").querySelectorAll("[data-p]")) {
-      b.classList.toggle("on", b.dataset.p === p);
-      b.setAttribute("aria-current", b.dataset.p === p);
+    for (const b of tabRow.children) {
+      const on = b.dataset.g === g?.[0];
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-current", on);
     }
+    for (const w of names.children) {
+      const q = w.dataset.of;
+      w.hidden = !g || g[2].length < 2 || groupOf(q) !== g;
+      w.firstChild.classList.toggle("on", q === p);
+      w.firstChild.setAttribute("aria-current", q === p);
+    }
+    $("ideas").classList.toggle("on", p === "ideas");
+    marks();
+    benchTo(p);
     requestAnimationFrame(() => {
       drawSteps();
       drawParts();
@@ -1422,7 +1811,8 @@
     });
   }
   const PAGEUI = {};
-  const RNG = { hand: [0.02, 3], decay: [0.4, 7], backLen: [0.12, 3], pace: [1, 24] };
+  $("ideas").onclick = () => page(S.page === "ideas" ? pageWas : "ideas");
+  const RNG = { hand: [0.02, 3], decay: [0.18, 3.2], backLen: [0.12, 3], pace: [1, 24] };
   const setP = (k, v, end) => {
     const lo = P[k][7] ?? 0,
       m = RNG[k] || [lo, 1];
@@ -1490,6 +1880,14 @@
       ),
     );
     t.addEventListener("dblclick", () => setP(k, P[k][3], "free"));
+    ctl(t, {
+      k,
+      name: P[k][0],
+      get: () => norm(k),
+      set: (x) => setP(k, denorm(k, x)),
+      text: () => P[k][4](getP(k)),
+      home: () => setP(k, P[k][3], "free"),
+    });
     t.addEventListener("keydown", (e) => {
       const d = { ArrowUp: 0.02, ArrowRight: 0.02, ArrowDown: -0.02, ArrowLeft: -0.02 }[e.key];
       if (d) {
@@ -1692,6 +2090,14 @@
     });
     bar.dataset.k = k;
     bar.addEventListener("dblclick", () => setP(k, 0, "free"));
+    ctl(bar, {
+      k,
+      name: a + " or " + b,
+      get: () => (getP(k) + 1) / 2,
+      set: (x) => setP(k, x * 2 - 1),
+      text: () => ((v) => (Math.abs(v) < 0.005 ? "0" : Math.round(Math.abs(v) * 100) + " " + (v < 0 ? a : b)))(getP(k)),
+      home: () => setP(k, 0, "free"),
+    });
     bar.addEventListener("keydown", (e) => {
       const d = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[e.key];
       if (d) {
@@ -1768,7 +2174,7 @@
       if (db <= 0.02) continue;
       const y = (H - 38) * db;
       g.globalAlpha = 0.35 + 0.65 * db;
-      g.fillStyle = b ? "#838bcc" : COL[S.sel];
+      g.fillStyle = b ? "#838bcc" : col(S.sel);
       g.fillRect(x(h) - 1, H - 18 - y, 2, y);
       if (ba > 0.05) {
         g.globalAlpha = 0.16 * db;
@@ -1780,7 +2186,7 @@
   }
   const barsUp = [];
   /* small horizontal ones */
-  function hbar(box, name, color, get, set, text, help) {
+  function hbar(box, name, color, get, set, text, help, home, k) {
     const t = el("div", "hb"),
       b = el("b");
     t.append(el("span", "", name), b);
@@ -1816,6 +2222,13 @@
     });
     box.append(t);
     up();
+    if (k) t.dataset.k = k;
+    const go = (x) => {
+      set(x);
+      up();
+    };
+    if (home !== undefined) t.addEventListener("dblclick", () => go(home));
+    ctl(t, { k, name, get, set: go, text, home: home === undefined ? null : () => go(home) });
     if (box.id === "rctl") barsUp.push(up);
     return up;
   }
@@ -1829,12 +2242,14 @@
     d,
     h: 0,
     vol: 0,
+    wet: 1,
+    solo: false,
     seed: 1 + Math.floor(Math.random() * 9000),
     tune: 0,
     mute: false,
     ...o,
   });
-  const seatsOf = (e) => e[2].map((q, i) => newSeat(q[0], q[1], q[2], q[3], { seed: 100 + i * 7, vol: EVEN[e[0]] || 0, ...(q[4] || {}) })),
+  const seatsOf = (e) => e[2].map((q, i) => newSeat(q[0], q[1], q[2], q[3], { o: i, seed: 100 + i * 7, vol: EVEN[e[0]] || 0, ...(q[4] || {}) })),
     BASE = {
       char: 0.5,
       hand: 0.25,
@@ -1845,6 +2260,9 @@
       wool: 0,
       poly: 0,
       mix: 0.3,
+      place: 0,
+      decay: 1,
+      tone: 0.5,
       answer: 0,
       rattle: 0.45,
       drive: 0,
@@ -1876,37 +2294,39 @@
     return f;
   };
   function load(e) {
-    if (e[4]) {
-      restore(e[4]);
+    withLocks(() => {
+      if (e[4]) {
+        const shelf = S.own && !e[4].own;
+        if (shelf || (S.own && !sameLanes(S.own, e[4].own))) leaveOwn();
+        restore({ shelf: S.shelf, ...e[4], ...(S.shelf ? { shelf: S.shelf } : {}) });
+        S.name = e[0];
+        return;
+      }
       S.name = e[0];
-      $("ename").textContent = e[0];
-      touched();
-      return;
-    }
-    S.name = e[0];
-    S.seats = seatsOf(e);
-    S.sel = 0;
-    S.morph = { to: null, x: 0, one: {} };
-    S.mods = clone(e[5]?.mods || []);
-    S.links = clone(e[5]?.links || []);
-    if (e[5]?.tun) S.tun = { ...e[5].tun };
-    else if (S.tun.of) S.tun = { on: 0, root: 9, scale: 0, byNote: false };
-    S.tun.of = !!e[5]?.tun;
-    const f = settings(e[3] || {});
-    for (const k in f) S.p[k] = f[k];
-    S.p.size = 0.5;
+      S.seats = seatsOf(e);
+      S.sel = 0;
+      S.morph = { to: null, x: 0, one: {} };
+      S.mods = clone(e[5]?.mods || []);
+      S.links = clone(e[5]?.links || []);
+      if (e[5]?.tun) S.tun = { ...e[5].tun };
+      else if (S.tun.of) S.tun = { on: 0, root: 9, scale: 0, byNote: false };
+      S.tun.of = !!e[5]?.tun;
+      const f = settings(e[3] || {});
+      for (const k in f) S.p[k] = f[k];
+      S.p.size = 0.5;
+    });
+    setBase();
     scopeUI();
     all();
-    if (S.own) {
-      S.own = null;
-      rhythm(S.rh, true);
-    }
+    ownUI();
     touched();
   }
   const extraUI = [];
   function all() {
     $("ename").textContent = S.name;
     for (const f of extraUI) f();
+    marks();
+    homeUI?.();
     fitsUI();
     seatsUI();
     partsUI();
@@ -1918,6 +2338,7 @@
   }
   const pickSeat = (i) => {
     S.sel = i;
+    benchFollow();
     if (S.scope === "one") scopeUI();
     for (const f of extraUI) f();
     seatsUI();
@@ -1932,9 +2353,13 @@
     b.replaceChildren();
     S.seats.forEach((s, i) => {
       const r = el("button", "st" + (i === S.sel ? " on" : ""));
-      r.style.setProperty("--c", COL[i]);
+      r.style.setProperty("--c", COL[s.o]);
       r.dataset.i = D[s.skin || s.id].is;
-      r.append(el("span", "sq"), seatName(s) + (s.mute ? " (muted)" : ""), el("small", "", cnt(i) + (cnt(i) === 1 ? " player" : " players")));
+      r.append(
+        el("span", "sq"),
+        seatName(s) + (s.solo ? " (solo)" : s.mute ? " (muted)" : ""),
+        el("small", "", cnt(i) + (cnt(i) === 1 ? " player" : " players")),
+      );
       r.onclick = () => pickSeat(i);
       b.append(r);
     });
@@ -1952,10 +2377,11 @@
             : "an estimate: no recording of it yet.");
     $("seln").replaceChildren();
     const q = el("span", "sq");
-    q.style.setProperty("--c", COL[S.sel]);
+    q.style.setProperty("--c", col(S.sel));
     $("seln").append(q, seatName(s));
     $("cnt").textContent = cnt(S.sel) + (cnt(S.sel) === 1 ? " player" : " players");
     $("mute").classList.toggle("on", s.mute);
+    $("solo").classList.toggle("on", !!s.solo);
     $("rem").disabled = S.seats.length < 2;
     const full = S.seats.length >= 8;
     $("addh").textContent = full ? "the stage is full: eight drums. remove one first" : "add a drum, from any culture";
@@ -1965,7 +2391,9 @@
   function libUI() {
     $("lib").replaceChildren();
     const g = {};
-    for (const id in D) (g[D[id].of] ??= []).push(id);
+    for (const id of FAV.d) if (D[id]) (g.favourites ??= []).push(id);
+    for (const id in D) if (D[id].of === "yours") (g.yours ??= []).push(id);
+    for (const id in D) if (D[id].of !== "yours") (g[D[id].of] ??= []).push(id);
     for (const c in g) {
       const b = el("div");
       b.append(el("h3", "", c));
@@ -1974,19 +2402,21 @@
         x.dataset.i = D[id].is;
         x.onclick = () => {
           if (S.seats.length >= 8) return;
-          const k = S.seats.length;
-          S.seats.push(newSeat(id, 2, [-0.6, 0.6, -0.3, 0.3, 0, -0.8, 0.8, 0.15][k], 5 + (k % 3), asLoud()));
+          hushTaste();
+          const n = S.seats.length,
+            k = put(newSeat(id, 2, [-0.6, 0.6, -0.3, 0.3, 0, -0.8, 0.8, 0.15][n], 5 + (n % 3), asLoud()));
           S.name = S.name.replace(/ \*$/, "") + " *";
-          S.sel = k;
           all();
           setTimeout(() => strike(k, 0, 0.8), 120);
         };
+        x.prepend(icon(id));
+        star(x, "d", id);
+        taste(x, () => tasteDrum(id));
         b.append(x);
       }
       $("lib").append(b);
     }
   }
-  libUI();
   $("less").onclick = () => {
     const s = S.seats[S.sel];
     s.n = Math.max(1, s.n - 1);
@@ -2006,6 +2436,13 @@
   $("mute").onclick = () => {
     const s = S.seats[S.sel];
     s.mute = !s.mute;
+    seatsUI();
+    sync();
+    wake();
+  };
+  $("solo").onclick = () => {
+    const s = S.seats[S.sel];
+    s.solo = !s.solo;
     seatsUI();
     sync();
     wake();
@@ -2100,6 +2537,7 @@
       ),
     );
     t.addEventListener("dblclick", () => set(0.5));
+    ctl(t, { name: "tune", get: () => ((s().tune || 0) + 12) / 24, set, text: () => String(s().tune || 0), home: () => set(0.5) });
     t.addEventListener("keydown", (e) => {
       const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
       if (d) {
@@ -2116,32 +2554,83 @@
     b.dataset.n = w[0];
     b.append(el("small", "", w[3].split(" ")[0]));
     b.onclick = () => {
-      if (S.own) {
-        S.own = null;
-        S.rec = false;
-      }
+      leaveOwn();
       rhythm(w[0]);
       ownUI();
       touched();
     };
+    star(b, "r", w[0]);
+    taste(b, () => tasteRhythm(w[0]));
     return b;
   };
+  /* rhythms of your own. one that was not kept waits on the shelf when you go to another one */
+  let RYS = Host.store.rhythms || [];
+  const sameLanes = (a, b) => JSON.stringify([a.per, a.lanes]) === JSON.stringify([b.per, b.lanes]),
+    leaveOwn = () => {
+      if (S.own && S.own.lanes.some((l) => l.st.some(Boolean)) && !RYS.some((q) => sameLanes(q, S.own))) S.shelf = clone(S.own);
+      S.own = null;
+      S.rec = false;
+    },
+    takeOwn = (q) => {
+      const was = S.own;
+      if (was !== q) leaveOwn();
+      S.own = clone({ name: q.name, per: q.per, lanes: q.lanes });
+      if (q.bpm && !(Host.on && !Host.info.alone)) S.bpm = q.bpm;
+      if (q.swing !== undefined) S.swing = q.swing;
+      lane = 0;
+      for (const f of barsUp) f();
+      ownUI();
+      fitsUI();
+      replay();
+      sync();
+      touched();
+    };
   const fitbox = el("div");
   $("rlist").append(fitbox);
   const fitsUI = () => {
     const n = S.name.replace(/ \*$/, ""),
       L = FITS[n];
     fitbox.replaceChildren();
+    const mineL = [...RYS, ...(S.shelf && !RYS.some((q) => sameLanes(q, S.shelf)) ? [{ ...S.shelf, loose: true }] : [])];
+    if (S.own && !mineL.some((q) => sameLanes(q, S.own))) mineL.push({ ...S.own, loose: true, now: true });
+    if (mineL.length) {
+      fitbox.append(el("h3", "", "yours"));
+      for (const q of mineL) {
+        const b = el("button", S.own && (q.now || sameLanes(q, S.own)) ? "on" : "", q.name);
+        b.append(el("small", "", q.loose ? "not kept" : ""));
+        b.dataset.i = q.loose
+          ? "a rhythm of yours that has no place of its own yet. press keep below to give it a name"
+          : "a rhythm of yours. it finds the right strokes on any drums";
+        b.onclick = () => {
+          if (!q.now) takeOwn(q);
+        };
+        if (!q.now)
+          b.append(
+            cross(() => {
+              if (q.loose) S.shelf = null;
+              else {
+                RYS = RYS.filter((x) => x.name !== q.name);
+                Host.keep("rhythms", RYS);
+              }
+              fitsUI();
+              touched();
+            }, "throw it away"),
+          );
+        fitbox.append(b);
+      }
+    }
+    const fv = FAV.r.map((n) => WORLD.find((w) => w[0] === n)).filter(Boolean);
+    if (fv.length) fitbox.append(el("h3", "", "favourites"), ...fv.map(rbtn));
     if (L) {
       fitbox.append(el("h3", "", "goes well with " + n), ...L.map((x) => rbtn(find(x))));
     }
-    for (const b of $("rlist").querySelectorAll("button")) b.classList.toggle("on", b.dataset.n === S.rh);
+    for (const b of $("rlist").querySelectorAll("button[data-n]")) b.classList.toggle("on", !S.own && b.dataset.n === S.rh);
   };
   for (const tag of TAGS.slice(2)) {
     const L = WORLD.filter((w) => w[2] === tag);
     if (L.length) $("rlist").append(el("h3", "", tag), ...L.map(rbtn));
   }
-  let bpmUp, lil;
+  let bpmUp, lil, homeUI;
   function rhythm(n, quiet) {
     S.rh = n;
     const w = find(n),
@@ -2150,7 +2639,8 @@
     $("rname").textContent = n;
     $("rmeta").textContent = w[1] + ", " + w[3];
     $("rstory").textContent = w[6] + " " + (t ? tempoText(n) : "");
-    for (const b of $("rlist").querySelectorAll("button")) b.classList.toggle("on", b.dataset.n === n);
+    homeUI?.();
+    for (const b of $("rlist").querySelectorAll("button[data-n]")) b.classList.toggle("on", !S.own && b.dataset.n === n);
     bpmUp?.();
     lil?.();
     replay();
@@ -2203,8 +2693,9 @@
       },
       () => P.human[4](S.p.human),
       P.human[5],
+      0.5,
+      "human",
     );
-    c.lastChild.dataset.k = "human";
     hbar(
       c,
       "fills",
@@ -2216,6 +2707,7 @@
       },
       () => pc(S.fill),
       "how often the player adds small strokes of their own. at zero they play exactly what is written",
+      0.25,
     );
     c.lastChild.classList.add("wonly");
     hbar(
@@ -2230,6 +2722,7 @@
       },
       () => (S.swing < 0.02 ? "straight" : pc(S.swing)),
       "every second step comes later",
+      0,
     );
     const dg = el("button", "chip", Host.on ? "drag to live" : "midi file");
     dg.id = "dragm";
@@ -2261,6 +2754,22 @@
         a.click();
       };
     if (Host.on || !window.claude) c.append(dg); // an artifact may not hand out files
+    const hm = el("button", "chip wonly", "");
+    hm.onclick = () => {
+      load(every().find((e) => e[0] === hm.v));
+      homeUI();
+      say(hm.v + ": the drums this rhythm is played on");
+    };
+    homeUI = () => {
+      hm.v = homeOf(find(S.rh));
+      const there = !hm.v || strip(S.name) === hm.v;
+      hm.disabled = there;
+      hm.textContent = !hm.v ? "no drums of its own" : there ? "on its own drums" : "its drums: " + hm.v;
+      hm.dataset.i = there
+        ? "these are the drums it is at home on"
+        : "put the drums on the stage that this rhythm is at home on. what you locked stays";
+    };
+    c.append(hm);
     const l = el("button", "chip wonly", "lilt");
     l.onclick = () => {
       S.lilt = !S.lilt;
@@ -2287,7 +2796,9 @@
     const p = pattern(),
       T = 480,
       ev = [],
-      key = (s, k) => KEY.find((q) => q.s === s && q.k === k)?.note;
+      key = (s, k) => {
+        for (const q of KEY.values()) if (q.s === s && q.k === k && !q.alt) return q.note;
+      };
     const was = S.tun.byNote;
     S.tun.byNote = false;
     layout();
@@ -2431,7 +2942,7 @@
     const { g, w: W, h: H } = f,
       live = drifting() && (alive || S.playing || !Host.on);
     let busy = frameIt(W, H, [
-      ...S.seats.map((s, i) => (live ? [spots[3 + i * 3], spots[4 + i * 3]] : flatOf(s))),
+      ...S.seats.map((s) => (live ? [spots[3 + s.o * 3], spots[4 + s.o * 3]] : flatOf(s))),
       live ? [spots[0], spots[1]] : [S.you.x, S.you.y],
     ]);
     const G = geo(W, H);
@@ -2456,18 +2967,18 @@
       let [mx, my] = flatOf(at),
         hh = at.h;
       if (live) {
-        mx = spots[3 + i * 3];
-        my = spots[4 + i * 3];
-        hh = spots[5 + i * 3] + 0.4;
+        mx = spots[3 + s.o * 3];
+        my = spots[4 + s.o * 3];
+        hh = spots[5 + s.o * 3] + 0.4;
       }
       hs.push(hh);
       const [x, y] = spot(G, mx, my),
         n = PQ?.[i] ? Math.max(cnt(i), PQ[i].n) : cnt(i),
-        c = COL[i],
+        c = COL[s.o],
         per = Math.min(n, n > 8 ? 5 : 4),
         sel = i === S.sel;
       for (let k = 0; k < n; k++) {
-        g.globalAlpha = s.mute ? 0.35 : PQ?.[i] ? clamp(cnt(i) + (PQ[i].n - cnt(i)) * S.morph.x - k, 0, 1) * 0.9 + 0.1 : 1;
+        g.globalAlpha = quietNow(s) ? 0.35 : PQ?.[i] ? clamp(cnt(i) + (PQ[i].n - cnt(i)) * S.morph.x - k, 0, 1) * 0.9 + 0.1 : 1;
         const row = Math.floor(k / per),
           inR = Math.min(per, n - row * per),
           px = x + ((k % per) - (inR - 1) / 2) * 15,
@@ -2485,7 +2996,7 @@
           g.fillRect(hx - 1.5, py - 6 * q - 1.5, 3, 3);
         }
       }
-      g.globalAlpha = s.mute ? 0.35 : 1;
+      g.globalAlpha = quietNow(s) ? 0.35 : 1;
       g.fillStyle = sel ? "#eeeeec" : "#9a9ea1";
       const nm = (PQ?.[i]?.t && S.morph.x > 0.5 ? seatName(PQ[i].t) : seatName(s)).toLowerCase(),
         tw = g.measureText(nm).width,
@@ -2529,8 +3040,8 @@
     const n = S.seats.length,
       zs = Math.min(8, (hw - 16) / n);
     S.seats.forEach((s, i) => {
-      g.globalAlpha = s.mute ? 0.35 : 1;
-      g.fillStyle = COL[i];
+      g.globalAlpha = quietNow(s) ? 0.35 : 1;
+      g.fillStyle = COL[s.o];
       const x = hx + 5 + i * zs,
         y = G.hy - clamp(hs[i], -6.2, 6.2) * G.hk;
       g.fillRect(x, y - 3, Math.max(3, zs - 1.5), 6);
@@ -2549,7 +3060,7 @@
         q = s && strokes(last.s)[last.st];
       if (q) {
         $("nowb").textContent = q.n;
-        $("nowb").style.color = COL[last.s];
+        $("nowb").style.color = col(last.s);
         $("nows").textContent =
           D[s.id].n +
           ", " +
@@ -2576,7 +3087,7 @@
       lh = (H - top - 6) / n;
     S.seats.forEach((s, i) => {
       const y = top + lh * (i + 0.5);
-      g.fillStyle = COL[i];
+      g.fillStyle = COL[s.o];
       g.fillRect(0, y - 4, 7, 7);
       g.fillStyle = i === S.sel ? "#eeeeec" : "#9a9ea1";
       let nm = D[s.skin || s.id].n.toLowerCase();
@@ -2590,7 +3101,7 @@
       if (x < x0) continue;
       const y = top + lh * (e.s + 0.5),
         z = 1 + e.v * Math.min(4.2, lh * 0.24);
-      g.fillStyle = COL[e.s];
+      g.fillStyle = col(e.s);
       g.globalAlpha = 0.55 + 0.45 * Math.min(1, e.v);
       g.fillRect(x - z, y + (e.h ? 1 : -1) * (z + 0.5) - z, 2 * z, 2 * z);
     }
@@ -2634,7 +3145,7 @@
       const y = 8 + lh * (keys.indexOf(h[1] + "." + h[2]) + 0.35),
         z = Math.min(1.5 + h[3] * force() * 5, Math.max(1.6, lh * 0.48)),
         on = S.playing && beat >= 0 && Math.abs(((((beat - h[0] + p.len / 2) % p.len) + p.len) % p.len) - p.len / 2) < 0.09;
-      g.fillStyle = on ? "#eeeeec" : COL[h[1]];
+      g.fillStyle = on ? "#eeeeec" : col(h[1]);
       g.fillRect(X(h[0]) - z, y - z, 2 * z, 2 * z);
       if (h[4] === 3) {
         for (let i = 1; i < 4; i++) g.fillRect(X(h[0]) - z - i * 5, y - 1.5, 3, 3);
@@ -2648,7 +3159,7 @@
           y = 8 + lh * (i + 0.35);
         let nm = strokes(s)[st].n;
         while (nm.length > 3 && g.measureText(nm).width > LX - 26) nm = nm.slice(0, -1);
-        g.fillStyle = COL[s];
+        g.fillStyle = col(s);
         g.fillRect(0, y - 3, 6, 6);
         g.fillStyle = "#9a9ea1";
         g.fillText(nm, 12, y + fs * 0.33);
@@ -2658,55 +3169,100 @@
       keys.forEach((k, i) => {
         const s = +k.split(".")[0],
           y = 8 + lh * (i + 0.35);
-        g.fillStyle = COL[s];
+        g.fillStyle = col(s);
         g.fillRect(0, y - 1.5, 3, 3);
       });
     }
   }
-  /* keyboard: every drum gets as many keys as it has strokes, one after another from c1 */
-  let KEY = [];
-  const BLK = [1, 3, 6, 8, 10];
+  /* keyboard. an octave for every drum: the same place in the octave is always the same kind of stroke, so a clip still makes sense when another drum
+     sits there. or side by side, as many keys as a drum has strokes. both go by the number a drum keeps */
+  let KEY = new Map();
+  const BLK = [1, 3, 6, 8, 10],
+    PLACE = "DXTBSkcHWj", // c c# d e♭ e f f# g a♭ a
+    INSTEAD = {
+      D: ["T"],
+      X: ["S", "D"],
+      T: ["H", "S", "D"],
+      B: ["W", "H", "T"],
+      S: ["X", "T"],
+      k: ["c", "T"],
+      c: ["k", "T"],
+      H: ["T"],
+      W: ["B", "S", "T"],
+      j: ["k", "T"],
+    };
   const lowest = (s) => {
     const b = skinOf(s).b;
     for (let i = 0; i < b.length; i++) if (sung(s, i)) return lowOf(s, i);
     return lowOf(s, 0);
   };
+  /* twelve keys for a list of strokes. own: this key is the stroke's own, the others are filled in so that none is silent */
+  function octave(st) {
+    const o = Array(12).fill(null),
+      left = [];
+    st.forEach((q, k) => {
+      const i = PLACE.indexOf(q.role);
+      if (i >= 0 && !o[i]) o[i] = { k, own: true };
+      else left.push(k);
+    });
+    for (const k of left) {
+      const i = [10, 11, 9, 8, 7, 3, 1, 6, 5, 4, 2, 0].find((i) => !o[i]);
+      if (i !== undefined) o[i] = { k, own: true };
+    }
+    for (let i = 0; i < 12; i++)
+      if (!o[i]) {
+        const r = PLACE[i] || (i === 10 ? "k" : "S");
+        const k = [r, ...(INSTEAD[r] || [])].map((x) => st.findIndex((q) => q.role === x)).find((k) => k >= 0);
+        o[i] = { k: k ?? 0, own: false };
+      }
+    return o;
+  }
+  const firstKey = (o) => (o < 7 ? 36 + 12 * o : 24);
   function layout() {
-    KEY = [];
+    KEY = new Map();
+    const row = (from, end) => {
+      const whites = [];
+      for (let m = from; m < end; m++) if (!BLK.includes(m % 12)) whites.push(m);
+      return { from, end, whites };
+    };
+    if (benchKeys()) {
+      octave(benchStrokes()).forEach((q, i) => KEY.set(36 + i, { note: 36 + i, s: -1, k: q.k, alt: !q.own }));
+      return row(36, 48);
+    }
     if (S.tun.byNote) {
       const s = S.seats[S.sel],
         h = lowest(s);
-      for (let m = 36; m < 84; m++) {
+      for (let m = 12; m <= 108; m++) {
         let f = 440 * 2 ** ((m - 69) / 12);
         if (S.tun.on > 0) f *= (land(f) / f) ** S.tun.on;
-        KEY.push({ note: m, s: S.sel, k: 0, r: clamp(f / h, 0.12, 9) });
+        KEY.set(m, { note: m, s: S.sel, k: 0, r: clamp(f / h, 0.12, 9) });
       }
-      const w = [];
-      for (let m = 36; m < 84; m++) if (!BLK.includes(m % 12)) w.push(m);
-      return { end: 84, whites: w };
+      return row(36, 84);
     }
-    let n = 36;
-    S.seats.forEach((s, i) => strokes(i).forEach((q, k) => KEY.push({ note: n++, s: i, k })));
-    const end = Math.max(60, Math.ceil((n - 36) / 12) * 12 + 36);
-    const whites = [];
-    for (let m = 36; m < end; m++) if (!BLK.includes(m % 12)) whites.push(m);
-    return { end, whites };
+    const by = [...S.seats.keys()].sort((a, b) => S.seats[a].o - S.seats[b].o);
+    if (S.keys === "row") {
+      let n = 36;
+      for (const i of by) strokes(i).forEach((_, k) => n < 128 && KEY.set(n, { note: n++, s: i, k }));
+      const all = n - 36;
+      for (; n < 128; n++) KEY.set(n, { ...KEY.get(36 + ((n - 36) % all)), alt: true });
+      return row(36, clamp(Math.ceil(all / 12) * 12 + 36, 60, 120));
+    }
+    for (let o = 0; o < 8; o++) {
+      const i = seatAt(o),
+        j = i >= 0 ? i : by[o % by.length];
+      octave(strokes(j)).forEach((q, x) => KEY.set(firstKey(o) + x, { note: firstKey(o) + x, s: j, k: q.k, alt: !q.own || i < 0, none: i < 0 }));
+    }
+    const top = Math.max(1, ...S.seats.map((s) => (s.o < 7 ? s.o : 0)));
+    return row(seatAt(7) >= 0 ? 24 : 36, 48 + 12 * top);
   }
-  const keyOf = (n) => (n >= 36 || S.tun.byNote ? KEY[n - 36] || (S.tun.byNote ? null : KEY[(n - 36) % KEY.length]) : null);
-  /* the same for the engine: which drum, which stroke, and which note if it plays notes. keys beyond the last one start over */
+  const keyOf = (n) => KEY.get(n) || null;
+  /* the same for the engine: which drum, which stroke, and which note if it plays notes */
   function keysNow() {
     layout();
-    const o = [],
-      h = S.tun.byNote ? lowest(S.seats[S.sel]) : 0;
+    const o = [];
     for (let n = 0; n < 128; n++) {
-      if (S.tun.byNote) {
-        let f = 440 * 2 ** ((n - 69) / 12);
-        if (S.tun.on > 0) f *= (land(f) / f) ** S.tun.on;
-        o.push(n >= 12 && n <= 108 ? S.sel : -1, 0, clamp(f / h, 0.12, 9));
-      } else {
-        const k = keyOf(n);
-        o.push(k ? k.s : -1, k ? k.k : 0, 0);
-      }
+      const k = keyOf(n);
+      o.push(k && S.seats[k.s] ? S.seats[k.s].o : -1, k ? k.k : 0, k?.r || 0);
     }
     return o;
   }
@@ -2715,13 +3271,14 @@
     const f = fit($("kb"));
     if (!f) return;
     const { g, w: W, h: H } = f,
-      { end, whites } = layout(),
+      { from, end, whites } = layout(),
       ww = W / whites.length,
-      at = (m) => KEY[m - 36],
-      t = performance.now();
+      at = keyOf,
+      kcol = (k) => (k.s < 0 ? benchCol : col(k.s)),
+      kst = (k) => (k.s < 0 ? benchStrokes() : strokes(k.s))[k.k];
     const down = keysDown.map(keyOf);
     const lit = (k) => k && (down.includes(k) || [...held.values()].some((h) => h.s === k.s && h.k === k.k && (!k.r || h.r === k.r))),
-      nm = (k) => (k.r ? "" : strokes(k.s)[k.k].n);
+      nm = (k) => (k.r || k.alt ? "" : kst(k).n);
     const label = (nm, x, w, y, col) => {
       g.save();
       g.fillStyle = col;
@@ -2742,11 +3299,13 @@
     };
     whites.forEach((m, i) => {
       const k = at(m);
-      g.fillStyle = lit(k) ? "#eeeeec" : k ? (k.s === S.sel ? "#4b5053" : "#3f4447") : "#34383b";
+      g.fillStyle = lit(k) ? "#eeeeec" : !k || k.none ? "#34383b" : k.alt ? "#393e41" : k.s === S.sel || k.s < 0 ? "#4b5053" : "#3f4447";
       g.fillRect(i * ww, 0, ww - 1.5, H);
-      if (k) {
-        g.fillStyle = COL[k.s];
-        g.fillRect(i * ww, H - 5, ww - 1.5, 5);
+      if (k && !k.none) {
+        g.fillStyle = kcol(k);
+        g.globalAlpha = k.alt ? 0.45 : 1;
+        g.fillRect(i * ww, H - (k.alt ? 2 : 5), ww - 1.5, k.alt ? 2 : 5);
+        g.globalAlpha = 1;
         label(nm(k), i * ww, ww - 1.5, H - 13, lit(k) ? "#2c2f32" : "#d8dad9");
       }
       if (m % 12 === 0) {
@@ -2754,7 +3313,7 @@
         g.fillText("c" + (m / 12 - 2), i * ww + 5, 14);
       }
     });
-    for (let m = 36; m < end; m++)
+    for (let m = from; m < end; m++)
       if (BLK.includes(m % 12)) {
         const i = whites.filter((q) => q < m).length,
           x = i * ww - ww * 0.31,
@@ -2762,9 +3321,11 @@
           k = at(m);
         g.fillStyle = lit(k) ? "#eeeeec" : k ? "#25282a" : "#282b2d";
         g.fillRect(x, 0, w, H * 0.6);
-        if (k) {
-          g.fillStyle = COL[k.s];
-          g.fillRect(x, H * 0.6 - 4, w, 4);
+        if (k && !k.none) {
+          g.fillStyle = kcol(k);
+          g.globalAlpha = k.alt ? 0.45 : 1;
+          g.fillRect(x, H * 0.6 - (k.alt ? 2 : 4), w, k.alt ? 2 : 4);
+          g.globalAlpha = 1;
           g.save();
           g.beginPath();
           g.rect(x, 0, w, H * 0.6);
@@ -2779,31 +3340,36 @@
     const r = R($("kb")),
       x = PX(e) - r.left,
       y = PY(e) - r.top,
-      { end, whites } = layout(),
+      { from, end, whites } = layout(),
       ww = r.width / whites.length;
     if (y < r.height * 0.6)
-      for (let m = 36; m < end; m++)
+      for (let m = from; m < end; m++)
         if (BLK.includes(m % 12)) {
           const i = whites.filter((q) => q < m).length;
-          if (Math.abs(x - i * ww) < ww * 0.31) return [KEY[m - 36], clamp(0.25 + (0.8 * y) / (r.height * 0.6), 0.2, 1)];
+          if (Math.abs(x - i * ww) < ww * 0.31) return [keyOf(m), clamp(0.25 + (0.8 * y) / (r.height * 0.6), 0.2, 1)];
         }
-    return [KEY[whites[clamp((x / ww) | 0, 0, whites.length - 1)] - 36], clamp(0.2 + (0.85 * y) / r.height, 0.2, 1)];
+    return [keyOf(whites[clamp((x / ww) | 0, 0, whites.length - 1)]), clamp(0.2 + (0.85 * y) / r.height, 0.2, 1)];
   };
   const rolling = new Map();
   function down(id, s, k, v, r) {
     start();
     if (held.has(id)) return;
     held.set(id, { s, k, r });
+    if (s < 0) {
+      benchDown(k, v);
+      drawKeys();
+      return;
+    }
     if (S.sel !== s) pickSeat(s);
-    if (S.orn === 4) tell({ rollOn: [s, k, byHand(v)] });
+    if (S.orn === 4) tell({ rollOn: [S.seats[s].o, k, byHand(v)] });
     else if (S.orn === 5) {
       const q = s + "." + k;
       if (rolling.has(q)) {
         rolling.delete(q);
-        tell({ rollOff: [s, k] });
+        tell({ rollOff: [S.seats[s].o, k] });
       } else {
         rolling.set(q, 1);
-        tell({ rollOn: [s, k, byHand(v)] });
+        tell({ rollOn: [S.seats[s].o, k, byHand(v)] });
       }
     } else strike(s, k, v, r);
     drawKeys();
@@ -2812,7 +3378,8 @@
     const h = held.get(id);
     if (!h) return;
     held.delete(id);
-    if (S.orn === 4) tell({ rollOff: [h.s, h.k] });
+    if (h.s < 0) benchUp(h.k);
+    else if (S.orn === 4 && S.seats[h.s]) tell({ rollOff: [S.seats[h.s].o, h.k] });
     drawKeys();
   }
   $("kb").addEventListener("pointerdown", (e) => {
@@ -2823,9 +3390,10 @@
   });
   $("kb").addEventListener("pointermove", (e) => {
     const h = held.get("m" + e.pointerId);
-    if (h && S.orn === 4) tell({ press: [h.s, h.k, byHand(keyAt(e)[1])] });
+    if (h && h.s >= 0 && S.orn === 4) tell({ press: [S.seats[h.s].o, h.k, byHand(keyAt(e)[1])] });
     const [k] = keyAt(e);
-    if (k && !h) say(D[S.seats[k.s].id].n + ": " + (k.r ? NOTE[k.note % 12] + (Math.floor(k.note / 12) - 1) : strokes(k.s)[k.k].n));
+    if (k && !h && k.s < 0) say(benchStrokes()[k.k].n + (k.alt ? ", in place of a stroke this drum does not have" : ""));
+    else if (k && !h) say(D[S.seats[k.s].id].n + ": " + (k.r ? NOTE[k.note % 12] + (Math.floor(k.note / 12) - 1) : strokes(k.s)[k.k].n));
   });
   for (const t of ["pointerup", "pointercancel"]) $("kb").addEventListener(t, (e) => up("m" + e.pointerId));
   /* one clock for all pictures. it sleeps when nothing moves */
@@ -2846,12 +3414,14 @@
       if (S.mods[msel]?.k === 3 && S.playing) drawShape();
       if (S.mods.some(Boolean) && (ctx || Host.on)) setTimeout(wake, 30);
     }
-    let b = drawStage(t);
+    let b = benchKeys() ? false : drawStage(t);
     b = drawGraph(t) || b;
     if (S.page === "rhythm" && S.playing) drawSteps();
     const n = Math.round(clamp((20 * Math.log10(lvl + 1e-5) + 48) / 48, 0, 1) * 16);
     [...$("meter").children].forEach((m, i) => (m.style.background = i < n ? (i > 14 ? "var(--c7)" : "var(--c2)") : ""));
     $("load").textContent = (alive ? alive + " ringing" : "") + (load0 > 0.005 ? (alive ? ", " : "") + Math.round(load0 * 100) + "% cpu" : "");
+    if (S.page === "mixer" && (alive || S.playing)) mixLevels();
+    if (drawBench(t)) b = true;
     if (b || S.playing || alive) wake();
   }
   for (let i = 0; i < 16; i++) $("meter").append(el("i"));
@@ -2997,7 +3567,7 @@
     c.addEventListener("pointerup", u);
     c.addEventListener("pointercancel", u);
   }
-  const LET = "asdfghj";
+  const LET = "asdfghjkl;";
   document.addEventListener("keydown", (e) => {
     if (e.target.matches?.("input") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === " ") {
@@ -3014,12 +3584,13 @@
     }
     if (e.repeat) return;
     const n = +e.key;
-    if (n >= 1 && n <= S.seats.length) {
+    if (n >= 1 && n <= S.seats.length && !benchKeys()) {
       pickSeat(n - 1);
       return;
     }
     const k = LET.indexOf(e.key.toLowerCase());
-    if (k >= 0 && k < strokes(S.sel).length) down("k" + k, S.sel, k, e.shiftKey ? 0.98 : 0.66);
+    const on = benchKeys() ? -1 : S.sel;
+    if (k >= 0 && k < (on < 0 ? benchStrokes() : strokes(on)).length) down("k" + k, on, k, e.shiftKey ? 0.98 : 0.66);
   });
   document.addEventListener("keyup", (e) => {
     const k = LET.indexOf(e.key.toLowerCase());
@@ -3048,6 +3619,23 @@
     };
     $("orn").append(b);
   });
+  slash(
+    $("klay"),
+    [
+      [
+        "an octave each",
+        "octaves",
+        "every drum has an octave of its own and keeps it when others come and go. c is always its low stroke, d its high one, e the sharp one, f the small one. a clip still fits when you change the ensemble",
+      ],
+      ["side by side", "row", "one key for every stroke, one drum after another without gaps. good for pads"],
+    ],
+    () => S.keys,
+    (v) => {
+      S.keys = v;
+      drawKeys();
+      rebuild();
+    },
+  );
   $("play").onclick = () => toggle();
   $("stop").onclick = () => {
     toggle(false);
@@ -3066,6 +3654,7 @@
       },
       () => pc(S.vol),
       "how loud everything is",
+      0.8,
     ),
   );
   $("vol").remove();
@@ -3084,17 +3673,21 @@
     }
     b.replaceChildren();
     let g = null;
-    for (const q of every()) {
-      const h = own.includes(q) ? "yours" : q[1] || g;
+    const fv = FAV.e.map((n) => every().find((q) => q[0] === n)).filter(Boolean);
+    for (const q of [...fv.map((q) => Object.assign([...q], { fav: true, q })), ...every()]) {
+      const h = q.fav ? "favourites" : own.includes(q) ? "yours" : q[1] || (g === "favourites" ? "the cultures of syntkiestra" : g);
       if (h !== g) {
         b.append(el("h3", "", h));
         g = h;
       }
       const x = el("button", q[0] === strip(S.name) ? "on" : "", q[0]);
       x.onclick = () => {
-        load(q);
+        hushTaste();
+        load(q.q || q);
         b.hidden = true;
       };
+      star(x, "e", q[0]);
+      taste(x, () => tasteEnsemble(q.q || q));
       b.append(x);
       if (own.includes(q)) {
         const z = el("i", "", "\u00d7");
@@ -3118,29 +3711,44 @@
     if (!e.target.closest("#elist,#ename")) $("elist").hidden = true;
   });
   /* keep it under a name */
-  $("save").onclick = () => {
+  let asked = null;
+  function askName(from, was, then) {
     const b = $("nbox"),
-      r = R($("save"));
-    if (!b.hidden) {
+      r = R(from);
+    if (!b.hidden && asked?.from === from) {
       b.hidden = true;
       return;
     }
+    asked = { from, then };
+    $("nin").value = was;
+    b.hidden = false;
+    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
+    b.style.top = Math.min(r.bottom + 4, innerHeight / Z.k - 60) + scrollY / Z.k + "px";
+    $("nin").focus();
+    $("nin").select();
+  }
+  const named1 = () => {
+    const nm = $("nin").value.trim().toLowerCase().slice(0, 32);
+    if (!nm) return;
+    $("nbox").hidden = true;
+    asked?.then(nm);
+  };
+  $("save").onclick = () => {
     let n = 1;
     while (own.some((o) => o[0] === "mine " + n)) n++;
     const now = strip(S.name);
-    $("nin").value = own.some((o) => o[0] === now) ? now : "mine " + n;
-    b.hidden = false;
-    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
-    b.style.top = r.bottom + scrollY / Z.k + 4 + "px";
-    $("nin").focus();
-    $("nin").select();
+    askName($("save"), own.some((o) => o[0] === now) ? now : "mine " + n, keepAs);
   };
-  const keepAs = () => {
-    let nm = $("nin").value.trim().toLowerCase().slice(0, 32);
-    if (!nm) return;
+  const keepAs = (nm) => {
     if (ENS.some((e) => e[0] === nm)) nm += " 2";
     S.name = nm;
-    const e = [nm, "yours", S.seats.map((s) => [s.id, s.n, s.a / 65.9, s.d, { a: s.a, h: s.h }]), null, JSON.parse(snap())],
+    const e = [
+        nm,
+        "yours",
+        S.seats.map((s) => [s.id, s.n, s.a / 65.9, s.d, { a: s.a, h: s.h, o: s.o }]),
+        null,
+        { ...JSON.parse(snap()), base: null },
+      ],
       i = own.findIndex((o) => o[0] === nm);
     if (i >= 0) own[i] = e;
     else own.push(e);
@@ -3151,17 +3759,17 @@
         : "kept as " + nm + " until you close the page",
     );
     $("ename").textContent = nm;
-    $("nbox").hidden = true;
+    setBase();
     touched();
   };
-  $("nok").onclick = keepAs;
+  $("nok").onclick = named1;
   $("nin").onkeydown = (e) => {
     e.stopPropagation();
-    if (e.key === "Enter") keepAs();
+    if (e.key === "Enter") named1();
     if (e.key === "Escape") $("nbox").hidden = true;
   };
   document.addEventListener("pointerdown", (e) => {
-    if (!e.target.closest("#nbox,#save")) $("nbox").hidden = true;
+    if (!e.target.closest("#nbox") && !asked?.from.contains(e.target)) $("nbox").hidden = true;
   });
   $("rand").onclick = () => {
     const ids = Object.keys(D),
@@ -3257,28 +3865,40 @@
       S.name = strip(S.name) + " *";
       $("ename").textContent = S.name;
     };
+  /* a lane belongs to a drum by its number and to a stroke by what kind it is. with other drums on the stage it finds its nearest relatives */
+  const madeOf = (i) => S.seats[i].stroke || S.seats[i].id,
+    newLane = (i, k, n) => ({ s: S.seats[i].o, k, r: strokes(i)[k].role, of: madeOf(i), n, st: Array(n).fill(null) }),
+    laneAt = (l) => {
+      const i = seatAt(l.s);
+      if (i >= 0) return i;
+      const by = [...S.seats.keys()].sort((a, b) => S.seats[a].o - S.seats[b].o);
+      return by[l.s % by.length];
+    },
+    laneStroke = (l, i) => (!l.of || l.of === madeOf(i) ? Math.min(l.k, strokes(i).length - 1) : roleOf(i, l.r, ...(alt[l.r] || [])));
   function ownPattern() {
     const o = S.own,
       per = o.per,
       at = (x) => x / per;
     return {
       bpm: S.bpm,
-      lanes: o.lanes
-        .filter((l) => l.s < S.seats.length)
-        .map((l) => ({
+      lanes: o.lanes.map((l) => {
+        const i = laneAt(l),
+          k = laneStroke(l, i);
+        return {
           len: l.n / per,
           step: 1 / per,
           grid: per % 2 === 0 ? 2 / per : 0,
           hits: l.st
             .slice(0, l.n)
-            .flatMap((q, i) => {
+            .flatMap((q, j) => {
               if (!q) return [];
-              let t = at(i + (q[3] || 0));
+              let t = at(j + (q[3] || 0));
               if (t < 0) t += l.n / per;
-              return [[t, l.s, Math.min(l.k, strokes(l.s).length - 1), q[0], q[2] || 0, q[1], 0]];
+              return [[t, i, k, q[0], q[2] || 0, q[1], 0]];
             })
             .sort((a, b) => a[0] - b[0]),
-        })),
+        };
+      }),
     };
   }
   function toOwn() {
@@ -3291,7 +3911,7 @@
       if (h[5] < 1) continue;
       const id = h[1] + "." + h[2],
         i = Math.round(h[0] * per) % q.len;
-      if (!L.has(id)) L.set(id, { s: h[1], k: h[2], n: q.len, st: Array(q.len).fill(null) });
+      if (!L.has(id)) L.set(id, newLane(h[1], h[2], q.len));
       L.get(id).st[i] = [+Math.min(1, h[3]).toFixed(2), 1, h[4], +(h[0] * per - Math.round(h[0] * per)).toFixed(3)];
     }
     S.own = { name: "after " + S.rh, per, lanes: [...L.values()].slice(0, 16) };
@@ -3303,7 +3923,7 @@
   let lane = 0,
     layer = 0,
     edB = null;
-  const blank = () => ({ name: "my own", per: 4, lanes: S.seats.slice(0, 6).map((_, i) => ({ s: i, k: 0, n: 16, st: Array(16).fill(null) })) });
+  const blank = () => ({ name: "my own", per: 4, lanes: S.seats.slice(0, 6).map((_, i) => newLane(i, 0, 16)) });
   const LX = 112;
   const edGeo = () => {
     const r = R($("ed")),
@@ -3320,7 +3940,8 @@
       o = S.own;
     o.lanes.forEach((l, j) => {
       const y = 2 + j * lh,
-        c = COL[l.s % 8],
+        si = laneAt(l),
+        c = col(si),
         on = j === lane;
       if (on) {
         g.fillStyle = "#33373a";
@@ -3329,7 +3950,7 @@
       g.fillStyle = c;
       g.fillRect(0, y + lh / 2 - 4, 7, 7);
       g.fillStyle = on ? "#eeeeec" : "#9a9ea1";
-      let nm = S.seats[l.s] ? strokes(l.s)[Math.min(l.k, strokes(l.s).length - 1)].n.toLowerCase() : "-";
+      let nm = strokes(si)[laneStroke(l, si)].n.toLowerCase();
       while (nm.length > 3 && g.measureText(nm).width > LX - 24) nm = nm.slice(0, -1);
       g.fillText(nm, 13, y + lh / 2 + 4);
       const now = S.playing && beat >= 0 ? Math.floor((((beat * o.per) % l.n) + l.n) % l.n) : -1;
@@ -3371,8 +3992,9 @@
       lane = j;
       edUI();
       if (i < 0) {
-        pickSeat(l.s);
-        strike(l.s, l.k, 0.75);
+        const si = laneAt(l);
+        pickSeat(si);
+        strike(si, laneStroke(l, si), 0.75);
         return;
       }
       if (i >= l.n) return;
@@ -3381,7 +4003,8 @@
       d = { j, i, y: PY(e), was: was && was.slice(), moved: false, paint: !was, seen: new Set([i]) };
       if (!was) {
         l.st[i] = [0.75, 1, 0, 0];
-        if (!S.playing) strike(l.s, l.k, 0.75);
+        const si = laneAt(l);
+        if (!S.playing) strike(si, laneStroke(l, si), 0.75);
       } else if (layer === 2) {
         was[2] = ((was[2] || 0) + 1) % 4;
         d.moved = true;
@@ -3512,10 +4135,10 @@
     B("add lane", "a new lane for the chosen drum", () => {
       if (S.own.lanes.length >= 16) return;
       const i = S.sel,
-        used = S.own.lanes.filter((l) => l.s === i).map((l) => l.k),
+        used = S.own.lanes.filter((l) => laneAt(l) === i).map((l) => laneStroke(l, i)),
         k = strokes(i).findIndex((_, q) => !used.includes(q)),
         n = S.own.lanes[lane]?.n || 16;
-      S.own.lanes.push({ s: i, k: Math.max(0, k), n, st: Array(n).fill(null) });
+      S.own.lanes.push(newLane(i, Math.max(0, k), n));
       lane = S.own.lanes.length - 1;
       edUI();
       touched();
@@ -3552,10 +4175,11 @@
     if (o) {
       $("rname").textContent = S.own.name;
       $("rmeta").textContent = "yours";
-      for (const b of $("rlist").querySelectorAll("button")) b.classList.remove("on");
+      for (const b of $("rlist").querySelectorAll("button[data-n]")) b.classList.remove("on");
     }
     $("toown").textContent = o ? "leave it" : "change it";
     $("blank").hidden = o;
+    $("rkeep").hidden = !o;
     for (const x of document.querySelectorAll(".wonly")) x.hidden = o;
     edUI();
     if (!o) drawSteps();
@@ -3567,33 +4191,60 @@
     b.dataset.i = "turn this rhythm into a pattern of your own, with a lane for every stroke";
     b.onclick = () => {
       if (S.own) {
-        S.own = null;
-        S.rec = false;
+        leaveOwn();
         rhythm(S.rh, true);
         ownUI();
+        fitsUI();
         touched();
-      } else toOwn();
+      } else {
+        toOwn();
+        fitsUI();
+      }
     };
     const e = el("button", "chip", "empty one");
     e.id = "blank";
     e.dataset.i = "start a pattern of your own from nothing";
     e.onclick = () => {
+      leaveOwn();
       S.own = blank();
       lane = 0;
       ownUI();
+      fitsUI();
       replay();
       touched();
     };
-    c.append(b, e);
+    const k = el("button", "chip", "keep");
+    k.id = "rkeep";
+    k.style.color = "var(--c1)";
+    k.dataset.i = "keep this rhythm under a name of yours. it stays in the list, for every ensemble and every project";
+    k.onclick = () =>
+      askName(
+        k,
+        RYS.some((q) => q.name === S.own.name) ? S.own.name : S.own.name.startsWith("after ") || S.own.name === "my own" ? "" : S.own.name,
+        (n) => {
+          S.own.name = n;
+          const q = { name: n, per: S.own.per, lanes: clone(S.own.lanes), bpm: Math.round(S.bpm * 10) / 10, swing: S.swing },
+            i = RYS.findIndex((x) => x.name === n);
+          if (i >= 0) RYS[i] = q;
+          else RYS.push(q);
+          if (S.shelf && sameLanes(S.shelf, q)) S.shelf = null;
+          const ok = Host.keep("rhythms", RYS);
+          ownUI();
+          fitsUI();
+          touched();
+          say(ok ? "kept as " + n + (Host.on ? ", for every project" : ", in this browser") : "kept as " + n + " until you close the page");
+        },
+      );
+    c.append(b, e, k);
   }
   let beatAt = 0;
-  function wrote(i, k, v, when) {
-    if (!S.rec || !S.playing || !S.own || when < 0 || !S.seats[i] || !strokes(i)[k]) return;
-    let l = S.own.lanes.find((l) => l.s === i && l.k === k);
+  function wrote(o, k, v, when) {
+    const i = seatAt(o);
+    if (!S.rec || !S.playing || !S.own || when < 0 || i < 0 || !strokes(i)[k]) return;
+    let l = S.own.lanes.find((l) => laneAt(l) === i && laneStroke(l, i) === k);
     if (!l) {
       if (S.own.lanes.length >= 16) return;
-      const n = S.own.lanes[0]?.n || 16;
-      l = { s: i, k, n, st: Array(n).fill(null) };
+      l = newLane(i, k, S.own.lanes[0]?.n || 16);
       S.own.lanes.push(l);
     }
     const x = (when * S.own.per) % l.n,
@@ -3636,6 +4287,7 @@
     };
     t.addEventListener("pointerdown", (e) => drag(e, () => S.tun.on, set));
     t.addEventListener("dblclick", () => set(0));
+    ctl(t, { name: "in tune", get: () => S.tun.on, set, text: () => pc(S.tun.on), home: () => set(0) });
     t.addEventListener("keydown", (e) => {
       const d = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[e.key];
       if (d) {
@@ -3725,7 +4377,7 @@
       L.replaceChildren();
       S.seats.forEach((s, k) => {
         const r = el("button", "st" + (k === S.sel ? " on" : ""));
-        r.style.setProperty("--c", COL[k]);
+        r.style.setProperty("--c", COL[s.o]);
         const o = [];
         skinOf(s).b.forEach((_, b) => {
           if (!sung(s, b)) return;
@@ -3790,7 +4442,13 @@
       "goes where another drum goes: louder there is more here",
       [0, 0.2],
       [
-        ["drum", 0, (v) => v / 7, (x) => Math.round(x * 7), (v) => (S.seats[v] ? seatName(S.seats[v]) : "none")],
+        [
+          "drum",
+          0,
+          (v) => Math.max(0, seatAt(v)) / Math.max(1, S.seats.length - 1),
+          (x) => S.seats[Math.round(x * (S.seats.length - 1))].o,
+          (v) => (seatAt(v) < 0 ? "none" : seatName(S.seats[seatAt(v)])),
+        ],
         ["fade", 1, ...lg(0.01, 3), sec],
       ],
     ],
@@ -3813,7 +4471,7 @@
         S.mods[m] = newMod(1);
       }
       S.links.push({ m, d, s, a: 0.5 });
-      say(KIND[S.mods[m].k][0] + " moves " + DEST[d][0] + " of " + (s < 0 ? "every drum" : seatName(S.seats[s])));
+      say(KIND[S.mods[m].k][0] + " moves " + DEST[d][0] + " of " + (s < 0 ? "every drum" : seatName(S.seats[seatAt(s)])));
     }
     mTell();
     moUI();
@@ -3916,7 +4574,7 @@
       U.append(el("p", "hd", "it moves nothing yet. pick something on the right, or drag it from the list onto any control, on any page"));
     for (const l of mineL) {
       const r = el("div", "lk");
-      r.append(el("span", "", DEST[l.d][0] + (l.s < 0 ? ", every drum" : ", " + (S.seats[l.s] ? seatName(S.seats[l.s]) : "gone"))));
+      r.append(el("span", "", DEST[l.d][0] + (l.s < 0 ? ", every drum" : ", " + (seatAt(l.s) >= 0 ? seatName(S.seats[seatAt(l.s)]) : "gone"))));
       hbar(
         r,
         "",
@@ -3959,7 +4617,7 @@
       );
       T.append(h);
       DEST.forEach((d, k) => {
-        const s = mscope === "one" && !d[4] ? S.sel : -1,
+        const s = mscope === "one" && !d[4] ? S.seats[S.sel].o : -1,
           b = el("button", S.links.some((l) => l.m === msel && l.d === k && l.s === s) ? "on" : "", d[0]);
         if (d[4]) b.append(el("small", "", "the stage"));
         b.dataset.i = d[3];
@@ -4057,7 +4715,9 @@
         k = u?.closest("[data-k]"),
         p = u?.closest("#tabs [data-p]");
       clearTimeout(tab);
+      const gg = u?.closest("#tabs [data-g]");
       if (p && p.dataset.p !== S.page) tab = setTimeout(() => page(p.dataset.p), 350);
+      else if (gg) tab = setTimeout(() => gg.click(), 350);
       if (over && over !== k) over.classList.remove("over");
       over = k && DEST.some((d) => d[5] === k.dataset.k) ? k : null;
       over?.classList.add("over");
@@ -4075,7 +4735,7 @@
       if (over) {
         over.classList.remove("over");
         const d = DEST.findIndex((d) => d[5] === over.dataset.k);
-        linkTo(i, d, S.scope === "one" && SCOPED.has(over.dataset.k) && !DEST[d][4] ? S.sel : -1);
+        linkTo(i, d, S.scope === "one" && SCOPED.has(over.dataset.k) && !DEST[d][4] ? S.seats[S.sel].o : -1);
       } else say("let it go over a control to put it there");
     };
     addEventListener("pointermove", mv, { passive: false });
@@ -4084,7 +4744,7 @@
   }
   PAGEUI.motion = moUI;
   extraUI.push(() => {
-    S.links = S.links.filter((l) => l.s < S.seats.length);
+    S.links = S.links.filter((l) => l.s < 0 || seatAt(l.s) >= 0);
     if (S.page === "motion") moUI();
   });
 
@@ -4115,9 +4775,9 @@
     S.seats.forEach((s, i) => {
       const q = Q?.[i],
         r = el("button", "st" + (i === S.sel ? " on" : ""));
-      r.style.setProperty("--c", COL[i]);
+      r.style.setProperty("--c", COL[s.o]);
       r.append(el("span", "sq"), seatName(s) + (q ? (q.t ? "  →  " + seatName(q.t) : "  →  leaves the stage") : "  stays"));
-      if (S.morph.one[i]) r.append(el("small", "", "chosen by hand"));
+      if (S.morph.one[s.o]) r.append(el("small", "", "chosen by hand"));
       r.onclick = () => {
         pickSeat(i);
         mpUI();
@@ -4160,7 +4820,7 @@
         const b = el("button", "", D[id].n);
         b.d = id;
         b.onclick = () => {
-          S.morph.one[S.sel] = id;
+          S.morph.one[S.seats[S.sel].o] = id;
           rebuild();
           mpUI();
           touched();
@@ -4170,7 +4830,7 @@
       }
     }
     for (const b of T.querySelectorAll("button"))
-      b.classList.toggle("on", b.d ? S.morph.one[S.sel] === b.d : b.v === S.morph.to && (!!b.v || !Object.keys(S.morph.one).length));
+      b.classList.toggle("on", b.d ? S.morph.one[S.seats[S.sel].o] === b.d : b.v === S.morph.to && (!!b.v || !Object.keys(S.morph.one).length));
   }
   {
     const b = $("mbar");
@@ -4217,7 +4877,7 @@
   {
     const ups = [];
     /* an upright bar for any number. mid: it grows from the middle. lg: far away, a metre matters less */
-    const vt = (name, color, unit, lo, hi, mid, get, set, text, home, help) => {
+    const vt = (name, color, unit, lo, hi, mid, get, set, text, home, help, eng) => {
       const t = el("div", "tile"),
         lb = el("div", "lb"),
         bar = el("div", "bar"),
@@ -4244,6 +4904,7 @@
         };
       t.addEventListener("pointerdown", (e) => drag(e, () => from(get()), go));
       t.addEventListener("dblclick", () => go(from(home)));
+      ctl(t, { name, eng, seat: color !== "--c4", get: () => from(get()), set: go, text: () => text(get()), home: () => go(from(home)) });
       t.addEventListener("keydown", (e) => {
         const d = { ArrowUp: 0.02, ArrowRight: 0.02, ArrowDown: -0.02, ArrowLeft: -0.02 }[e.key];
         if (d) {
@@ -4275,6 +4936,7 @@
       dirText,
       0,
       "where the chosen drum stands around you. all the way up or down is behind you",
+      38,
     );
     vt(
       "distance",
@@ -4288,6 +4950,7 @@
       (y) => y.toFixed(1) + " m",
       5,
       "how far away the chosen drum is. near is louder, brighter and dry, far is softer and has more hall in it",
+      39,
     );
     vt(
       "height",
@@ -4301,6 +4964,7 @@
       upText,
       0,
       "lift the chosen drum over your head, or sink it below you",
+      40,
     );
     vt(
       "loudness",
@@ -4314,6 +4978,7 @@
       (y) => (y > 0 ? "+" : y < 0 ? MINUS : "") + Math.abs(y).toFixed(1) + " db",
       0,
       "how loud the chosen drum is, wherever it stands",
+      21,
     );
     vt(
       "sideways",
@@ -4327,6 +4992,7 @@
       (y) => (Math.abs(y) < 0.05 ? "middle" : Math.abs(y).toFixed(1) + " m " + (y < 0 ? "left" : "right")),
       0,
       "walk to the left or to the right",
+      41,
     );
     vt(
       "forward",
@@ -4340,6 +5006,7 @@
       (y) => (Math.abs(y) < 0.05 ? "middle" : Math.abs(y).toFixed(1) + " m " + (y < 0 ? "back" : "closer")),
       0,
       "walk towards the drums, through them, or away from them",
+      42,
     );
     vt(
       "up",
@@ -4353,6 +5020,7 @@
       (y) => (Math.abs(y) < 0.05 ? "floor" : Math.abs(y).toFixed(1) + " m " + (y > 0 ? "up" : "down")),
       0,
       "go up, so that the drums are below you, or down, so that they are above",
+      43,
     );
     vt(
       "turn",
@@ -4366,6 +5034,7 @@
       dirText,
       0,
       "look to the left, to the right or behind you",
+      44,
     );
     const HEADS = [
         ["an average head", 1, "measured on a studio dummy head. fits most people"],
@@ -4399,31 +5068,12 @@
     };
     ups.push(slash(w, HEADS, () => S.ears, setEars, "whose ears you borrow. if front and back sound the same to you, try another head"));
     ups.push(() => (w.hidden = !S.ears));
-    for (const [k, n] of [
-      ["mix", "how much hall"],
-      ["decay", "how long it rings"],
-      ["tone", "air"],
-      ["dist", "distance matters"],
-    ]) {
-      ups.push(
-        hbar(
-          $("plhall"),
-          n,
-          "--c2",
-          () => norm(k, S.p[k]),
-          (x) => setP(k, denorm(k, x)),
-          () => P[k][4](S.p[k]),
-          P[k][5],
-        ),
-      );
-      $("plhall").lastChild.dataset.k = k;
-    }
     plUI = () => {
       const x = S.seats[S.sel];
       if (!x) return;
       for (const f of ups) f();
       for (const t of [...$("t-place").children].slice(0, 4)) t.querySelector(".k").textContent = seatName(x);
-      for (const t of [...$("t-place").children].slice(0, 4)) t.style.setProperty("--c", COL[S.sel]);
+      for (const t of [...$("t-place").children].slice(0, 4)) t.style.setProperty("--c", col(S.sel));
     };
     PAGEUI.place = plUI;
     extraUI.push(() => {
@@ -4478,6 +5128,8 @@
       R.set(f.subarray(b, b + 128), i);
     }
     e.stop();
+    /* something no drum should do. start with a clean one next time */
+    if (!isFinite(L[n - 1]) || !isFinite(L[n >> 1])) earE = null;
     return [L, R];
   }
   const CALM = { 0: 0, 1: 0, 4: 0, 7: 0.08, 11: 0.45, 16: 0, 17: 0, 18: 0, 19: 0, 25: 0, 26: 0, 27: 0, 28: 0, 29: 0, 31: 0 };
@@ -4492,11 +5144,11 @@
       const f = flat("__t");
       delete D.__t;
       f[0] = 1;
-      return mono(hearing({ par: CALM, seats: [{ spec: f, tau: [[0, [c.list.length, ...c.list.flat()]]] }] }, 52000, [[0, 0, 0, 0.8]]));
+      return mono(hearing({ par: CALM, seats: [{ spec: f, tau: [[0, inOwn(c.list, c.body.f0)]] }] }, 52000, [[0, 0, 0, 0.8]]));
     },
   };
   const lvlOf = (id, st, par = {}) =>
-    loudest(...hearing({ par: { ...CALM, ...par }, seats: [{ spec: flat(id, {}), d: 4, tau: taus({ id }, 0) }] }, 48000, [[0, 0, st, 0.75]]));
+    loudest(...hearing({ par: { ...CALM, ...par }, seats: [{ spec: spec({ id }), d: 4, tau: taus({ id }, 0) }] }, 48000, [[0, 0, st, 0.75]]));
   /* as loud as the others, and every end of the pairs and every synth as loud as itself */
   async function evenDrum(id) {
     const d = D[id],
@@ -4569,10 +5221,9 @@
       keepLearned();
       libUI();
       const full = S.seats.length >= 8;
-      if (full) S.seats[S.sel] = { ...newSeat(id, 1, 0, S.seats[S.sel].d), a: S.seats[S.sel].a, h: S.seats[S.sel].h };
+      if (full) S.seats[S.sel] = { ...newSeat(id, 1, 0, S.seats[S.sel].d), a: S.seats[S.sel].a, h: S.seats[S.sel].h, o: S.seats[S.sel].o };
       else {
-        S.seats.push(newSeat(id, 1, 0.1, 4, asLoud()));
-        S.sel = S.seats.length - 1;
+        put(newSeat(id, 1, 0.1, 4, asLoud()));
       }
       dirty();
       all();
@@ -4649,7 +5300,7 @@
       G.forEach((q, g) => {
         if (!ids[g]) return;
         m[g] = S.seats.length;
-        S.seats.push(newSeat(ids[g], 1, [0, 0.5, -0.5, 0.85, -0.85][g % 5], 4 + g * 0.4));
+        put(newSeat(ids[g], 1, [0, 0.5, -0.5, 0.85, -0.85][g % 5], 4 + g * 0.4));
       });
       S.sel = 0;
       S.morph = { to: null, x: 0, one: {} };
@@ -4668,7 +5319,7 @@
       S.own = { name, per, lanes: [] };
       G.forEach((q, g) => {
         if (m[g] === undefined) return;
-        const l = { s: m[g], k: 0, n, st: Array(n).fill(null) };
+        const l = newLane(m[g], 0, n);
         for (const i of q) {
           const p = ((((on[i].t - on[0].t) / 48000) * T.bpm) / 60) * per,
             j = Math.round(p),
@@ -4755,8 +5406,7 @@
           say("the stage is full: remove a drum first");
           return;
         }
-        S.seats.push(newSeat(id, 1, 0.1, 4, asLoud()));
-        S.sel = S.seats.length - 1;
+        put(newSeat(id, 1, 0.1, 4, asLoud()));
         dirty();
         all();
         touched();
@@ -4782,11 +5432,6 @@
       S.seats = S.seats.filter((s) => s.id !== id && s.skin !== id && s.stroke !== id);
       if (!S.seats.length) load(ENS[7]);
       S.sel = 0;
-      if (S.own) {
-        S.own = null;
-        rhythm(S.rh, true);
-        ownUI();
-      }
       LEARN.splice(LEARN.indexOf(id), 1);
       keepLearned();
       for (const e of own) e;
@@ -4894,8 +5539,8 @@
           {
             par: { ...num({ ...mixP(), ...p }), 0: 0.2, 7: 0.1 },
             seats: seats.map((s, i) => ({
-              spec: spec(s, i * 6),
-              tau: taus(s, i * 6),
+              spec: spec(s, i * TAUS),
+              tau: taus(s, i * TAUS),
               own: s.own ? num(mine(s)) : undefined,
               x: s.a / 65.9,
               d: 4,
@@ -5098,7 +5743,10 @@
 
   /* ---------- memory: undo, a and b ---------- */
   const inSong = () => Host.on && !Host.info.alone; // the tempo belongs to the song
-  const KEEP = ["name", "seats", "sel", "p", "rh", "bpm", "who", "lilt", "fill", "swing", "own", "mods", "links", "morph", "tun", "you"],
+  const KEEP = [
+      ...["name", "seats", "sel", "p", "rh", "bpm", "who", "lilt", "fill", "swing", "own", "shelf", "mods", "links", "morph", "tun", "you"],
+      ...["keys", "lock", "base", "work"],
+    ],
     snap = () => {
       const o = {};
       for (const k of KEEP) if (k !== "bpm" || !inSong()) o[k] = S[k];
@@ -5125,6 +5773,7 @@
       }
       cur = n;
       unUI();
+      marks();
       if (Host.on) Host.send({ snap: n, page: S.page });
     }, 220);
   }
@@ -5144,6 +5793,8 @@
       libUI();
       keepLearned();
     }
+    /* before there were places, the decay was in seconds */
+    if (o.p && !("place" in o.p) && o.p.decay) o.p.decay = clamp(o.p.decay / 2.2, 0.1, 4);
     for (const k of KEEP) if (k in o && (k !== "bpm" || !inSong())) S[k] = o[k];
     S.you = { x: 0, y: 0, z: 0, turn: 0, ...(S.you || {}) };
     for (const q of S.seats)
@@ -5152,8 +5803,13 @@
         q.h ??= 0;
         delete q.x;
       }
+    S.shelf ??= null;
+    S.lock ??= {};
+    S.keys ??= "octaves";
     S.seats = S.seats.filter((s) => D[s.id] && (!s.skin || D[s.skin]) && (!s.stroke || D[s.stroke]) && (!s.extra || D[s.extra]));
     if (!S.seats.length) S.seats = seatsOf(ENS[7]);
+    numbered(S.seats);
+    if (!S.base) setBase();
     for (const k in P) if (S.p[k] === undefined) S.p[k] = P[k][3];
     if (S.tun.scala) {
       SCALES = SCALES.filter((q) => q[2] !== "from a file");
@@ -5253,9 +5909,10 @@
             silk: "material",
             wool: "material",
             poly: "material",
-            decay: "place",
-            tone: "place",
-            dist: "place",
+            decay: "room",
+            tone: "room",
+            dist: "room",
+            place: "room",
             human: "rhythm",
           }[k];
           if (pg) page(pg);
@@ -5269,7 +5926,19 @@
         },
         P[k][5] + " " + P[k][2],
       );
-    for (const [p] of PAGES) add(p, "page", () => page(p));
+    for (const [p, , n] of PAGES) add(n, "page", () => page(p), groupOf(p)?.[0] || "");
+    PLACES.forEach((c, k) =>
+      add(
+        c[0],
+        "place",
+        () => {
+          page("room");
+          setPick("place", k);
+          PAGEUI.room();
+        },
+        c[2],
+      ),
+    );
     if (q) {
       for (const e of every()) add(e[0], "ensemble", () => load(e), e[1]);
       for (const id in D)
@@ -5281,8 +5950,7 @@
               say("the stage is full: remove a drum first");
               return;
             }
-            S.seats.push(newSeat(id, 1, 0.1, 5, asLoud()));
-            S.sel = S.seats.length - 1;
+            put(newSeat(id, 1, 0.1, 5, asLoud()));
             dirty();
             all();
             touched();
@@ -5295,7 +5963,7 @@
           w[0],
           "rhythm",
           () => {
-            S.own = null;
+            leaveOwn();
             rhythm(w[0]);
             ownUI();
             page("rhythm");
@@ -5346,10 +6014,13 @@
   document.addEventListener("pointerdown", (e) => {
     if (!e.target.closest("#fbox,#find")) $("fbox").hidden = true;
   });
+  /* the rest of the window, from desk.js and work.js */
+  /*MORE*/
   /* begin */
   const hot = window.claude?.hot;
-  function boot(d) {
+  function boot(d, stay) {
     quietly = Host.on;
+    libUI();
     load(ENS[7]);
     rhythm(S.rh, true);
     ownUI();
@@ -5360,7 +6031,14 @@
         load(ENS[7]);
       }
     }
-    page(PAGES.some((p) => p[0] === d?.page) ? d.page : S.page);
+    /* the workshop silences the stage, so nobody finds it open: a project that was saved there opens on its ensemble */
+    page(
+      PAGES.some((p) => p[0] === d?.page) && (stay || groupOf(d.page)?.[0] !== "workshop")
+        ? d.page
+        : groupOf(S.page)?.[0] === "workshop"
+          ? "ensemble"
+          : S.page,
+    );
     scopeUI();
     cur = snap();
     past = [];
@@ -5415,17 +6093,22 @@
       for (const k in Host.store) if (typeof Host.store[k] === "string") Host.store[k] = JSON.parse(Host.store[k] || "null");
       for (const q of Host.store.learned || []) if (!D[q[0]]) putLearned(q);
       own = Host.store.own || [];
+      RYS = Host.store.rhythms || [];
+      Object.assign(FAV, Host.store.fav || {});
+      tasteOn = Host.store.taste !== 0;
       libUI();
       leUI();
       sentQ = {};
       sentP = [];
+      const inShop = bench.on === 2;
+      Object.assign(bench, { on: 0, q: {}, p: [] });
       S.orn = m.way || 0;
       [...$("orn").querySelectorAll("button")].forEach((x, i) => x.classList.toggle("on", i === S.orn));
       let d = null;
       try {
         d = m.snap ? { ...JSON.parse(m.snap), page: m.page } : null;
       } catch (e) {}
-      boot(d);
+      boot(d, inShop);
       const q = {};
       for (let i = 0; i < (m.q || []).length; i += 2) q[m.q[i]] = m.q[i + 1];
       take(q);
@@ -5513,5 +6196,46 @@
     up,
     decode,
     touched,
+    PARTS,
+    isChanged,
+    putBack,
+    keyOf,
+    layout,
+    seatAt,
+    every,
+    setBase,
+    withLocks,
+    typeInto,
+    CTL,
+    openMenu,
+    takeOwn,
+    leaveOwn,
+    rhythmsOf: () => RYS,
+    bench,
+    W1,
+    brewed,
+    surprise,
+    keepDrum,
+    sheetOf,
+    blankSheet,
+    openable,
+    levelBench,
+    tasteDrum,
+    tasteRhythm,
+    tasteEnsemble,
+    lay,
+    setPick,
+    earsOn,
+    hearing,
+    CALM,
+    loudest,
+    spec,
+    taus,
+    put,
+    newSeat,
+    strokesAt: strokes,
+    seen,
+    PLACES,
+    FITS,
   };
 }

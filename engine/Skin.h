@@ -62,7 +62,7 @@ struct Rng {
   }
 };
 
-constexpr int B = 32, MM = 320, MAXP = 28, SEATS = 8, BOD = 3, STR = 10;
+constexpr int B = 32, MM = 320, MAXP = 28, SEATS = 8, BOD = 4, STR = 10, TAUS = SEATS * 2 * BOD; // a drum has up to four bodies: skins, a shell, a bell
 
 // ---- Bessel functions: the shapes in which a round skin can move ----
 constexpr int BM = 16, BZ = 1000;
@@ -108,28 +108,31 @@ struct BodyS {
   float kind, f0, n, load, r01, T0, fd, pd, q0, tilt, bend, split, casc, dens, fmax, width, cavF, cavG, cavT, harm;
 }; // 20
 struct StrokeS {
-  float body, r, scat, ct, noise, nf, fing, fsp, choke, hold, gain, glA, glB, glT, jing, b2, g2, rate, bounce, hand;
-}; // 20
+  float body, r, scat, ct, noise, nf, fing, fsp, choke, hold, gain, glA, glB, glT, jing, b2, g2, rate, bounce, hand, b3, g3, grn, rub;
+}; // 24. b2 and b3: what else is struck along with it. grn: how much it stirs the grains. rub: it is rubbed, not struck, and slips so many times in a second
+constexpr int kStroke = sizeof(StrokeS) / 4;
+// jingles: how many, loudness, note, ringing, how many clashes in a second, how long they go on, how long they take to get going. the same for grains
 struct DrumS {
-  float level, nb, ns, wn, wg, wt, wf, wl, jn, jg, jf, jt, jr, jd, x0, x1, syn[4];
+  float level, nb, ns, wn, wg, wt, wf, wl, jn, jg, jf, jt, jr, jd, x0, x1, syn[4], ja, gn, gg, gf, gt, gr, gd, ga;
   BodyS b[BOD];
   StrokeS s[STR];
-  float even[12], note[3];
+  float even[12], note[BOD];
 }; // even: what the ends of the three pairs would add in loudness, in dB. note: where tuning pulls each body
 
 struct P {
-  float feel = .5f, synth = 0, hand = .25f, kind = 0, ring = 0, part = 0, answer = 0, mix = .3f, decay = 2.2f, tone = .5f, touch = .5f, rattle = .6f,
+  float feel = .5f, synth = 0, hand = .25f, kind = 0, ring = 0, part = 0, answer = 0, mix = .3f, decay = 1, tone = .5f, touch = .5f, rattle = .6f,
         dyn = .5f, gain = .8f, dist = .5f, pre = .02f, layer = 0, tone3 = 0, hit3 = 0,
         amt3 = 0, // the last three, -1 to 1: silk and rust, wool and porcelain, polyester and bark (after ciperki)
       pitch = 0, level = 0, pan = 0, spot = 0, damp = 0, drive = 0, crush = 0, skip = 0, spring = 0, back = 0, backLen = .6f, morph = 0, tex = 0,
-        pace = 6, together = .5f, depth = .8f, human = .5f, tune = 0, around = 0, away = 5, height = -.4f, lx = 0, ly = 0, lz = 0, turn = 0, ears = 1;
+        pace = 6, together = .5f, depth = .8f, human = .5f, tune = 0, around = 0, away = 5, height = -.4f, lx = 0, ly = 0, lz = 0, turn = 0, ears = 1,
+        wet = 1; // how much of the hall this drum gets
 }; // 20: semitones, decibels, left to right, middle to edge, a hand on the skin. 25: effects. 31: from one drum to the other. 32: long rolls
 constexpr int NP = sizeof(P) / 4;
-static const float LIM[NP][2] = {{0, 1},    {0, 1},    {.02f, 3}, {0, 3},    {-1, 1},       {-1, 1},  {0, 1.6f}, {0, 1},  {.4f, 7},      {0, 1},
+static const float LIM[NP][2] = {{0, 1},    {0, 1},    {.02f, 3}, {0, 3},    {-1, 1},       {-1, 1},  {0, 1.6f}, {0, 1},  {.1f, 4},      {0, 1},
                                  {0, 1},    {0, 1.2f}, {0, 1},    {0, 1},    {0, 1},        {0, .2f}, {0, 5},    {-1, 1}, {-1, 1},       {-1, 1},
                                  {-5, 5},   {-60, 12}, {-1, 1},   {-1, 1},   {0, 1},        {0, 1},   {0, 1},    {0, 1},  {0, 1},        {0, 1},
                                  {.05f, 4}, {0, 1},    {0, 3},    {.8f, 30}, {0, 1},        {0, 1},   {0, 1},    {0, 1},  {-1080, 1080}, {.3f, 18},
-                                 {-8, 8},   {-12, 12}, {-12, 12}, {-8, 8},   {-1080, 1080}, {0, 4}};
+                                 {-8, 8},   {-12, 12}, {-12, 12}, {-8, 8},   {-1080, 1080}, {0, 4},   {0, 2}};
 static inline float neg(float x) { return x < 0 ? -x : 0; }
 static inline float pos(float x) { return x > 0 ? x : 0; }
 static inline float Ex2(float x) { return Exp(x * .6931472f); }
@@ -140,6 +143,7 @@ struct Contact {
   bool on = false;
   int t = 0, len = 0, tail = 0;
   float amp = 0, nz = 0, ne = 0, rise = .13f;
+  float rub = 0, ph = 0, per = 1, vary = 1; // a finger that is pulled across: it sticks and slips, sticks and slips
   alignas(16) float phi[MM];
 };
 constexpr int CN = 5;
@@ -157,7 +161,7 @@ struct Cx {
   float sr = 48000, slow = 1, wide = 1; // slow: how much shorter a sample is than at 48 kHz. wide: noise has to be louder when it is spread over more
   P now;
   Tab tab[MAXP][2][BOD];
-  float learnt[SEATS * 6][1 + 96 * 3] = {};
+  float learnt[TAUS][1 + 96 * 3] = {};
 };
 #define SR (cx->sr)
 #define par (cx->now)
@@ -244,10 +248,10 @@ struct Body {
     };
     if (S.kind >
         1.5f) { // taught: its partials come from a recording. x is a place on it, and the place it was struck at in the recording sounds as recorded
-      const float* q = taught[(int)cl(S.dens, 0, SEATS * 6 - 1)];
+      const float* q = taught[(int)cl(S.dens, 0, TAUS - 1)];
       const int n = (int)q[0];
       for (int i = 0; i < n && i < 96; ++i) {
-        const float f = q[1 + i * 3] * f0 / S.f0;
+        const float f = q[1 + i * 3] * f0; // the list is written as multiples of the pitch, so tuning and the workshop move all of it
         add(f, 1, 1.5f + 7 * Sqrt(mx(1.f, f / f0)) * (.6f + .8f * rg.u()), rg.u() * TAU, q[2 + i * 3], f / f0, 1.f);
         if (N > 0) T0s[N - 1] = q[3 + i * 3] * (1 + .5f * porc) * (1 - .4f * wool);
       }
@@ -512,6 +516,7 @@ struct Body {
   void hit(int at, float r, float a, float amp, int len, float nz, float rise = .13f) {
     Contact& q = c[cn];
     q.rise = rise;
+    q.rub = 0;
     cn = (cn + 1) % CN;
     q.on = true;
     q.t = -at;
@@ -538,6 +543,17 @@ struct Body {
       const float fx = Sqrt(e0 / e1);
       for (int k = 0; k < N; ++k) q.phi[k] *= fx;
     }
+  }
+  // rubbed: every slip is a small blow of so many samples, so many of them in a second, for a while
+  void drag(int at, float r, float a, float amp, int slip, float hz, int len, float nz) {
+    hit(at, r, a, amp, slip < 3 ? 3 : slip, nz);
+    Contact& q = c[(cn + CN - 1) % CN];
+    q.tail = q.len;
+    q.len = len;
+    q.rub = hz;
+    q.ph = 0;
+    q.per = 1;
+    q.vary = 1;
   }
   float grab = 1;
   int grabN = 0;
@@ -567,7 +583,22 @@ struct Body {
         bool any = false;
         for (int n = 0; n < B; ++n, ++q.t) {
           float f = 0;
-          if (q.t >= 0 && q.t < q.len) {
+          if (q.rub > 0) {
+            if (q.t >= 0 && q.t < q.len) {
+              const float u = (float)q.t / q.len, en = mn(1.f, u * 9) * mn(1.f, (1 - u) * 3.5f), p = (q.ph + .5f) / q.tail;
+              if (p < 1) {
+                const float sh = p < .2f ? p * 5 : 1 - (p - .2f) * 1.25f;
+                f = q.amp * en * q.vary * (3 - 2 * sh) * sh * sh * 2.f * (1 + q.nz * nz.b() * 2 * cx->wide);
+              }
+              q.ph += 1;
+              if (q.ph >= q.per * SR / (q.rub * glide * pt)) {
+                q.ph = 0;
+                q.per = 1 + .07f * nz.g();
+                q.vary = 1 + .22f * nz.g();
+              }
+              any = true;
+            }
+          } else if (q.t >= 0 && q.t < q.len) {
             const float p = (q.t + .5f) / q.len, sh = p < q.rise ? p / q.rise : 1 - (p - q.rise) / (1 - q.rise);
             f = q.amp * (3 - 2 * sh) * sh * sh * 2.f;
             if (q.nz > 0) f += f * q.nz * nz.b() * 2 * cx->wide;
@@ -609,9 +640,20 @@ struct Body {
         continue;
       } // rung out
       f4 X = *(f4*)(x + k), Y = *(f4*)(y + k);
-      const f4 c4 = *(f4*)(c0 + k), s4 = *(f4*)(s0 + k), d = *(f4*)(w + k) * dv, d2 = d * d, cd = one - d2 * half + d2 * d2 * q24,
-               sd = d - d * d2 * six + d * d2 * d2 * q120;
+      // turned a little further than usual when the pitch is bent. a quarter of the angle, brought back to length one and doubled twice:
+      // a hair too long and high partials that ring for seconds would grow instead of fading
+      const f4 c4 = *(f4*)(c0 + k), s4 = *(f4*)(s0 + k), d = *(f4*)(w + k) * dv * v4(.25f), d2 = d * d;
+      f4 cd = one - d2 * half + d2 * d2 * q24, sd = d - d * d2 * six + d * d2 * d2 * q120;
+      {
+        const f4 len = (v4(3) - cd * cd - sd * sd) * half, c1 = cd * len, s1 = sd * len, c2 = c1 * c1 - s1 * s1, s2 = c1 * s1 * v4(2);
+        cd = c2 * c2 - s2 * s2;
+        sd = c2 * s2 * v4(2);
+      }
       f4 rr = *(f4*)(r0 + k);
+      // bent out of what can be heard, a partial has to go, or it would come back from above
+      if (D > .2f)
+        for (int j = 0; j < 4; ++j)
+          if (w[k + j] * (1 + D) > 2.9f) rr[j] *= .97f;
       if (dk > 0) rr = rr * v4(1 - dk);
       const f4 C = (c4 * cd - s4 * sd) * rr, S = (s4 * cd + c4 * sd) * rr, GL = *(f4*)(gl + k), GR = *(f4*)(gr + k), GD = *(f4*)(gd + k);
       const bool hp = k < 24;

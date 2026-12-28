@@ -10,7 +10,7 @@ fonts = ''.join(f"@font-face{{font-family:'Hanken Grotesk';font-weight:{w};src:u
 css = '\n'.join(l for l in read('style.css').split('\n') if 'F400' not in l and 'F500' not in l)
 import re
 css = re.sub(r'@font-face\s*\{[^}]*\}\s*', '', css)
-script = lambda *names: '<script>\n' + '\n'.join(read(n) for n in names) + '\n</script>\n'
+script = lambda *names: '<script>\n' + '\n'.join(read(n) for n in names).replace('/*MORE*/', read('desk.js') + '\n' + read('work.js')) + '\n</script>\n'
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>perkiestra</title>
@@ -21,7 +21,7 @@ page = f'''<!DOCTYPE html>
 <script id="worklet" type="text/plain">
 {read('worklet.js')}
 </script>
-{script('levels.js', 'pairs.js', 'fits.js', 'drums.js')}{script('rhythms.js')}{script('cma.js', 'ears.js')}<script>
+{script('levels.js', 'pairs.js', 'fits.js', 'newdrums.js', 'drums.js', 'recipes.js')}{script('rhythms.js')}{script('cma.js', 'ears.js')}<script>
 const WASM64='{b64(root / 'engine.wasm')}';
 {read('core.js')}
 </script>

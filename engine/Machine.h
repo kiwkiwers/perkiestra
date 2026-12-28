@@ -45,19 +45,22 @@ enum Q {
   qPlay,
   qLook,
   qApart,
+  qPlace,
   NQ,
-  qSeat = 40,
+  qSeat = 48,
   qAround = 0,
   qAway,
   qHeight,
   qLoud,
   qMute,
+  qSolo,
+  qWet,
   QSEAT,
   QALL = qSeat + SEATS * QSEAT
 };
 // what the page works out and hands over in one piece each. a drum is only made again when its own piece changed
 enum Part { pSeat0, pMotion = SEATS, pKeys, pPattern, pGoal, pMine, PARTS };
-constexpr int kSeatHead = 6, kSpec = sizeof(DrumS) / 4, kSeatMax = kSeatHead + 2 * kSpec + 6 * (2 + 1 + 96 * 3);
+constexpr int kSeatHead = 6, kSpec = sizeof(DrumS) / 4, kSeatMax = kSeatHead + 2 * kSpec + 2 * BOD * (2 + 1 + 96 * 3);
 
 class Machine {
 public:
@@ -74,10 +77,12 @@ public:
   float wheel = -1; // the mod wheel moved: the window and the host want to know
 
   static float standard(int i) {
-    static const float d[NQ] = {.7f, .5f, .3f, .5f, 0,   0,   0,   0,   .45f, 0, 0, .25f, 0, 2.2f, .5f, .5f, 0, 0, 0, 0,
-                                0,   .6f, 0,   6,   .5f, .8f, .5f, .8f, 0,    0, 0, .25f, 0, 0,    0,   0,   1, 0, 0, 0};
+    static const float d[NQ] = {.7f, .5f, .3f, .5f, 0,   0,   0,   0,   .45f, 0, 0, .25f, 0, 1, .5f, .5f, 0, 0, 0, 0,
+                                0,   .6f, 0,   6,   .5f, .8f, .5f, .8f, 0,    0, 0, .25f, 0, 0,    0,   0,   1, 0, 0, 0, 0};
     if (i < NQ) return d[i];
-    return i >= qSeat && i < QALL && (i - qSeat) % QSEAT == qAway ? 5.f : 0.f;
+    if (i < qSeat || i >= QALL) return 0;
+    const int k = (i - qSeat) % QSEAT;
+    return k == qAway ? 5.f : k == qWet ? 1.f : 0.f;
   }
   void init(float sr) {
     e.init(sr);
@@ -153,6 +158,16 @@ public:
     e.stop();
     for (int s = 0; s < SEATS; ++s) e.dampS(s);
     for (bool& b : endless) b = false;
+  }
+  // as if nothing had ever been struck: no tails either. in so many steps, one after another
+  static constexpr int kWipes = Engine::kWipes;
+  void still(int part) {
+    if (!part) {
+      hush();
+      for (bool& h : held) h = false;
+      nMail = nLater = 0;
+    }
+    e.still(part);
   }
   double beat() const { return state >= 2 ? at() : -1; }
   void hit(int s, int k, float v, int orn, float tone = 0) {
@@ -282,6 +297,7 @@ private:
   int have = 0, turn = 0;
   float forceNow = .87f;
   double rate() const { return e.own_.sr; }
+  static constexpr int kWet = 46;
   static bool steps(int i) { return i == qLayers || i == qBecomes || i == qRolls || (i >= qEars && i < NQ); }
   bool ok(int s, int k) const { return s >= 0 && s < SEATS && k >= 0 && k < STR; }
 
@@ -295,7 +311,7 @@ private:
       const float d = q[i] - shown[i];
       if (d == 0) continue;
       const bool jump =
-          all || steps(i) || (i >= qSeat && (i - qSeat) % QSEAT != qLoud) || (i >= qLx && i <= qTurn) || Abs(d) < 1e-4f * (1 + Abs(q[i]));
+          all || steps(i) || (i >= qSeat && (i - qSeat) % QSEAT != qLoud && (i - qSeat) % QSEAT != qWet) || (i >= qLx && i <= qTurn) || Abs(d) < 1e-4f * (1 + Abs(q[i]));
       shown[i] = jump ? q[i] : shown[i] + d * c;
       any |= !jump;
     }
@@ -311,6 +327,9 @@ private:
     for (int i = 0; i < NP; ++i)
       if (o[i] > -1e8f && o[i] != was[i]) e.param(i, was[i] = o[i]);
     forceNow = .15f + 1.03f * m[qForce];
+    e.setPlace((int)(m[qPlace] + .5f), all);
+    bool alone = false; // somebody plays alone, so the others wait
+    for (int s = 0; s < SEATS; ++s) alone |= e.seat[s].count && shown[qSeat + s * QSEAT + qSolo] > .5f;
     for (int s = 0; s < SEATS; ++s) {
       bool has = false;
       for (int i = 0; i < NQ; ++i) has |= mineOn[s][i];
@@ -320,7 +339,7 @@ private:
         numbers(z, w);
       }
       for (int i = 0; i < NP; ++i) {
-        if (i >= 38 && i <= 40) continue;
+        if ((i >= 38 && i <= 40) || i == kWet) continue;
         const float v = has && w[i] > -1e8f && w[i] != o[i] ? w[i] : -1e9f;
         if (v != wasOwn[s][i]) {
           e.own(s, i, v > -1e8f ? v : 0, v > -1e8f);
@@ -334,7 +353,8 @@ private:
       for (int k = 0; k < 3; ++k)
         if (h[k] != wasOwn[s][38 + k]) e.own(s, 38 + k, wasOwn[s][38 + k] = h[k], 1);
       e.setGain(s, Pow(10.f, h[3] / 20));
-      e.seat[s].mute = p[qMute] > .5f;
+      if (p[qWet] != wasOwn[s][kWet]) e.own(s, kWet, wasOwn[s][kWet] = p[qWet], 1);
+      e.seat[s].mute = p[qMute] > .5f || (alone && p[qSolo] < .5f);
     }
   }
   void motion(const float* d, int len) {
@@ -371,7 +391,7 @@ private:
       b.f0 = cl(b.f0, 8, 12000);
       b.T0 = cl(b.T0, .001f, 60);
       b.fmax = cl(b.fmax, 50, 22000);
-      if (b.kind == 2) b.dens = cl(b.dens, 0, SEATS * 6 - 1);
+      if (b.kind == 2) b.dens = cl(b.dens, 0, TAUS - 1);
     }
     for (auto& t : s.s) {
       t.body = cl(t.body, 0, s.nb - 1);
@@ -429,7 +449,7 @@ private:
         o += kSpec;
       }
       for (int t = (int)d[5]; t > 0 && o + 2 < len; --t) {
-        const int slot = (int)cl(d[o], 0, SEATS * 6 - 1), n = (int)cl(d[o + 1], 0, 1 + 96 * 3);
+        const int slot = (int)cl(d[o], 0, TAUS - 1), n = (int)cl(d[o + 1], 0, 1 + 96 * 3);
         if (o + 2 + n > len || n < 1) break;
         float* f = e.tau(slot);
         for (int k = 0; k < n; ++k) f[k] = d[o + 2 + k];
