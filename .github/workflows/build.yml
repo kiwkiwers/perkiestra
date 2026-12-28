@@ -121,6 +121,11 @@ jobs:
         with:
           name: perkiestra-windows-zip
           path: dist
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: window
+          path: picture
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,4 +135,4 @@ jobs:
           awk -v v="## $version" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md > notes.md
           printf '\nUnzip, copy the perkiestra.vst3 folder to C:\\Program Files\\Common Files\\VST3, rescan in Live. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
           if gh release view "$tag" > /dev/null 2>&1; then gh release delete "$tag" --cleanup-tag --yes; fi
-          gh release create "$tag" dist/perkiestra-windows.zip --target "$GITHUB_SHA" --title "perkiestra $version" --notes-file notes.md --latest
+          gh release create "$tag" dist/perkiestra-windows.zip $(ls picture/*.png 2>/dev/null) --target "$GITHUB_SHA" --title "perkiestra $version" --notes-file notes.md --latest
