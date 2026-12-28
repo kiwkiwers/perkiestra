@@ -464,7 +464,7 @@ function mixUI() {
       t = el("div", "strip" + (i === S.sel ? " on" : "")),
       n = el("button", "lb");
     t.style.setProperty("--c", COL[s.o]);
-    n.append(el("span", "sq"), seatName(s));
+    n.append(el("span", "sq"), el("span", "nm", shortName(s)));
     n.dataset.i = "choose it, and hear it";
     n.onclick = () => {
       pickSeat(i);
@@ -842,7 +842,7 @@ function tasteEnsemble(e) {
         p: { ...S.p, ...settings(e[3] || {}), size: 0.5 },
         mods: clone(e[5]?.mods || []),
         links: clone(e[5]?.links || []),
-        rh: FITS[e[0]]?.[0] || S.rh,
+        rh: rhythmWith(e),
       };
   if (o.seats) numbered(o.seats);
   if (e[4] && o.seats.some((s) => !D[s.id])) return null;

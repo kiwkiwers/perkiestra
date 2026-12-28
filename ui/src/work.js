@@ -1045,7 +1045,7 @@ const TAKEN = [];
     list.replaceChildren();
     w.st.forEach((q, i) => {
       const b = el("button", i === (w.sel || 0) ? "on" : "");
-      b.append(el("i", "", LET[i] || ""), q.n || autoName(q));
+      b.append(el("i", "", LET[i] || ""), el("span", "nm", q.n || autoName(q)));
       b.dataset.i = "choose it and hear it. it is also on the keyboard";
       b.onclick = () => {
         w.sel = i;

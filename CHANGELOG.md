@@ -12,6 +12,7 @@ New
 - a small mixer, solo, and a share of the hall for every drum
 - locks, favourites, and a right-click on any control: type a value, put it back, let something move it
 - rhythms of your own stay when the ensemble changes, and can be kept under a name
+- an ensemble brings a rhythm that suits it, unless something plays or you chose the rhythm yourself
 
 Better
 - every drum has an octave of its own and keeps it, and the same key is always the same kind of stroke

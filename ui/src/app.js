@@ -942,6 +942,8 @@
       return (S.sel = S.seats.length - 1);
     };
   const strokes = (i) => D[S.seats[i].stroke || S.seats[i].id].s,
+    /* where there is little room: the repique, not the repique and tamborim */
+    shortName = (s) => seatName(s).split(" and ")[0],
     seatName = (s) => (s.skin || s.stroke || s.extra ? D[s.skin || s.id].n + " + " + D[s.stroke || s.id].n : D[s.id].n);
 
   /* ---------- sound ---------- */
@@ -2293,7 +2295,14 @@
     }
     return f;
   };
+  /* an ensemble brings a rhythm that suits it, as long as nothing plays and the old one came the same way. one that was chosen by hand stays */
+  const rhythmWith = (e) => {
+    const L = FITS[e[0]];
+    if (!L || S.own || S.lock?.rhythm || S.playing || L.includes(S.rh)) return S.rh;
+    return (FITS[S.name.replace(/ \*$/, "")] || []).includes(S.rh) ? L[0] : S.rh;
+  };
   function load(e) {
+    const rh = e[4] ? null : rhythmWith(e);
     withLocks(() => {
       if (e[4]) {
         const shelf = S.own && !e[4].own;
@@ -2315,6 +2324,7 @@
       for (const k in f) S.p[k] = f[k];
       S.p.size = 0.5;
     });
+    if (rh && rh !== S.rh) rhythm(rh);
     setBase();
     scopeUI();
     all();
@@ -2998,7 +3008,7 @@
       }
       g.globalAlpha = quietNow(s) ? 0.35 : 1;
       g.fillStyle = sel ? "#eeeeec" : "#9a9ea1";
-      const nm = (PQ?.[i]?.t && S.morph.x > 0.5 ? seatName(PQ[i].t) : seatName(s)).toLowerCase(),
+      const nm = (PQ?.[i]?.t && S.morph.x > 0.5 ? shortName(PQ[i].t) : shortName(s)).toLowerCase(),
         tw = g.measureText(nm).width,
         tx = clamp(x - tw / 2, 4, G.w - tw - 4);
       g.fillText(nm, tx, y + 21);
@@ -3165,12 +3175,25 @@
         g.fillText(nm, 12, y + fs * 0.33);
       });
     else {
-      let was = -1;
+      /* too many lines for the names of all strokes: the names of the drums */
+      const by = [];
       keys.forEach((k, i) => {
         const s = +k.split(".")[0],
           y = 8 + lh * (i + 0.35);
         g.fillStyle = col(s);
         g.fillRect(0, y - 1.5, 3, 3);
+        if (by.at(-1)?.s === s) by.at(-1).b = y;
+        else by.push({ s, a: y, b: y });
+      });
+      g.font = '11px "Hanken Grotesk",sans-serif';
+      g.fillStyle = "#9a9ea1";
+      let last = -9;
+      by.forEach((q, i) => {
+        const y = Math.min(Math.max((q.a + q.b) / 2, last + 11), H - 4 - 11 * (by.length - 1 - i));
+        last = y;
+        let nm = shortName(S.seats[q.s]);
+        while (nm.length > 3 && g.measureText(nm).width > LX - 26) nm = nm.slice(0, -1);
+        g.fillText(nm, 12, y + 4);
       });
     }
   }
