@@ -78,6 +78,8 @@ public:
 
   void init(float sr) {
     SR = sr;
+    own_.slow = 48000 / sr;
+    own_.wide = Sqrt(sr / 48000);
     ready();
     heads.make(sr);
     lis.sr = sr;
@@ -682,7 +684,7 @@ public:
     for (int n = 0; n < B; ++n) hl[n] = hr[n] = nx[n] = spr[n] = 0;
     for (int s = 0; s < SEATS; ++s) {
       busy[s] = false;
-      seat[s].lv *= .985f;
+      seat[s].lv *= 1 - .015f * own_.slow;
       for (int n = 0; n < B; ++n) sb[s][n] = bL[s][n] = bR[s][n] = wL[s][n] = wR[s][n] = 0;
     }
     const int T = heads.taps;
@@ -817,7 +819,7 @@ public:
       float a = (dl[n] + wl[n] * wm) * gn, b = (dr[n] + wr[n] * wm) * gn;
       const float p = mx(Abs(a), Abs(b));
       const float t = p > .8f ? .8f / p : 1;
-      gLim += (t - gLim) * (t < gLim ? .25f : .00012f);
+      gLim += (t - gLim) * (t < gLim ? .25f : .00012f * own_.slow);
       a *= gLim;
       b *= gLim;
       auto sat = [](float x) {

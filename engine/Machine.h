@@ -90,7 +90,7 @@ public:
     settle(true);
   }
   void set(int i, float v) {
-    if (i < 0 || i >= QALL || (i >= NQ && i < qSeat) || !(v > -1e6f && v < 1e6f)) return;
+    if (i < 0 || i >= QALL || !(v > -1e6f && v < 1e6f)) return;
     if (q[i] == v) return;
     q[i] = v;
     dirty = true;
@@ -135,6 +135,7 @@ public:
     }
   }
   bool ready() const { return !waiting; }
+  int early() const { return (int)(ahead * rate() + .5); }
 
   // ---- playing ----
   // on: it plays as soon as the song does. it never begins by itself when a project is opened
@@ -170,8 +171,8 @@ public:
   // a message from a keyboard, so many samples from now
   void midi(int st, int a, int b, int offset) {
     // with look ahead, a stroke has to be known early, so that people can also come too soon. everything else waits for its time
-    const bool early = (st & 0xF0) == 0x90 && b && way < 4 && !(keys[a & 127].r > 0);
-    if (nMail < 512) mail[nMail++] = {e.now - have + offset + (early ? 0. : (double)(int)(ahead * rate())), (u8)st, (u8)(a & 127), (u8)(b & 127)};
+    const bool first = (st & 0xF0) == 0x90 && b && way < 4 && !(keys[a & 127].r > 0);
+    if (nMail < 512) mail[nMail++] = {e.now - have + offset + (first ? 0. : (double)early()), (u8)st, (u8)(a & 127), (u8)(b & 127)};
   }
   void bend(float range) { bendRange = range; }
 
@@ -573,7 +574,7 @@ private:
           if (when <= cur[kind] || when > to[kind]) continue;
           if (p < 1 && chance(c, j, li + 11) >= p) continue;
           if (hu > 0 && p >= 1 && v < .6f && chance(c, j, li + 23) < .05 * hu) continue;
-          const double t = t0 + when / bps * rate() + (int)(ahead * rate());
+          const double t = t0 + when / bps * rate() + early();
           bool there = false;
           for (auto& r : rec)
             if (r.lost && r.lane == li && r.j == j && r.t - t < .006 * rate() && t - r.t < .006 * rate()) {
@@ -610,7 +611,7 @@ private:
     if (!ok(s, k)) return -1;
     int who = -1;
     if (r > 0) who = e.hitAt(s, k, hand(v), r);
-    else e.hit(s, k, hand(v), plan ? t + (int)(ahead * rate()) : t, plan, orn);
+    else e.hit(s, k, hand(v), plan ? t + early() : t, plan, orn);
     if (nPlayed < 64) {
       float* o = played + 4 * nPlayed++;
       o[0] = (float)s;

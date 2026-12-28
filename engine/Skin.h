@@ -154,7 +154,7 @@ struct Tab {
 };
 // what the parts of a drum need to know about the engine they belong to. now: the settings of whoever is being worked on
 struct Cx {
-  float sr = 48000;
+  float sr = 48000, slow = 1, wide = 1; // slow: how much shorter a sample is than at 48 kHz. wide: noise has to be louder when it is spread over more
   P now;
   Tab tab[MAXP][2][BOD];
   float learnt[SEATS * 6][1 + 96 * 3] = {};
@@ -553,8 +553,9 @@ struct Body {
     }
   }
   void touch(float k) {
-    grab = Pow(1 - k, 1.f / 96);
-    grabN = 3;
+    grabN = (int)(3 / cx->slow + .5f);
+    if (grabN < 1) grabN = 1;
+    grab = Pow(1 - k, 1.f / (B * grabN));
   } // what the hand or the stick stops when it lands
   // ext: sound of the other drums; head: how the skin itself moves
   void run(f4* L, f4* R, float* head, const float* ext, float extG, Rng& nz) {
@@ -569,7 +570,7 @@ struct Body {
           if (q.t >= 0 && q.t < q.len) {
             const float p = (q.t + .5f) / q.len, sh = p < q.rise ? p / q.rise : 1 - (p - q.rise) / (1 - q.rise);
             f = q.amp * (3 - 2 * sh) * sh * sh * 2.f;
-            if (q.nz > 0) f += f * q.nz * nz.b() * 2;
+            if (q.nz > 0) f += f * q.nz * nz.b() * 2 * cx->wide;
             any = true;
           }
           F[i][n] = f;
@@ -592,11 +593,11 @@ struct Body {
     const f4 dv = v4(D), one = v4(1), half = v4(.5f), six = v4(1.f / 6), q24 = v4(1.f / 24), q120 = v4(1.f / 120);
     f4 e4 = v4(0), l4 = v4(0);
     const bool sym = extG > 0;
-    const float dk = 1 - (1 - mn(.02f, damp + par.damp * par.damp * .004f)) * (grabN > 0 ? grab : 1.f);
+    const float dk = 1 - (1 - mn(.02f, damp + par.damp * par.damp * .004f) * cx->slow) * (grabN > 0 ? grab : 1.f);
     if (grabN > 0) --grabN;
     f4 hd[B];
     for (int n = 0; n < B; ++n) hd[n] = v4(0);
-    float cascIn = casc * (s.casc > 0 ? 1.f : 0.f);
+    float cascIn = casc * (s.casc > 0 ? Sqrt(cx->slow) : 0.f);
     const bool pour = cascIn > 1e-7f;
     for (int k = 0; k < N; k += 4) {
       if (na == 0 && ge[k >> 2] < 1e-12f && !(sym && k < 16) && !(pour && hf[k + 3] > 3 * fRef)) {
@@ -665,8 +666,8 @@ struct Body {
     for (int n = 0; n < B; ++n) head[n] = hsum(hd[n]);
     if (s.casc > 0) {
       const float g = s.casc * .020f * low * Sqrt(low + 1e-12f) / (.012f + low);
-      casc += (g - casc) * .03f;
-      const float loss = mn(.003f, s.casc * low * .005f);
+      casc += (g - casc) * .03f * cx->slow;
+      const float loss = mn(.003f, s.casc * low * .005f) * cx->slow;
       for (int k = 0; k < 24 && k < N; ++k) {
         x[k] *= 1 - loss;
         y[k] *= 1 - loss;

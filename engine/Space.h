@@ -8,7 +8,7 @@
 #include "Moves.h"
 
 typedef float f4u __attribute__((vector_size(16), aligned(4)));
-constexpr int kTapsMax = 96, kLine = 16384;
+constexpr int kTapsMax = 160, kLine = 16384;
 struct Vec {
   float x = 0, y = 0, z = 0;
 };
@@ -33,17 +33,18 @@ struct Heads {
     if (rate == sr) return;
     rate = sr;
     const float q = 48000 / sr;
-    taps = (int)(kHeadTaps / q + .99f);
-    if (taps > kTapsMax) taps = kTapsMax;
+    const bool same = Abs(q - 1) < 1e-4f;
+    // three samples of room in front, or the beginning of every answer would be cut in half. at high rates the end is left out, nobody hears it
+    const int keep = q < .9f ? 36 : kHeadTaps, lead = same ? 0 : 3;
+    taps = same ? kHeadTaps : (int)((keep + lead) / q + .99f);
     taps = (taps + 3) & ~3;
     if (taps > kTapsMax) taps = kTapsMax;
     float w[kTapsMax][kHeadTaps];
-    const bool same = Abs(q - 1) < 1e-4f;
     if (!same)
       for (int n = 0; n < taps; ++n)
         for (int k = 0; k < kHeadTaps; ++k) {
-          const float x = n * q - k, bw = q > 1 ? 1 / q : 1.f, a = Abs(x);
-          w[n][k] = a > 12 ? 0 : (a < 1e-5f ? bw : Sin(PI * bw * x) / (PI * x)) * (.5f + .5f * Cos(PI * a / 12)) * q;
+          const float x = n * q - lead - k, bw = q > 1 ? 1 / q : 1.f, a = Abs(x), out = k < keep - 8 ? 1.f : k >= keep ? 0.f : (keep - k) / 8.f;
+          w[n][k] = a > 12 ? 0 : (a < 1e-5f ? bw : Sin(PI * bw * x) / (PI * x)) * (.5f + .5f * Cos(PI * a / 12)) * q * (keep < kHeadTaps ? out : 1.f);
         }
     for (int s = 0; s < kHeads; ++s)
       for (int e = 0; e < kHeadEl; ++e)

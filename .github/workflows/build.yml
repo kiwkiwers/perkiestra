@@ -1,0 +1,133 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The engine keeps time, loops hold together, nothing breaks
+        run: node tests/engine.mjs
+      - name: ui/index.html was built from ui/src
+        run: python3 tools/build_ui.py && git diff --exit-code --stat ui/index.html
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2
+        shell: pwsh
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.3485.44 -OutputDirectory "$env:RUNNER_TEMP\nuget"
+
+      - name: Configure
+        shell: pwsh
+        run: cmake -S . -B build -A x64 "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:RUNNER_TEMP\nuget" -DPERKIESTRA_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel --target perkiestra_VST3 perkiestra_Standalone perkiestra_host_test perkiestra_window_test
+
+      - name: A host plays it
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse build -Filter perkiestra_host_test.exe | Select-Object -First 1
+          & $exe.FullName build\perkiestra_artefacts\Release\VST3\perkiestra.vst3
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: A picture of the window
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution stays" }
+          $exe = Get-ChildItem -Recurse build -Filter perkiestra_window_test.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList @("$PWD\build\perkiestra_artefacts\Release\VST3\perkiestra.vst3", "45") -PassThru -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\window.txt"
+          Start-Sleep -Seconds 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, System.UIntPtr e);'
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($m).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $m.Save("$PWD\$name")
+          }
+          Shot "window-1.png"
+          # press play, look again
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1172, 58
+          Start-Sleep -Milliseconds 300
+          [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+          Start-Sleep -Seconds 5
+          Shot "window-2.png"
+          $p.WaitForExit(40000) | Out-Null
+          Get-Content "$env:RUNNER_TEMP\window.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: window
+          path: window-*.png
+          if-no-files-found: ignore
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "dist\perkiestra"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item -Recurse build\perkiestra_artefacts\Release\VST3\perkiestra.vst3 $out
+          Copy-Item build\perkiestra_artefacts\Release\Standalone\perkiestra.exe $out
+          Copy-Item README.md, CHANGELOG.md $out
+          Copy-Item -Recurse third_party "$out\licences"
+          Compress-Archive -Path $out -DestinationPath dist\perkiestra-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perkiestra-windows-zip
+          path: dist/perkiestra-windows.zip
+          if-no-files-found: error
+
+      - name: pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile "$env:RUNNER_TEMP\pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP\pluginval.zip" -DestinationPath "$env:RUNNER_TEMP\pluginval" -Force
+          # in a process of its own, as a scanner would do it
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP\pluginval\pluginval.exe" -ArgumentList @("--strictness-level","10","--verbose","--skip-gui-tests","--timeout-ms","900000","--output-dir","$env:RUNNER_TEMP\pluginval-log","--validate","$PWD\build\perkiestra_artefacts\Release\VST3\perkiestra.vst3") -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\pluginval.txt"
+          Get-Content "$env:RUNNER_TEMP\pluginval.txt" | Select-String -Pattern "Starting tests|Completed tests|FAILED|SUCCESS|!!!|crash|Exception" | ForEach-Object { $_.Line }
+          Write-Host ("exit code: " + $p.ExitCode)
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: pluginval-log
+          path: |
+            ${{ runner.temp }}/pluginval.txt
+            ${{ runner.temp }}/pluginval-log
+          if-no-files-found: ignore
+
+  # what passes its tests on main becomes a release, under the same link every time
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [windows, engine]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: perkiestra-windows-zip
+          path: dist
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -oP 'project \(perkiestra VERSION \K[0-9.]+' CMakeLists.txt)
+          tag="v$version"
+          awk -v v="## $version" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md > notes.md
+          printf '\nUnzip, copy the perkiestra.vst3 folder to C:\\Program Files\\Common Files\\VST3, rescan in Live. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
+          if gh release view "$tag" > /dev/null 2>&1; then gh release delete "$tag" --cleanup-tag --yes; fi
+          gh release create "$tag" dist/perkiestra-windows.zip --target "$GITHUB_SHA" --title "perkiestra $version" --notes-file notes.md --latest

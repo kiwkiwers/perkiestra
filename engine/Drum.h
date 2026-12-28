@@ -108,7 +108,7 @@ struct Drum {
   Loose loose;
   Cup cup;
   float thin = 1, thinG = 1;
-  inline float grain() { return thin >= 1 ? rg.b() : (rg.u() < thin ? rg.b() * thinG : 0.f); }
+  inline float grain() { return (thin >= 1 ? rg.b() : (rg.u() < thin ? rg.b() * thinG : 0.f)) * cx->wide; }
   DrumS s;
   Body b[BOD];
   int last = 0;
@@ -650,9 +650,9 @@ struct Drum {
       } // glass
       else {
         float lp, bp;
-        fl.run(rg.b(), PI * f * 2 / SR, .03f, lp, bp);
+        fl.run(rg.b() * cx->wide, PI * f * 2 / SR, .03f, lp, bp);
         sl = bp * nf;
-        fr2.run(rg.b(), PI * f * 3.01f / SR, .03f, lp, bp);
+        fr2.run(rg.b() * cx->wide, PI * f * 3.01f / SR, .03f, lp, bp);
         srr = bp * nf * .8f;
         const float t = sl;
         sl = t + .5f * srr;
@@ -660,9 +660,9 @@ struct Drum {
       } // fog
       {
         float lp, bp;
-        nl.run(rg.b(), gn, .8f, lp, bp);
+        nl.run(rg.b() * cx->wide, gn, .8f, lp, bp);
         sl = sl * tone + bp * air;
-        nr2.run(rg.b(), gn, .8f, lp, bp);
+        nr2.run(rg.b() * cx->wide, gn, .8f, lp, bp);
         srr = srr * tone + bp * air;
       }
       sl *= v * sg;

@@ -7,6 +7,30 @@
       return e;
     },
     clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  /* in the plugin the page is always as many units wide, and grows and shrinks with the window. everything here counts in those units */
+  const Z = { k: 1 },
+    PX = (e) => e.clientX / Z.k,
+    PY = (e) => e.clientY / Z.k,
+    R = (c) => {
+      const r = c.getBoundingClientRect(),
+        k = Z.k;
+      return { left: r.left / k, top: r.top / k, width: r.width / k, height: r.height / k, bottom: r.bottom / k };
+    };
+  if (Host.on) {
+    for (const h of document.styleSheets)
+      for (let i = h.cssRules.length - 1; i >= 0; i--) if (/max-width/.test(h.cssRules[i].conditionText || "")) h.deleteRule(i);
+    const fitZ = () => {
+      Z.k = clamp(Math.min(innerWidth / 1300, innerHeight / 760), 0.4, 3);
+      const p = document.getElementById("plug");
+      p.style.zoom = Z.k;
+      p.style.maxWidth = "none";
+      p.style.width = innerWidth / Z.k + "px";
+      p.style.minHeight = innerHeight / Z.k + "px";
+      document.documentElement.style.overflow = "hidden";
+    };
+    addEventListener("resize", fitZ);
+    fitZ();
+  }
   const COL = ["#63a270", "#3ba495", "#38a0b5", "#5c96c9", "#838bcc", "#9f81c1", "#b879a6", "#c5777a"];
   /* ensembles: [drum, players, left to right, metres away] */
   const ENS = [
@@ -1402,13 +1426,12 @@
   function drag(e, get, set, horiz, done) {
     e.preventDefault();
     const t = e.currentTarget,
-      x0 = e.clientX,
-      y0 = e.clientY,
+      x0 = PX(e),
+      y0 = PY(e),
       v0 = get();
     t.setPointerCapture(e.pointerId);
     t.classList.add("drag");
-    const mv = (q) =>
-        set(clamp(v0 + (horiz ? (q.clientX - x0) / 220 + (y0 - q.clientY) / 500 : (y0 - q.clientY) / 170) * (q.shiftKey ? 0.25 : 1), 0, 1)),
+    const mv = (q) => set(clamp(v0 + (horiz ? (PX(q) - x0) / 220 + (y0 - PY(q)) / 500 : (y0 - PY(q)) / 170) * (q.shiftKey ? 0.25 : 1), 0, 1)),
       up = () => {
         t.removeEventListener("pointermove", mv);
         t.classList.remove("drag");
@@ -1618,8 +1641,8 @@
     bar.dataset.i = "drag towards " + a + " or " + b + ". double-click for the middle. all drums stay about as loud as they were";
     $("mat").append(L, bar, R, t);
     const at = (e) => {
-      const r = bar.getBoundingClientRect(),
-        x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+      const r = R(bar),
+        x = clamp(((PX(e) - r.left) / r.width) * 2 - 1, -1, 1);
       setP(k, Math.abs(x) < 0.03 ? 0 : x);
     };
     bar.addEventListener("pointerdown", (e) => {
@@ -2181,10 +2204,10 @@
     if (Host.on)
       dg.onpointerdown = (e) => {
         e.preventDefault();
-        const x0 = e.clientX,
-          y0 = e.clientY,
+        const x0 = PX(e),
+          y0 = PY(e),
           mv = (q) => {
-            if (Math.hypot(q.clientX - x0, q.clientY - y0) < 5) return;
+            if (Math.hypot(PX(q) - x0, PY(q) - y0) < 5) return;
             end();
             Host.send({ drag: [fileName(), midiFile()] });
           },
@@ -2318,8 +2341,8 @@
   const DP = () => Math.min(2.5, devicePixelRatio || 1),
     cv = new Map();
   const fit = (c) => {
-    const r = c.getBoundingClientRect(),
-      d = DP();
+    const r = R(c),
+      d = DP() * Z.k;
     if (!r.width) return null;
     const w = Math.round(r.width * d),
       h = Math.round(r.height * d);
@@ -2718,9 +2741,9 @@
       }
   }
   const keyAt = (e) => {
-    const r = $("kb").getBoundingClientRect(),
-      x = e.clientX - r.left,
-      y = e.clientY - r.top,
+    const r = R($("kb")),
+      x = PX(e) - r.left,
+      y = PY(e) - r.top,
       { end, whites } = layout(),
       ww = r.width / whites.length;
     if (y < r.height * 0.6)
@@ -2815,9 +2838,9 @@
     let g = null;
     /* what is under the pointer: a drum, you, the way you look, or one of them in the height strip */
     const under = (e) => {
-      const r = c.getBoundingClientRect(),
-        x = e.clientX - r.left,
-        y = e.clientY - r.top,
+      const r = R(c),
+        x = PX(e) - r.left,
+        y = PY(e) - r.top,
         G = geo(r.width, r.height);
       if (x > G.w + 2) {
         const hx = G.w + 6,
@@ -2883,9 +2906,9 @@
         );
         return;
       }
-      const r = c.getBoundingClientRect(),
-        x = e.clientX - r.left,
-        y = e.clientY - r.top,
+      const r = R(c),
+        x = PX(e) - r.left,
+        y = PY(e) - r.top,
         G = g.G;
       if (!g.moved && Math.hypot(x - g.x, y - g.y) < 4) return;
       g.moved = true;
@@ -2944,7 +2967,10 @@
     if (e.target.matches?.("input") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === " ") {
       e.preventDefault();
-      if (!e.repeat) toggle();
+      if (e.repeat) return;
+      if (Host.on && !Host.info.alone)
+        Host.send({ space: 1 }); // in live the space bar belongs to live
+      else toggle();
       return;
     }
     if (e.key === "Escape") {
@@ -3048,10 +3074,10 @@
         x.append(z);
       }
     }
-    const r = $("ename").getBoundingClientRect();
+    const r = R($("ename"));
     b.hidden = false;
-    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth - b.offsetWidth - 8)) + "px";
-    b.style.top = r.bottom + scrollY + 4 + "px";
+    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
+    b.style.top = r.bottom + scrollY / Z.k + 4 + "px";
   };
   document.addEventListener("pointerdown", (e) => {
     if (!e.target.closest("#elist,#ename")) $("elist").hidden = true;
@@ -3059,7 +3085,7 @@
   /* keep it under a name */
   $("save").onclick = () => {
     const b = $("nbox"),
-      r = $("save").getBoundingClientRect();
+      r = R($("save"));
     if (!b.hidden) {
       b.hidden = true;
       return;
@@ -3069,8 +3095,8 @@
     const now = strip(S.name);
     $("nin").value = own.some((o) => o[0] === now) ? now : "mine " + n;
     b.hidden = false;
-    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth - b.offsetWidth - 8)) + "px";
-    b.style.top = r.bottom + scrollY + 4 + "px";
+    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
+    b.style.top = r.bottom + scrollY / Z.k + 4 + "px";
     $("nin").focus();
     $("nin").select();
   };
@@ -3240,7 +3266,7 @@
   const blank = () => ({ name: "my own", per: 4, lanes: S.seats.slice(0, 6).map((_, i) => ({ s: i, k: 0, n: 16, st: Array(16).fill(null) })) });
   const LX = 112;
   const edGeo = () => {
-    const r = $("ed").getBoundingClientRect(),
+    const r = R($("ed")),
       n = Math.max(1, S.own.lanes.length),
       lh = Math.min(28, (r.height - 4) / n),
       mx = Math.max(4, ...S.own.lanes.map((l) => l.n));
@@ -3292,10 +3318,10 @@
     const c = $("ed");
     let d = null;
     const at = (e) => {
-      const r = c.getBoundingClientRect(),
+      const r = R(c),
         G = edGeo(),
-        j = Math.floor((e.clientY - r.top - 2) / G.lh),
-        i = Math.floor((e.clientX - r.left - LX) / G.cw);
+        j = Math.floor((PY(e) - r.top - 2) / G.lh),
+        i = Math.floor((PX(e) - r.left - LX) / G.cw);
       return { j, i, G };
     };
     c.addEventListener("pointerdown", (e) => {
@@ -3312,7 +3338,7 @@
       if (i >= l.n) return;
       c.setPointerCapture(e.pointerId);
       const was = l.st[i];
-      d = { j, i, y: e.clientY, was: was && was.slice(), moved: false, paint: !was, seen: new Set([i]) };
+      d = { j, i, y: PY(e), was: was && was.slice(), moved: false, paint: !was, seen: new Set([i]) };
       if (!was) {
         l.st[i] = [0.75, 1, 0, 0];
         if (!S.playing) strike(l.s, l.k, 0.75);
@@ -3326,7 +3352,7 @@
       if (!d) return;
       const l = S.own.lanes[d.j],
         { i } = at(e);
-      if (i !== d.i && i >= 0 && i < l.n && d.paint && Math.abs(e.clientY - d.y) < 14) {
+      if (i !== d.i && i >= 0 && i < l.n && d.paint && Math.abs(PY(e) - d.y) < 14) {
         if (!d.seen.has(i)) {
           d.seen.add(i);
           if (!l.st[i]) l.st[i] = [0.75, 1, 0, 0];
@@ -3335,7 +3361,7 @@
         return;
       }
       if (d.seen.size > 1) return;
-      const dy = d.y - e.clientY;
+      const dy = d.y - PY(e);
       if (Math.abs(dy) < 4 && !d.moved) return;
       d.moved = true;
       const q = l.st[d.i];
@@ -3950,9 +3976,9 @@
     const set = (e) => {
       const m = S.mods[msel];
       if (m?.k !== 3) return;
-      const r = c.getBoundingClientRect(),
-        i = clamp((((e.clientX - r.left) / r.width) * m.v[0]) | 0, 0, m.v[0] - 1);
-      m.pt[i] = +clamp(1 - (2 * (e.clientY - r.top - 4)) / (r.height - 8), -1, 1).toFixed(2);
+      const r = R(c),
+        i = clamp((((PX(e) - r.left) / r.width) * m.v[0]) | 0, 0, m.v[0] - 1);
+      m.pt[i] = +clamp(1 - (2 * (PY(e) - r.top - 4)) / (r.height - 8), -1, 1).toFixed(2);
       mTell();
       drawShape();
     };
@@ -4111,8 +4137,8 @@
     b.addEventListener("pointerdown", (e) => {
       b.setPointerCapture(e.pointerId);
       const at = (q) => {
-        const r = b.getBoundingClientRect();
-        setMorph(clamp((q.clientX - r.left) / r.width, 0, 1));
+        const r = R(b);
+        setMorph(clamp((PX(q) - r.left) / r.width, 0, 1));
       };
       at(e);
       b.onpointermove = at;
@@ -5031,10 +5057,11 @@
   }
 
   /* ---------- memory: undo, a and b ---------- */
+  const inSong = () => Host.on && !Host.info.alone; // the tempo belongs to the song
   const KEEP = ["name", "seats", "sel", "p", "rh", "bpm", "who", "lilt", "fill", "swing", "own", "mods", "links", "morph", "tun", "you"],
     snap = () => {
       const o = {};
-      for (const k of KEEP) o[k] = S[k];
+      for (const k of KEEP) if (k !== "bpm" || !inSong()) o[k] = S[k];
       /* drums you taught go along, so a project sounds the same on another computer */
       const used = new Set(S.seats.flatMap((s) => [s.id, s.skin, s.stroke, s.extra]).concat(Object.values(S.morph.one)));
       const L = LEARN.filter((id) => used.has(id));
@@ -5077,7 +5104,7 @@
       libUI();
       keepLearned();
     }
-    for (const k of KEEP) if (k in o) S[k] = o[k];
+    for (const k of KEEP) if (k in o && (k !== "bpm" || !inSong())) S[k] = o[k];
     S.you = { x: 0, y: 0, z: 0, turn: 0, ...(S.you || {}) };
     for (const q of S.seats)
       if (q.a === undefined) {
@@ -5140,10 +5167,10 @@
       b.hidden = true;
       return;
     }
-    const r = $("find").getBoundingClientRect();
+    const r = R($("find"));
     b.hidden = false;
-    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth - b.offsetWidth - 8)) + "px";
-    b.style.top = r.bottom + scrollY + 4 + "px";
+    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
+    b.style.top = r.bottom + scrollY / Z.k + 4 + "px";
     $("fin").value = "";
     look();
     $("fin").focus();
@@ -5362,6 +5389,9 @@
       const q = {};
       for (let i = 0; i < (m.q || []).length; i += 2) q[m.q[i]] = m.q[i + 1];
       take(q);
+      $("hint").textContent =
+        "a s d f g play the chosen drum, shift is louder. 1 to 8 choose a drum. space " + (Host.info.alone ? "plays the rhythm" : "starts the song");
+      $("play").dataset.i = "play the rhythm. when the song runs, it goes with the song";
       cur = snap();
       sendAll();
       if (!m.snap) Host.send({ snap: cur, page: S.page });

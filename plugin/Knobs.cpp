@@ -1,0 +1,132 @@
+#include "Knobs.h"
+#include "../engine/Synth.h"
+
+Knob::Knob (int s, const juce::String& id, const juce::String& label1, Way w, float low, float high, float standard, Say sayIt, juce::StringArray list)
+    : AudioProcessorParameterWithID (juce::ParameterID { id, 1 }, label1), setting (s), kind (w), lo (low), hi (high), say (sayIt), names (std::move (list)),
+      standardValue (standard), value (standard)
+{
+}
+
+float Knob::clean (float v) const noexcept
+{
+    if (! std::isfinite (v)) return standardValue;
+    v = juce::jlimit (lo, hi, v);
+    return isDiscrete() ? std::round (v) : v;
+}
+float Knob::toNorm (float v) const noexcept
+{
+    v = juce::jlimit (lo, hi, v);
+    return juce::jlimit (0.0f, 1.0f, kind == stretched ? std::log (v / lo) / std::log (hi / lo) : (v - lo) / (hi - lo));
+}
+float Knob::toRaw (float n) const noexcept
+{
+    n = juce::jlimit (0.0f, 1.0f, n);
+    return clean (kind == stretched ? lo * std::pow (hi / lo, n) : lo + (hi - lo) * n);
+}
+int Knob::getNumSteps() const { return kind == onOff ? 2 : kind == words ? names.size() : juce::AudioProcessor::getDefaultNumParameterSteps(); }
+
+juce::String Knob::getText (float n, int most) const
+{
+    const auto v = toRaw (n);
+    auto t = kind == onOff ? juce::String (v > 0.5f ? "on" : "off") : kind == words ? names[juce::roundToInt (v)] : say (v);
+    return most > 0 ? t.substring (0, most) : t;
+}
+float Knob::getValueForText (const juce::String& t) const
+{
+    const auto x = t.trim().toLowerCase();
+    if (kind == onOff) return x == "on" || x == "1" || x == "yes" ? 1.0f : 0.0f;
+    if (kind == words) { const int i = names.indexOf (x); return toNorm ((float) (i >= 0 ? i : x.getIntValue())); }
+
+    // read back what it says itself: look for the place on the way that reads the same, or else for the nearest number
+    const auto number = [] (const juce::String& s) { return s.retainCharacters ("0123456789.").getFloatValue(); };
+    const auto rest = [] (const juce::String& s) { return s.removeCharacters ("0123456789.+- ").toLowerCase(); };
+    float best = getDefaultValue(), off = 1.0e9f;
+    for (int i = 0; i <= 2000; ++i)
+    {
+        const float n = (float) i / 2000.0f;
+        const auto s = getText (n, 0);
+        if (s == x) { if (off > -1.0f) { best = n; off = -1.0f; } break; }
+        const float d = std::abs (number (s) - number (x)) + (rest (s) == rest (x) ? 0.0f : 1000.0f) + ((s.containsChar ('-') != x.containsChar ('-')) ? 500.0f : 0.0f);
+        if (d < off) { off = d; best = n; }
+    }
+    return best;
+}
+
+namespace
+{
+juce::String percent (float v) { return juce::String (juce::roundToInt (v * 100.0f)) + "%"; }
+juce::String off (float v) { return v < 0.005f ? juce::String ("off") : percent (v); }
+juce::String loudnessWord (float v) { static const char* w[] = { "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff" }; return juce::String (w[juce::jlimit (0, 7, (int) (v * 8.0f))]) + ", " + percent (v); }
+juce::String characterWord (float v) { return v < 0.485f ? "real " + juce::String (juce::roundToInt ((0.5f - v) * 200.0f)) : v > 0.515f ? "synth " + juce::String (juce::roundToInt ((v - 0.5f) * 200.0f)) : juce::String ("neutral"); }
+template <int N> juce::String pairWord (float v)
+{
+    static const char* a[] = { "silk ", "wool ", "polyester " }; static const char* b[] = { "rust ", "porcelain ", "bark " };
+    return std::abs (v) < 0.02f ? juce::String ("neutral") : juce::String (v < 0 ? a[N] : b[N]) + percent (std::abs (v));
+}
+juce::String ringWord (float v) { return std::abs (v) < 0.02f ? juce::String ("natural") : (v > 0 ? "longer " : "shorter ") + juce::String (juce::roundToInt (std::abs (v) * 100.0f)); }
+juce::String seconds (float v) { return v < 1.0f ? juce::String (juce::roundToInt (v * 1000.0f)) + " ms" : juce::String (v, 2) + " s"; }
+juce::String longSeconds (float v) { return juce::String (v, 1) + " s"; }
+juce::String airWord (float v) { return (v < 0.4f ? "dark, " : v > 0.65f ? "bright, " : "neutral, ") + percent (v); }
+juce::String humanWord (float v) { return juce::String (juce::roundToInt (v * 200.0f)) + "%"; }
+juce::String metres (float v) { return juce::String (v, 2) + " m"; }
+juce::String degrees (float v) { return juce::String (juce::roundToInt (v)) + " deg"; }
+juce::String decibels (float v) { return juce::String (v, 1) + " dB"; }
+}
+
+std::vector<std::unique_ptr<Knob>> makeKnobs()
+{
+    std::vector<std::unique_ptr<Knob>> k;
+    const auto add = [&k] (int s, const char* id, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say, juce::StringArray list = {}) { k.push_back (std::make_unique<Knob> (s, id, name, w, lo, hi, d, say, std::move (list))); };
+    using W = Knob::Way;
+    add (0, "force", "force", W::plain, 0, 1, .7f, loudnessWord);
+    add (1, "life", "life", W::plain, 0, 1, .5f, percent);
+    add (2, "space", "space", W::plain, 0, 1, .3f, percent);
+    add (3, "character", "character", W::middle, 0, 1, .5f, characterWord);
+    add (4, "silk", "silk or rust", W::middle, -1, 1, 0, pairWord<0>);
+    add (5, "wool", "wool or porcelain", W::middle, -1, 1, 0, pairWord<1>);
+    add (6, "polyester", "polyester or bark", W::middle, -1, 1, 0, pairWord<2>);
+    add (7, "layers", "layers", W::words, 0, 5, 0, nullptr, { "blend", "real start", "synth start", "real lows", "synth lows", "together" });
+    add (8, "noise", "noise", W::plain, 0, 1, .45f, percent);
+    add (9, "ring", "ring", W::middle, -1, 1, 0, ringWord);
+    add (10, "answer", "they hear each other", W::plain, 0, 1.6f, 0, off);
+    add (11, "handover", "handover", W::stretched, .02f, 3, .25f, seconds);
+    add (12, "becomes", "becomes", W::words, 0, 3, 0, nullptr, { "deep", "reed", "glass", "fog" });
+    add (13, "decay", "hall decay", W::stretched, .4f, 7, 2.2f, seconds);
+    add (14, "air", "hall air", W::plain, 0, 1, .5f, airWord);
+    add (15, "distance", "how much distance matters", W::plain, 0, 1, .5f, percent);
+    add (16, "drive", "drive", W::plain, 0, 1, 0, off);
+    add (17, "crush", "crush", W::plain, 0, 1, 0, off);
+    add (18, "skip", "skip", W::plain, 0, 1, 0, off);
+    add (19, "spring", "spring", W::plain, 0, 1, 0, off);
+    add (20, "backwards", "backwards", W::plain, 0, 1, 0, off);
+    add (21, "approach", "approach", W::stretched, .12f, 3, .6f, seconds);
+    add (22, "rolls", "long rolls", W::words, 0, 3, 0, nullptr, { "steady", "waves", "fog", "flares" });
+    add (23, "pace", "long rolls pace", W::stretched, 1, 24, 6, longSeconds);
+    add (24, "together", "long rolls together", W::plain, 0, 1, .5f, percent);
+    add (25, "depth", "long rolls depth", W::plain, 0, 1, .8f, percent);
+    add (26, "human", "human", W::plain, 0, 1, .5f, humanWord);
+    add (27, "volume", "volume", W::plain, 0, 1, .8f, percent);
+    add (28, "morph", "morph", W::plain, 0, 1, 0, percent);
+    add (29, "tune", "in tune", W::plain, 0, 1, 0, percent);
+    add (30, "swing", "swing", W::plain, 0, 1, 0, percent);
+    add (31, "fills", "fills", W::plain, 0, 1, .25f, percent);
+    add (32, "youx", "you, sideways", W::middle, -10, 10, 0, metres);
+    add (33, "youy", "you, forward", W::middle, -10, 10, 0, metres);
+    add (34, "youz", "you, up", W::middle, -6, 6, 0, metres);
+    add (35, "youturn", "you, turning", W::middle, -180, 180, 0, degrees);
+    add (36, "listening", "listening on", W::words, 0, 4, 1, nullptr, { "loudspeakers", "headphones", "headphones, another head", "headphones, larger ears", "headphones, smaller ears" });
+    add (37, "play", "play the rhythm", W::onOff, 0, 1, 0, nullptr);
+    add (38, "lookahead", "look ahead", W::onOff, 0, 1, 0, nullptr);
+    add (39, "apart", "outputs apart", W::onOff, 0, 1, 0, nullptr);
+    for (int s = 0; s < pk::kSeats; ++s)
+    {
+        const auto id = "drum" + juce::String (s + 1), n = "drum " + juce::String (s + 1) + " ";
+        const auto one = [&] (int j, const char* i, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say) { k.push_back (std::make_unique<Knob> (40 + s * 5 + j, id + i, n + name, w, lo, hi, d, say)); };
+        one (0, "around", "around", W::middle, -180, 180, 0, degrees);
+        one (1, "distance", "distance", W::stretched, .5f, 16, 5, metres);
+        one (2, "height", "height", W::middle, -6, 6, 0, metres);
+        one (3, "loudness", "loudness", W::middle, -24, 12, 0, decibels);
+        one (4, "mute", "mute", W::onOff, 0, 1, 0, nullptr);
+    }
+    return k;
+}

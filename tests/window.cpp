@@ -1,0 +1,59 @@
+// Opens the plugin's window in a small host and keeps it playing in real time, without a sound card, so that somebody (or a script) can click in it.
+//   perkiestra_window_test <perkiestra.vst3> <seconds> [song]     song: the song runs too, at 120 bpm
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+namespace
+{
+struct Song final : juce::AudioPlayHead
+{
+    std::atomic<double> beat { 0 }; bool runs = false;
+    juce::Optional<PositionInfo> getPosition() const override { PositionInfo p; p.setBpm (120.0); p.setPpqPosition (beat.load()); p.setIsPlaying (runs); return p; }
+};
+struct Player final : juce::Thread
+{
+    Player (juce::AudioPluginInstance& x, Song& s) : Thread ("sound"), p (x), song (s) { startThread(); }
+    ~Player() override { stopThread (2000); }
+    void run() override
+    {
+        juce::AudioBuffer<float> b (juce::jmax (2, p.getTotalNumOutputChannels()), 480);
+        auto next = juce::Time::getMillisecondCounterHiRes();
+        while (! threadShouldExit())
+        {
+            juce::MidiBuffer m; b.clear(); p.processBlock (b, m);
+            top = juce::jmax (top.load(), b.getMagnitude (0, 0, 480)); if (song.runs) song.beat = song.beat + 480 / 48000.0 * 2;
+            next += 10; const auto now = juce::Time::getMillisecondCounterHiRes(); if (next > now) wait ((int) (next - now)); else next = now;
+        }
+    }
+    juce::AudioPluginInstance& p; Song& song; std::atomic<float> top { 0 };
+};
+}
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    if (argc < 3) return 2;
+    juce::VST3PluginFormat format; juce::OwnedArray<juce::PluginDescription> found; format.findAllTypesForFile (found, argv[1]);
+    if (found.isEmpty()) { std::printf ("nothing found\n"); return 1; }
+    juce::String error; auto p = format.createInstanceFromDescription (*found[0], 48000.0, 480, error);
+    if (p == nullptr) { std::printf ("%s\n", error.toRawUTF8()); return 1; }
+    Song song; song.runs = argc > 3; p->setPlayHead (&song); p->enableAllBuses(); p->prepareToPlay (48000.0, 480);
+    float most = 0;
+    {
+        Player player (*p, song);
+        std::unique_ptr<juce::AudioProcessorEditor> e (p->createEditorAndMakeActive());
+        if (e == nullptr) { std::printf ("no window\n"); return 1; }
+        juce::DocumentWindow w ("perkiestra", juce::Colours::black, 0);
+        w.setUsingNativeTitleBar (true); w.setContentNonOwned (e.get(), true); w.setTopLeftPosition (0, 0); w.setVisible (true);
+        std::printf ("window %d x %d\n", e->getWidth(), e->getHeight()); std::fflush (stdout);
+        for (int i = 0; i < juce::String (argv[2]).getIntValue(); ++i)
+        {
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (1000);
+            const float x = player.top.exchange (0); most = juce::jmax (most, x);
+            juce::String moved; for (auto* q : p->getParameters()) if (! q->getName (30).startsWith ("MIDI CC") && std::abs (q->getValue() - q->getDefaultValue()) > .001f) moved << q->getName (30) << " " << q->getCurrentValueAsText() << ", ";
+            std::printf ("%d s: peak %.2f  %s\n", i + 1, x, moved.toRawUTF8()); std::fflush (stdout);
+        }
+        w.clearContentComponent(); w.setVisible (false); e.reset();
+    }
+    return most < 1.01f ? 0 : 1;
+}
