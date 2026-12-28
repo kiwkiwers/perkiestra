@@ -2260,7 +2260,7 @@
         a.download = fileName() + ".mid";
         a.click();
       };
-    c.append(dg);
+    if (Host.on || !window.claude) c.append(dg); // an artifact may not hand out files
     const l = el("button", "chip wonly", "lilt");
     l.onclick = () => {
       S.lilt = !S.lilt;
