@@ -1,5 +1,5 @@
 // Opens the plugin's window in a small host and keeps it playing in real time, without a sound card, so that somebody (or a script) can click in it.
-//   perkiestra_window_test <perkiestra.vst3> <seconds> [song]     song: the song runs too, at 120 bpm
+//   perkiestra_window_test <perkiestra.vst3> <seconds> [song] [moves]     song: the song runs too, at 120 bpm. moves: the host moves things, then opens another project
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -37,8 +37,10 @@ int main (int argc, char** argv)
     if (found.isEmpty()) { std::printf ("nothing found\n"); return 1; }
     juce::String error; auto p = format.createInstanceFromDescription (*found[0], 48000.0, 480, error);
     if (p == nullptr) { std::printf ("%s\n", error.toRawUTF8()); return 1; }
-    Song song; song.runs = argc > 3; p->setPlayHead (&song); p->enableAllBuses(); p->prepareToPlay (48000.0, 480);
+    const juce::StringArray how (argv + 3, argc - 3);
+    Song song; song.runs = how.contains ("song"); p->setPlayHead (&song); p->enableAllBuses(); p->prepareToPlay (48000.0, 480);
     float most = 0;
+    juce::MemoryBlock before;
     {
         Player player (*p, song);
         std::unique_ptr<juce::AudioProcessorEditor> e (p->createEditorAndMakeActive());
@@ -48,6 +50,15 @@ int main (int argc, char** argv)
         std::printf ("window %d x %d\n", e->getWidth(), e->getHeight()); std::fflush (stdout);
         for (int i = 0; i < juce::String (argv[2]).getIntValue(); ++i)
         {
+            if (how.contains ("moves"))
+                for (auto* q : p->getParameters())
+                {
+                    const auto n = q->getName (30);
+                    if (i == 5 && (n == "character" || n == "you, up")) q->setValueNotifyingHost (.9f);
+                    if (i == 5 && n == "drum 2 around") q->setValueNotifyingHost (.1f);
+                }
+            if (how.contains ("moves") && i == 4) p->getStateInformation (before);
+            if (how.contains ("moves") && i == 9) p->setStateInformation (before.getData(), (int) before.getSize());
             juce::MessageManager::getInstance()->runDispatchLoopUntil (1000);
             const float x = player.top.exchange (0); most = juce::jmax (most, x);
             juce::String moved; for (auto* q : p->getParameters()) if (! q->getName (30).startsWith ("MIDI CC") && std::abs (q->getValue() - q->getDefaultValue()) > .001f) moved << q->getName (30) << " " << q->getCurrentValueAsText() << ", ";

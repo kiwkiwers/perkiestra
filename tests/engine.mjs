@@ -147,6 +147,17 @@ console.log("look ahead");
   const ev = m.run(9600);
   check(ev.length === 1 && M.abs(ev[0].t - t0 - 0.06) < 0.0002, "a note from a clip comes sixty milliseconds later: " + ((ev[0]?.t - t0) * 1000).toFixed(2));
 }
+{
+  const m = machine();
+  m.set("human", 0);
+  m.set("lookahead", 1);
+  m.piece(10, quarters());
+  m.set("play", 1);
+  m.run(4800);
+  const t0 = m.now,
+    ev = m.run(48000 * 2, 0);
+  check(ev.length > 3 && ev.every((q, i) => M.abs(q.t - t0 - i * 0.5 - 0.06) < 0.0002), "the rhythm comes just as much later, so live puts both back in place");
+}
 console.log("changing drums while they play");
 {
   const m = machine();

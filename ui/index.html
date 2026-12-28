@@ -3342,6 +3342,39 @@ const Host = (() => {
       },
     ],
   ];
+  /* what makes them equally loud, in dB. measured with tools/loud.py */
+  const EVEN = {
+    symphony: 6,
+    chinese: 2.5,
+    mongolian: 1.5,
+    choir: 1,
+    "balkan choir": 0.5,
+    "old north": 2,
+    "middle east": -2.5,
+    korean: 1,
+    medieval: 3,
+    parlour: -1,
+    "early electric": -2.5,
+    carpathian: 1.5,
+    "river crossing": 1,
+    "north by east": 2,
+    "quiet table": 3,
+    "glass skins": 1.5,
+    "silk machines": 2.5,
+    "rust and bark": -1,
+    "porcelain rain": 1.5,
+    "deep machine": -0.5,
+    "fog drums": -3.5,
+    "slow weather": 3,
+    "running back": -0.5,
+    "stuck disc": 2,
+    "every stroke new": 2,
+    "in one key": 3,
+    "walking round you": -2.5,
+    "drums in the pit": 3,
+    "in the middle": -2,
+    "rain on the roof": 2,
+  };
   const FITS = {
     symphony: ["Krakowiak", "Mazurka", "Habanera"],
     chinese: ["Zaffa", "Fallahi", "Tresillo"],
@@ -4748,7 +4781,7 @@ const Host = (() => {
     mute: false,
     ...o,
   });
-  const seatsOf = (e) => e[2].map((q, i) => newSeat(q[0], q[1], q[2], q[3], { seed: 100 + i * 7, ...(q[4] || {}) })),
+  const seatsOf = (e) => e[2].map((q, i) => newSeat(q[0], q[1], q[2], q[3], { seed: 100 + i * 7, vol: EVEN[e[0]] || 0, ...(q[4] || {}) })),
     BASE = {
       char: 0.5,
       hand: 0.25,
@@ -4772,6 +4805,8 @@ const Host = (() => {
       together: 0.5,
       depth: 0.8,
     };
+  /* somebody new is as loud as the others */
+  const asLoud = () => ({ vol: S.seats.length ? S.seats.map((s) => s.vol || 0).sort((a, b) => a - b)[S.seats.length >> 1] : 0 });
   const settings = (e) => {
     const f = { ...BASE, ...e };
     if (f.synth !== undefined) {
@@ -4887,7 +4922,7 @@ const Host = (() => {
         x.onclick = () => {
           if (S.seats.length >= 8) return;
           const k = S.seats.length;
-          S.seats.push(newSeat(id, 2, [-0.6, 0.6, -0.3, 0.3, 0, -0.8, 0.8, 0.15][k], 5 + (k % 3)));
+          S.seats.push(newSeat(id, 2, [-0.6, 0.6, -0.3, 0.3, 0, -0.8, 0.8, 0.15][k], 5 + (k % 3), asLoud()));
           S.name = S.name.replace(/ \*$/, "") + " *";
           S.sel = k;
           all();
@@ -6090,9 +6125,10 @@ const Host = (() => {
           D[id].b[0].kind && id !== "hands" ? 1 : 1 + ((Math.random() * 4) | 0),
           ((i / (n - 1)) * 2 - 1) * 0.7,
           4 + Math.random() * 4.5,
+          { vol: 2 },
         ]),
       ];
-    if (Math.random() < 0.4) e[2][(Math.random() * n) | 0][4] = { stroke: pick() };
+    if (Math.random() < 0.4) e[2][(Math.random() * n) | 0][4].stroke = pick();
     const f = (e[3] = {}),
       r = (a, b) => +(a + Math.random() * (b - a)).toFixed(2),
       may = (p) => Math.random() < p;
@@ -7310,7 +7346,7 @@ const Host = (() => {
       ["mix", "how much hall"],
       ["decay", "how long it rings"],
       ["tone", "air"],
-      ["dist", "how much distance matters"],
+      ["dist", "distance matters"],
     ]) {
       ups.push(
         hbar(
@@ -7478,7 +7514,7 @@ const Host = (() => {
       const full = S.seats.length >= 8;
       if (full) S.seats[S.sel] = { ...newSeat(id, 1, 0, S.seats[S.sel].d), a: S.seats[S.sel].a, h: S.seats[S.sel].h };
       else {
-        S.seats.push(newSeat(id, 1, 0.1, 4));
+        S.seats.push(newSeat(id, 1, 0.1, 4, asLoud()));
         S.sel = S.seats.length - 1;
       }
       dirty();
@@ -7662,7 +7698,7 @@ const Host = (() => {
           say("the stage is full: remove a drum first");
           return;
         }
-        S.seats.push(newSeat(id, 1, 0.1, 4));
+        S.seats.push(newSeat(id, 1, 0.1, 4, asLoud()));
         S.sel = S.seats.length - 1;
         dirty();
         all();
@@ -8188,7 +8224,7 @@ const Host = (() => {
               say("the stage is full: remove a drum first");
               return;
             }
-            S.seats.push(newSeat(id, 1, 0.1, 5));
+            S.seats.push(newSeat(id, 1, 0.1, 5, asLoud()));
             S.sel = S.seats.length - 1;
             dirty();
             all();
