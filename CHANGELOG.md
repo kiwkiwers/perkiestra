@@ -4,7 +4,7 @@
 
 New
 - a sequencer with a view of its own, after the one in ciperki: one row for every drum that unfolds into its strokes, four patterns that can also be held by
-  keys (C-1 to D♯-1), splits, chance, grace notes, timing, a length and a grid for every row, roll, density, swing, half and double speed, recording
+  keys (C-1 to D♯-1), splits, chance, grace notes, timing, a length and a grid for every row, roll, density, swing, grooves that can be borrowed, half and double speed, recording
 - one browser for ensembles, rhythms and drums: search, categories, tags, favourites, yours. Rhythms that suit the drums on the stage come first
 - right-click on the stage opens the drum collection for that spot, drums can be dragged from the list onto the stage, the delete key takes one away,
   right-click on a drum swaps, copies or removes it

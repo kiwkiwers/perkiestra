@@ -1668,6 +1668,9 @@ button:hover > .x {
 #sqmul {
   min-width: 112px;
 }
+#sqgr {
+  min-width: 122px;
+}
 #sqwild .hb {
   min-width: 128px;
   padding: 4px 0;

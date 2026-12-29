@@ -91,12 +91,14 @@ function derive(rh, only = -1) {
 }
 const lanesOf = (P) => P.own || derive(P.rh || "Maqsum"),
   patName = (P = S.pats[S.pt]) => (P.own ? P.own.name + (P.own.mod ? " *" : "") : P.rh || "empty"),
-  liltOf = (P) => (P.rh ? LILT.find((l) => l.of?.includes(P.rh)) : null),
+  /* the groove of a pattern: true: the one its rhythm has where it comes from, a name: one that is borrowed, false: none */
+  ownGroove = (P) => (P.rh ? LILT.find((l) => l.of?.includes(P.rh)) : null),
+  liltOf = (P) => (typeof P.lilt === "string" ? LILT.find((l) => l.id === P.lilt) : P.lilt ? ownGroove(P) : null) || null,
   isEmpty = (P) => !!P.own && !P.own.lanes.some((l) => l.st.some(Boolean));
 /* as the engine wants it: every lane goes round by itself */
 function pattern(P = S.pats[S.pt]) {
   const o = lanesOf(P),
-    L = P.lilt ? liltOf(P) : null,
+    L = liltOf(P),
     mul = P.mul || 1,
     out = [];
   /* two lanes that landed on the same drum strike it once, not twice */
@@ -549,6 +551,19 @@ function rowMenu(r, e) {
     n,
   );
 }
+/* the end of a row, where it can be taken to make it longer or shorter */
+const endAt = (e) => {
+  const c = $("sqc"),
+    r = R(c),
+    o = lanesOf(S.pats[S.pt]),
+    row = rowsNow()[Math.floor((PY(e) - r.top) / RH)],
+    L = row && lanesIn(o, row);
+  if (!L?.length) return null;
+  const k = (r.width - 12) / spanOf(o),
+    len = Math.max(...L.map((l) => l.n / l.rate)),
+    x = PX(e) - r.left - 6 - len * k;
+  return Math.abs(x) < 6 ? { row, k, n: L[0].n, rate: L[0].rate } : null;
+};
 const cellAt = (e) => {
   const c = $("sqc"),
     r = R(c),
@@ -621,6 +636,8 @@ function drawSteps() {
       g.fillStyle = "#74797d";
       g.fillRect(X(grid.n / grid.rate) - 1, y + 7, 2, RH - 15);
     }
+    /* folded, a small stroke does not show under a written one */
+    const full = new Set(r.k < 0 ? L.flatMap((l) => l.st.slice(0, l.n).flatMap((q, j) => (q && !q.f ? [(j / l.rate).toFixed(3)] : []))) : []);
     for (const l of L) {
       const cw = k / l.rate,
         role = strokes(r.i)[laneStroke(l, r.i)].role,
@@ -628,7 +645,7 @@ function drawSteps() {
         up = r.k < 0 && L.length > 1 ? (2.5 - (HIGHNESS[role] ?? 2)) * 2.6 * (RH / 31) : 0,
         at = now >= 0 ? (((now * l.rate) % l.n) + l.n) % l.n : -1;
       l.st.slice(0, l.n).forEach((q, j) => {
-        if (!q) return;
+        if (!q || (q.f && full.has((j / l.rate).toFixed(3)))) return;
         const m = q.v.length,
           lit = at >= j && at < j + 0.9;
         q.v.forEach((v, i) => {
@@ -665,6 +682,12 @@ function drawSteps() {
   const hear = (i, k, v) => !S.playing && strike(i, k, v);
   c.addEventListener("pointerdown", (e) => {
     if (e.button) return;
+    const end = endAt(e);
+    if (end) {
+      c.setPointerCapture(e.pointerId);
+      d = { end, x0: PX(e), n: end.n };
+      return;
+    }
     const q = cellAt(e);
     if (!q) return;
     const { row, k, j, there } = q;
@@ -685,7 +708,23 @@ function drawSteps() {
     }
   });
   c.addEventListener("pointermove", (e) => {
+    if (d?.end) {
+      const n = clamp(d.end.n + Math.round(((PX(e) - d.x0) / d.end.k) * d.end.rate), 1, 128);
+      if (n !== d.n) {
+        d.n = n;
+        edit((o) => {
+          for (const l of lanesIn(o, d.end.row)) setLen(l, n);
+        });
+        say("length: " + n + " steps");
+      }
+      return;
+    }
     if (!d) {
+      if (endAt(e)) {
+        c.style.cursor = "ew-resize";
+        say("the end of the row. drag it to make it longer or shorter: rows of different lengths drift past each other");
+        return;
+      }
       const q = cellAt(e);
       c.style.cursor = q ? "pointer" : "default";
       if (q)
@@ -719,6 +758,11 @@ function drawSteps() {
     say("strength: " + pc(v));
   });
   const end = () => {
+    if (d?.end) {
+      d = null;
+      touched();
+      return;
+    }
     if (d && d.there && !d.moved) edit((o) => (needLane(o, d.row.i, d.k).st[d.j] = null));
     else if (d?.moved) hear(d.row.i, d.k, theLane()?.st[d.j]?.v[0] || 0.6);
     d = null;
@@ -1007,9 +1051,11 @@ function headUI() {
   $("rname").textContent = patName();
   const L = liltOf(P),
     g = $("sqgr");
-  g.disabled = !L;
-  g.classList.toggle("on", !!L && P.lilt);
-  g.dataset.i = L ? L.i + " " + L.s : "the uneven timing a rhythm has where it comes from. for this one nobody has measured it, so it stays even";
+  g.classList.toggle("on", !!L);
+  g.textContent = "groove: " + (L ? (L === ownGroove(P) ? "its own" : L.n) : "even");
+  g.dataset.i = L
+    ? L.i + " " + L.s
+    : "uneven timing, as somebody has measured it. some rhythms have their own, any other can be borrowed. swing works on top";
   $("sqmul").textContent = { 0.5: "half speed", 1: "normal speed", 2: "double speed" }[P.mul || 1];
   $("sqkeep").disabled = !P.base;
   $("sqrec").classList.toggle("on", S.rec);
@@ -1168,11 +1214,23 @@ function headUI() {
       "human",
     ),
   );
-  $("sqgr").onclick = () => {
-    const Q = S.pats[S.pt];
-    Q.lilt = !Q.lilt;
-    replay();
-    touched();
+  $("sqgr").onclick = (e) => {
+    const Q = S.pats[S.pt],
+      own1 = ownGroove(Q),
+      now = liltOf(Q),
+      put = (v) => () => {
+        Q.lilt = v;
+        replay();
+      };
+    pop(
+      e,
+      [
+        [["even", put(false), !now], ...(own1 ? [["its own, from " + (own1.n === Q.rh ? Q.rh : own1.n), put(true), now === own1]] : [])],
+        "borrowed",
+        LILT.filter((l) => l !== own1).map((l) => [l.n, put(l.id), now === l]),
+      ],
+      "groove",
+    );
   };
   $("sqmul").onclick = () => {
     const Q = S.pats[S.pt];

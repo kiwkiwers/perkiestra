@@ -52,7 +52,7 @@ strength, splits, chance, grace notes, timing.
 - Four patterns. The keys C-1 to D♯-1 play them for as long as they are held.
 - *Roll* makes a new version of a rhythm, from safe to *wild*. *From here* takes what you hear as the new beginning.
 - *Ghost notes* are the small strokes players add by themselves, the outlines in the grid. *Density* leaves out the soft strokes first. *Humanize* at 100 % is
-  what was measured on real drummers. *Real timing* is the uneven timing a rhythm has where it comes from, where somebody has measured it.
+  what was measured on real drummers. *Groove* is the uneven timing a rhythm has where it comes from, where somebody has measured it. It can be borrowed for any other.
 - *Record* writes down what you play. *Drag to live* puts the pattern into a MIDI track.
 
 112 rhythms from around the world are in the list, each with where it comes from.
