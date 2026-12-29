@@ -89,16 +89,16 @@ int main (int argc, char** argv)
     const float soft = strokes (20), loud = strokes (120);
     std::printf ("       velocity 20: %.1f dB, 120: %.1f dB\n", soft, loud);
     check (loud - soft > 12, "single strokes follow velocity");
-    r.set ("force", "ppp, 0%");
+    r.set ("dynamics", "ppp, 0%");
     const float same = strokes (120);
-    check (std::abs (same - loud) < 2.5f, "and not the force of the rhythm: " + juce::String (same, 1) + " dB");
-    r.set ("force", "f, 70%"); r.run (4.0, 256);
+    check (std::abs (same - loud) < 2.5f, "and not the mod wheel: " + juce::String (same, 1) + " dB");
+    r.set ("dynamics", "f, 70%"); r.run (4.0, 256);
     r.run (.6, 256, { { .0, juce::MidiMessage::controllerEvent (1, 1, 10) } }); r.wait (120);
-    check (std::abs (r.knob ("force")->getValue() - 10 / 127.0f) < .02f, "the mod wheel moves the force, and the host sees it: " + r.knob ("force")->getCurrentValueAsText());
-    r.set ("force", "f, 70%");
+    check (std::abs (r.knob ("dynamics")->getValue() - 10 / 127.0f) < .02f, "the mod wheel moves the dynamics, and the host sees it: " + r.knob ("dynamics")->getCurrentValueAsText());
+    r.set ("dynamics", "f, 70%");
 
     std::printf ("the song\n");
-    r.set ("play the rhythm", "on");
+    r.set ("play", "on");
     r.run (2.0, 256);
     check (r.level[0] < 1.0e-9, "with the song standing still, it waits");
     r.song.runs = true; r.run (4.0, 256);
@@ -110,27 +110,44 @@ int main (int argc, char** argv)
     for (int i = 0; i < 6; ++i) { r.song.beat = 4; r.run (1.0, 256); }
     check (r.bad == 0, "it can be thrown around in a loop");
 
-    std::printf ("outputs apart\n");
-    r.set ("outputs apart", "on"); r.run (4.0, 256);
+    std::printf ("separate outputs\n");
+    r.set ("separate outputs", "on"); r.run (4.0, 256);
     std::printf ("       main %.1f, drums", db (r.level[0])); for (size_t i = 1; i < r.level.size(); ++i) std::printf (" %.0f", db (r.level[i])); std::printf ("\n");
     check (r.level.size() == 9 && db (r.level[1]) > -60 && db (r.level[2]) > -60 && db (r.level[3]) > -60, "every drum has an output of its own");
     check (db (r.level[0]) < db (r.level[1]) && db (r.level[0]) > -75, "the hall stays in the main one");
-    r.set ("outputs apart", "off"); r.song.runs = false; r.set ("play the rhythm", "off"); r.run (4.0, 256);
+    r.set ("separate outputs", "off"); r.song.runs = false; r.set ("play", "off"); r.run (4.0, 256);
 
     std::printf ("solo, hall, places\n");
     {
         const auto play = [&] { r.run (.6, 256, { { .05, on (36, 110) }, { .3, on (48, 110) } }); };
-        r.set ("outputs apart", "on"); r.set ("drum 2 solo", "on"); r.run (1.0, 256); play();
+        r.set ("separate outputs", "on"); r.set ("drum 2 solo", "on"); r.run (1.0, 256); play();
         check (db (r.level[1]) < -90 && db (r.level[2]) > -60, "solo leaves one drum");
         r.set ("drum 2 solo", "off"); r.run (3.0, 256);
-        r.set ("space", "80%"); r.set ("drum 1 hall", "0%"); r.set ("drum 2 hall", "0%"); r.run (1.0, 256); play(); const float dry = db (r.level[0]);
-        r.set ("drum 1 hall", "100%"); r.set ("drum 2 hall", "100%"); r.run (1.0, 256); play(); const float wet = db (r.level[0]);
+        r.set ("reverb mix", "80%"); r.set ("drum 1 reverb", "0%"); r.set ("drum 2 reverb", "0%"); r.run (1.0, 256); play(); const float dry = db (r.level[0]);
+        r.set ("drum 1 reverb", "100%"); r.set ("drum 2 reverb", "100%"); r.run (1.0, 256); play(); const float wet = db (r.level[0]);
         std::printf ("       %.1f and %.1f dB\n", dry, wet);
         check (wet - dry > 12, "every drum has its own share of the hall");
-        r.set ("outputs apart", "off");
-        for (const auto* place : { "studio", "church", "cave", "cistern", "courtyard", "forest", "open land", "gorge" }) { r.set ("place", place); play(); }
-        check (r.bad == 0 && r.knob ("place")->getCurrentValueAsText() == "gorge", "and there are places to go to");
-        r.set ("place", "concert hall"); r.set ("space", "30%"); r.run (4.0, 256);
+        r.set ("separate outputs", "off");
+        for (const auto* place : { "studio", "church", "cave", "cistern", "courtyard", "forest", "open land", "gorge" }) { r.set ("room", place); play(); }
+        check (r.bad == 0 && r.knob ("room")->getCurrentValueAsText() == "gorge", "and there are places to go to");
+        r.set ("room", "concert hall"); r.set ("reverb mix", "30%"); r.run (4.0, 256);
+    }
+
+    std::printf ("shape and patterns\n");
+    {
+        const auto play = [&] { double sum = 0; for (int i = 0; i < 4; ++i) { r.run (.5, 256, { { .05, on (36, 110) } }); sum += r.level[0]; r.run (1.5, 256); } return db (sum / 4); };
+        const float plain = play();
+        r.set ("drum 1 attack", "-100%"); r.set ("drum 1 sustain", "-100%"); r.run (.5, 256); const float small = play();
+        r.set ("drum 1 attack", "+100%"); r.set ("drum 1 sustain", "+100%"); r.run (.5, 256); const float large = play();
+        std::printf ("       %.1f, %.1f and %.1f dB\n", small, plain, large);
+        check (small < plain - 5 && large > plain + 5, "attack and sustain of one drum");
+        r.set ("drum 1 attack", "0%"); r.set ("drum 1 sustain", "0%");
+        for (const auto* st : { "+12 st", "-7 st", "0 st" }) { r.set ("drum 1 coarse", st); r.run (.3, 256, { { .1, on (36) } }); }
+        check (r.bad == 0 && r.knob ("drum 1 coarse")->getCurrentValueAsText() == "0 st", "coarse can be moved while it plays");
+        r.song.runs = false; r.run (3.0, 256);
+        r.run (2.0, 256, { { .1, on (12, 100) } }); const float held = db (r.level[0]);
+        r.run (.5, 256, { { .0, juce::MidiMessage::noteOff (1, 12) } }); r.run (5.0, 256); r.run (1.0, 256);
+        check (held > -40 && r.level[0] < 1.0e-6, "the key c-1 plays the first pattern for as long as it is held");
     }
 
     std::printf ("look ahead\n");
@@ -147,7 +164,7 @@ int main (int argc, char** argv)
     check (r.peak > .1f, "glide, slide and press do no harm");
 
     std::printf ("saving\n");
-    r.set ("drum 1 around", "120 deg"); r.set ("drum 2 height", "-3.00 m"); r.set ("character", "synth 60"); r.set ("handover", "1.00 s"); r.run (.1, 256);
+    r.set ("drum 1 direction", "120 deg"); r.set ("drum 2 height", "-3.00 m"); r.set ("character", "synth 60"); r.set ("crossfade", "1.00 s"); r.run (.1, 256);
     juce::MemoryBlock state; r.p->getStateInformation (state);
     std::printf ("       %d bytes\n", (int) state.getSize());
     {
@@ -159,6 +176,21 @@ int main (int argc, char** argv)
         z.p->setStateInformation (broken.getData(), (int) broken.getSize()); z.p->setStateInformation ("nonsense", 8); z.wait (60);
         z.run (.5, 256, { { .1, on (36) } }); check (z.bad == 0, "broken files do no harm");
     }
+
+    std::printf ("a project from 2.0.0\n");
+    if (const auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize()); xml != nullptr && xml->getChildByName ("IComponent") != nullptr)
+    {
+        juce::MemoryBlock old; juce::File (__FILE__).getSiblingFile ("project-2.0.0.bin").loadFileAsData (old);
+        auto* c = xml->getChildByName ("IComponent"); c->deleteAllTextElements(); c->addTextElement (old.toBase64Encoding());
+        if (auto* e = xml->getChildByName ("IEditController")) xml->removeChildElement (e, true);
+        juce::MemoryBlock wrapped; juce::AudioProcessor::copyXmlToBinary (*xml, wrapped);
+        Rig z; z.p = make(); z.p->setPlayHead (&z.song); z.p->enableAllBuses(); z.p->setStateInformation (wrapped.getData(), (int) wrapped.getSize()); z.prepare (48000, 256); z.wait (120);
+        check (old.getSize() > 1000 && z.knob ("character")->getCurrentValueAsText() == "synth 42" && z.knob ("drum 1 direction")->getCurrentValueAsText() == "-40 deg", "its settings are there: " + z.knob ("character")->getCurrentValueAsText());
+        z.set ("play", "on"); z.song.runs = true; z.run (4.0, 256);
+        std::printf ("       %.1f dB\n", db (z.level[0]));
+        check (db (z.level[0]) > -40 && z.bad == 0, "and it plays its rhythm before the window is open");
+    }
+    else check (false, "no way to build the old project");
 
     std::printf ("words\n");
     {
@@ -174,7 +206,7 @@ int main (int argc, char** argv)
     }
 
     std::printf ("rates and blocks\n");
-    r.song.runs = true; r.set ("play the rhythm", "on");
+    r.song.runs = true; r.set ("play", "on");
     for (auto [sr, block] : { std::pair { 44100.0, 441 }, { 44100.0, 64 }, { 88200.0, 512 }, { 96000.0, 1024 }, { 48000.0, 1 }, { 48000.0, 37 }, { 48000.0, 2048 }, { 22050.0, 128 }, { 192000.0, 256 } })
     {
         r.prepare (sr, block); r.wait (20); r.song.beat = 0;

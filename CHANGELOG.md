@@ -1,5 +1,30 @@
 # What changed
 
+## 3.0.0
+
+New
+- a sequencer with a view of its own, after the one in ciperki: one row for every drum that unfolds into its strokes, four patterns that can also be held by
+  keys (C-1 to D♯-1), splits, chance, grace notes, timing, a length and a grid for every row, roll, density, swing, half and double speed, recording
+- one browser for ensembles, rhythms and drums: search, categories, tags, favourites, yours. Rhythms that suit the drums on the stage come first
+- right-click on the stage opens the drum collection for that spot, drums can be dragged from the list onto the stage, the delete key takes one away,
+  right-click on a drum swaps, copies or removes it
+- coarse, fine, attack and sustain for every drum, in one table
+- drums from the workshop are presets: save, save over, step through them, search
+- presets that come with perkiestra cannot be written over or deleted. Yours can be renamed and deleted
+- Ctrl+Z and Ctrl+Y
+
+Better
+- the mod wheel also moves held rolls
+- the sliders for silk and rust, wool and porcelain, polyester and bark did not move when they were dragged. They do now
+- shorter and more familiar names for the controls, in the window and in Live
+- ensembles and rhythms are separate: another ensemble plays the rhythm you have
+- two changes in quick succession are two steps for undo
+
+Gone
+- the tuning page with its scales. Coarse and fine took its place
+
+Projects made with 2.0.0 open with their drums and their rhythm. Automation of *in tune* is gone.
+
 ## 2.0.0
 
 New

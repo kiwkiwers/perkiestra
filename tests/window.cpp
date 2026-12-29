@@ -56,7 +56,7 @@ int main (int argc, char** argv)
                 {
                     const auto n = q->getName (30);
                     if (i == 5 && (n == "character" || n == "you, up")) q->setValueNotifyingHost (.9f);
-                    if (i == 5 && n == "drum 2 around") q->setValueNotifyingHost (.1f);
+                    if (i == 5 && n == "drum 2 direction") q->setValueNotifyingHost (.1f);
                 }
             if (how.contains ("moves") && i == 4) p->getStateInformation (before);
             if (how.contains ("moves") && i == 9) p->setStateInformation (before.getData(), (int) before.getSize());
@@ -68,7 +68,7 @@ int main (int argc, char** argv)
         if (how.contains ("file"))
         {
             player.reset();
-            for (auto* q : p->getParameters()) if (q->getName (30) == "outputs apart") q->setValueNotifyingHost (1.0f);
+            for (auto* q : p->getParameters()) if (q->getName (30) == "separate outputs") q->setValueNotifyingHost (1.0f);
             const auto second = [&] (const char* what)
             {
                 juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), 480);

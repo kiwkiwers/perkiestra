@@ -30,7 +30,6 @@ const Q = {
     human: 26,
     vol: 27,
     morph: 28,
-    tune: 29,
     swing: 30,
     fill: 31,
     lx: 32,
@@ -42,13 +41,15 @@ const Q = {
     look: 38,
     apart: 39,
     place: 40,
+    pattern: 41,
+    density: 42,
   },
   QN = Object.fromEntries(Object.entries(Q).map(([k, v]) => [v, k])),
-  NQ = 41, // so many for the whole stage
-  QS = ["a", "d", "h", "vol", "mute", "solo", "wet"], // of every drum, one after the other, from QSEAT on
+  NQ = 43, // so many for the whole stage
+  QS = ["a", "d", "h", "vol", "mute", "solo", "wet", "att", "sus", "coarse", "fine"], // of every drum, one after the other, from QSEAT on
   QSEAT = 48,
   QALL = QSEAT + 8 * QS.length,
-  PIECE = { motion: 8, keys: 9, pattern: 10, goal: 11, mine: 12 };
+  PIECE = { motion: 8, keys: 9, pattern: 10, goal: 11, mine: 12 }; // 13 to 15: patterns two to four
 const Host = (() => {
   const back = window.__JUCE__?.backend,
     H = { on: !!back, info: {}, store: {} };

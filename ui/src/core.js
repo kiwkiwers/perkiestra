@@ -115,6 +115,7 @@ const core = {
         alive: e.alive(),
         beat: e.beat(),
         state: e.playing(),
+        pat: e.pattern(),
         wheel: this.e.wheelAt(),
         mv,
         at,

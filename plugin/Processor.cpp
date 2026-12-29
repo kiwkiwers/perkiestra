@@ -336,6 +336,21 @@ void PerkiestraProcessor::getStateInformation (juce::MemoryBlock& out)
     zip.flush();
 }
 
+static std::vector<float> longerStrokes (const std::vector<float>& was)
+{
+    std::vector<float> now;
+    if (was.empty()) return now;
+    size_t at = 0;
+    now.push_back (was[at++]);
+    for (int lane = 0; lane < (int) was[0] && at + 4 <= was.size(); ++lane)
+    {
+        const int n = (int) was[at + 3];
+        for (int i = 0; i < 4; ++i) now.push_back (was[at++]);
+        for (int j = 0; j < n && at + 7 <= was.size(); ++j) { for (int i = 0; i < 7; ++i) now.push_back (was[at++]); now.push_back ((float) j); }
+    }
+    return now;
+}
+
 void PerkiestraProcessor::setStateInformation (const void* d, int size)
 {
     if (d == nullptr || size <= (int) sizeof (kMark) || std::memcmp (d, kMark, sizeof (kMark)) != 0) return;
@@ -349,8 +364,9 @@ bool PerkiestraProcessor::readState (const juce::var& v, bool start)
     const auto* q = v["q"].getArray();
     const auto* p = v["pieces"].getArray();
     if (q == nullptr || p == nullptr) return false;
-    // in version 1 the decay was in seconds and a drum was a shorter row of numbers. what the window kept still leads to the same drums, once it is open
-    const bool first = v["version"].toString().startsWith ("1.");
+    // in version 1 the decay was in seconds and a drum was a shorter row of numbers. what the window kept still leads to the same drums, once it is open.
+    // before version 3 a stroke in a rhythm was seven numbers and not eight
+    const bool first = v["version"].toString().startsWith ("1."), before3 = v["version"].toString().getIntValue() < 3;
     for (const auto& x : *q)
         if (const auto* pair = x.getArray(); pair != nullptr && pair->size() == 2)
             for (auto* k : knobs)
@@ -364,6 +380,7 @@ bool PerkiestraProcessor::readState (const juce::var& v, bool start)
         snapshot = v["snap"].toString();
         if (v["page"].isString()) pageName = v["page"].toString();
         for (size_t i = 0; i < stage.kept.size() && ! first; ++i) stage.kept[i] = (int) i < p->size() ? floatsFrom ((*p)[(int) i].toString()) : Piece();
+        if (before3 && ! first) stage.kept[10] = longerStrokes (stage.kept[10]);
     }
     setWay ((int) v["way"]);
     if (v.hasProperty ("scale")) windowScale = juce::jlimit (0.5f, 3.0f, (float) (double) v["scale"]);

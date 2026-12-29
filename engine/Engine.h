@@ -27,7 +27,7 @@ struct Player {
   float lean = 0;
   double tph = -1e9, tAt = 0, burst = -1e9;
   u32 heard = 0;
-  float fog = 0;
+  float fog = 0, struck = 9, shape = 1; // seconds since the last stroke, and what attack and sustain make of it right now
   struct Roll {
     bool on = false;
     int st = 0;
@@ -37,7 +37,7 @@ struct Player {
 };
 struct Seat {
   int who[MAXP] = {}, count = 0;
-  float gain = 1, lv = 0, nA = 1, nB = 1;
+  float gain = 1, lv = 0, nA = 1, nB = 1, att = 0, sus = 0; // att, sus: attack and sustain, -1 to 1
   bool mute = false, hush = false, fresh = true;
   Vec at, v;
   float close = 1, dir = 0, r = 5, wet = 1;
@@ -263,6 +263,7 @@ public:
     par.spot += q.slide;
     if (q.wt < .01f || st >= (int)q.d.s.ns) return;
     q.age = 0;
+    q.struck = back ? -par.backLen : -at / SR;
     v *= .35f + .65f * q.wt;
     {
       const int z = q.seat;
@@ -502,6 +503,12 @@ public:
   //   loudness is the opposite. it is off by 2 to 3.5 dB, and one stroke knows nothing of the next. soft strokes vary more
   //   two players of a tight group are 18 to 29 ms apart (candombe, Cuban son, stambeli, raga: Jacoby, Polak, London 2021)
   float stepSec = .15f, groupV = 0;
+  // attack and sustain, as in ciperki. every stroke is made here, so it is known when it lands and nothing has to be guessed. in octaves of loudness
+  static float shaped(float t, float at, float su, float len) {
+    const float x = t / len, a = Exp(-x * x * .7f), s = 1 - Exp(-Abs(t) / (.03f + len * 2));
+    return Ex2((at * (at > 0 ? 11.f : 20.f) * a + su * (su > 0 ? 14.f : 26.f) * s) / 6.02f);
+  }
+  float rollForce = 1; // the mod wheel on rolls
   double groupT = 0;
   Rng groupR;
   float breath(double t) {
@@ -708,8 +715,8 @@ public:
               r.nx = mx(r.nx, now) + .04 * SR;
               continue;
             }
-            post(r.nx < now ? now : r.nx, q.seat, q.k, r.st, h, r.cur * .8f * lv * (1 + .05f * fe * q.rg.g()));
-            r.nx += SR / (r.rate * fast * (.72f + .5f * r.cur * mn(1.f, lv))) * (1 + (h ? .05f : -.05f) * fe + .035f * fe * q.rg.g());
+            post(r.nx < now ? now : r.nx, q.seat, q.k, r.st, h, r.cur * .8f * lv * rollForce * (1 + .05f * fe * q.rg.g()));
+            r.nx += SR / (r.rate * fast * (.72f + .5f * mn(1.1f, r.cur * rollForce) * mn(1.f, lv))) * (1 + (h ? .05f : -.05f) * fe + .035f * fe * q.rg.g());
           }
         }
     for (auto& e : evs)
@@ -765,6 +772,18 @@ public:
       if (lv) {
         q.d.run(l, r, extB);
         q.idle = 0;
+        q.struck += B / SR;
+        const bool need = Abs(S.att) > .004f || Abs(S.sus) > .004f;
+        if (need || q.shape != 1) {
+          const float to = need ? shaped(q.struck, S.att, S.sus, cl(1.5f / q.d.s.b[0].f0, .007f, .03f)) : 1, st = (to - q.shape) / B;
+          float g = q.shape;
+          for (int n = 0; n < B; ++n) {
+            g += st;
+            l[n] *= g;
+            r[n] *= g;
+          }
+          q.shape = to;
+        }
       } else {
         if (q.idle > kLine / B + 2) continue;
         ++q.idle;

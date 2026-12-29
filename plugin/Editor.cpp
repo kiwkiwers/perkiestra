@@ -248,6 +248,7 @@ void PerkiestraEditor::timerCallback()
     o->setProperty ("alive", report.alive);
     o->setProperty ("beat", report.beat);
     o->setProperty ("state", report.state);
+    o->setProperty ("pat", report.pattern);
     o->setProperty ("mv", list (report.moves, 8));
     o->setProperty ("at", list (report.at, 27));
     o->setProperty ("turn", report.turn);

@@ -45,7 +45,7 @@ jobs:
         run: |
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution stays" }
           $exe = Get-ChildItem -Recurse build -Filter perkiestra_window_test.exe | Select-Object -First 1
-          $p = Start-Process -FilePath $exe.FullName -ArgumentList @("$PWD\build\perkiestra_artefacts\Release\VST3\perkiestra.vst3", "45") -PassThru -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\window.txt"
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList @("$PWD\build\perkiestra_artefacts\Release\VST3\perkiestra.vst3", "50") -PassThru -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\window.txt"
           Start-Sleep -Seconds 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, System.UIntPtr e);'
@@ -60,9 +60,18 @@ jobs:
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1172, 58
           Start-Sleep -Milliseconds 300
           [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
-          Start-Sleep -Seconds 5
+          Start-Sleep -Seconds 2
+          # the sequencer
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 230, 58
+          Start-Sleep -Milliseconds 300
+          [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+          Start-Sleep -Seconds 4
           Shot "window-2.png"
-          # and into the workshop, while it plays
+          # back to the sound, and into the workshop, while it plays
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 157, 58
+          Start-Sleep -Milliseconds 300
+          [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+          Start-Sleep -Seconds 1
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1235, 109
           Start-Sleep -Milliseconds 300
           [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)

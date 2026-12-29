@@ -58,6 +58,7 @@ public:
     m.peak = 0;
     r.wheel = m.wheel;
     r.state = m.state;
+    r.pattern = m.pattern();
     r.alive = m.e.alive();
     for (int i = 0; i < 128; ++i) r.held[i] = m.held[i];
   }

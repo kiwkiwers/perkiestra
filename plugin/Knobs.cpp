@@ -71,6 +71,9 @@ juce::String humanWord (float v) { return juce::String (juce::roundToInt (v * 20
 juce::String metres (float v) { return juce::String (v, 2) + " m"; }
 juce::String degrees (float v) { return juce::String (juce::roundToInt (v)) + " deg"; }
 juce::String placeWord (float v) { return std::abs (v - 1.0f) < .015f ? juce::String ("as the place") : percent (v) + " of it"; }
+juce::String signedPercent (float v) { const int n = juce::roundToInt (v * 100.0f); return (n > 0 ? "+" : "") + juce::String (n) + "%"; }
+juce::String semitones (float v) { return (v > 0.005f ? "+" : "") + juce::String (v, std::abs (v - std::round (v)) < 0.005f ? 0 : 2) + " st"; }
+juce::String cents (float v) { const int n = juce::roundToInt (v); return (n > 0 ? "+" : "") + juce::String (n) + " ct"; }
 juce::String decibels (float v) { return juce::String (v, 1) + " dB"; }
 }
 
@@ -79,58 +82,63 @@ std::vector<std::unique_ptr<Knob>> makeKnobs()
     std::vector<std::unique_ptr<Knob>> k;
     const auto add = [&k] (int s, const char* id, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say, juce::StringArray list = {}) { k.push_back (std::make_unique<Knob> (s, id, name, w, lo, hi, d, say, std::move (list))); };
     using W = Knob::Way;
-    add (0, "force", "force", W::plain, 0, 1, .7f, loudnessWord);
-    add (1, "life", "life", W::plain, 0, 1, .5f, percent);
-    add (2, "space", "space", W::plain, 0, 1, .3f, percent);
+    add (0, "force", "dynamics", W::plain, 0, 1, .7f, loudnessWord);
+    add (1, "life", "variation", W::plain, 0, 1, .5f, percent);
+    add (2, "space", "reverb mix", W::plain, 0, 1, .3f, percent);
     add (3, "character", "character", W::middle, 0, 1, .5f, characterWord);
     add (4, "silk", "silk or rust", W::middle, -1, 1, 0, pairWord<0>);
     add (5, "wool", "wool or porcelain", W::middle, -1, 1, 0, pairWord<1>);
     add (6, "polyester", "polyester or bark", W::middle, -1, 1, 0, pairWord<2>);
-    add (7, "layers", "layers", W::words, 0, 5, 0, nullptr, { "blend", "real start", "synth start", "real lows", "synth lows", "together" });
+    add (7, "layers", "drum and synth", W::words, 0, 5, 0, nullptr, { "blend", "real start", "synth start", "real lows", "synth lows", "together" });
     add (8, "noise", "noise", W::plain, 0, 1, .45f, percent);
-    add (9, "ring", "ring", W::middle, -1, 1, 0, ringWord);
-    add (10, "answer", "they hear each other", W::plain, 0, 1.6f, 0, off);
-    add (11, "handover", "handover", W::stretched, .02f, 3, .25f, seconds);
-    add (12, "becomes", "becomes", W::words, 0, 3, 0, nullptr, { "deep", "reed", "glass", "fog" });
-    add (13, "decay", "hall decay", W::stretched, .1f, 4, 1, placeWord);
-    add (14, "air", "hall air", W::plain, 0, 1, .5f, airWord);
-    add (15, "distance", "how much distance matters", W::plain, 0, 1, .5f, percent);
+    add (9, "ring", "decay", W::middle, -1, 1, 0, ringWord);
+    add (10, "answer", "resonance", W::plain, 0, 1.6f, 0, off);
+    add (11, "handover", "crossfade", W::stretched, .02f, 3, .25f, seconds);
+    add (12, "becomes", "synth", W::words, 0, 3, 0, nullptr, { "deep", "reed", "glass", "fog" });
+    add (13, "decay", "reverb length", W::stretched, .1f, 4, 1, placeWord);
+    add (14, "air", "reverb tone", W::plain, 0, 1, .5f, airWord);
+    add (15, "distance", "reverb distance", W::plain, 0, 1, .5f, percent);
     add (16, "drive", "drive", W::plain, 0, 1, 0, off);
     add (17, "crush", "crush", W::plain, 0, 1, 0, off);
-    add (18, "skip", "skip", W::plain, 0, 1, 0, off);
-    add (19, "spring", "spring", W::plain, 0, 1, 0, off);
-    add (20, "backwards", "backwards", W::plain, 0, 1, 0, off);
-    add (21, "approach", "approach", W::stretched, .12f, 3, .6f, seconds);
-    add (22, "rolls", "long rolls", W::words, 0, 3, 0, nullptr, { "steady", "waves", "fog", "flares" });
-    add (23, "pace", "long rolls pace", W::stretched, 1, 24, 6, longSeconds);
-    add (24, "together", "long rolls together", W::plain, 0, 1, .5f, percent);
-    add (25, "depth", "long rolls depth", W::plain, 0, 1, .8f, percent);
-    add (26, "human", "human", W::plain, 0, 1, .5f, humanWord);
+    add (18, "skip", "stutter", W::plain, 0, 1, 0, off);
+    add (19, "spring", "spring reverb", W::plain, 0, 1, 0, off);
+    add (20, "backwards", "reverse", W::plain, 0, 1, 0, off);
+    add (21, "approach", "reverse length", W::stretched, .12f, 3, .6f, seconds);
+    add (22, "rolls", "roll shape", W::words, 0, 3, 0, nullptr, { "steady", "waves", "mist", "flares" });
+    add (23, "pace", "roll speed", W::stretched, 1, 24, 6, longSeconds);
+    add (24, "together", "roll sync", W::plain, 0, 1, .5f, percent);
+    add (25, "depth", "roll depth", W::plain, 0, 1, .8f, percent);
+    add (26, "human", "humanize", W::plain, 0, 1, .5f, humanWord);
     add (27, "volume", "volume", W::plain, 0, 1, .8f, percent);
     add (28, "morph", "morph", W::plain, 0, 1, 0, percent);
-    add (29, "tune", "in tune", W::plain, 0, 1, 0, percent);
     add (30, "swing", "swing", W::plain, 0, 1, 0, percent);
-    add (31, "fills", "fills", W::plain, 0, 1, .25f, percent);
+    add (31, "fills", "ghost notes", W::plain, 0, 1, .25f, percent);
     add (32, "youx", "you, sideways", W::middle, -10, 10, 0, metres);
     add (33, "youy", "you, forward", W::middle, -10, 10, 0, metres);
     add (34, "youz", "you, up", W::middle, -6, 6, 0, metres);
     add (35, "youturn", "you, turning", W::middle, -180, 180, 0, degrees);
     add (36, "listening", "listening on", W::words, 0, 4, 1, nullptr, { "loudspeakers", "headphones", "headphones, another head", "headphones, larger ears", "headphones, smaller ears" });
-    add (37, "play", "play the rhythm", W::onOff, 0, 1, 0, nullptr);
+    add (37, "play", "play", W::onOff, 0, 1, 0, nullptr);
     add (38, "lookahead", "look ahead", W::onOff, 0, 1, 0, nullptr);
-    add (39, "apart", "outputs apart", W::onOff, 0, 1, 0, nullptr);
-    add (40, "place", "place", W::words, 0, 11, 0, nullptr, { "concert hall", "studio", "wooden room", "church", "temple", "cave", "cistern", "courtyard", "tent", "forest", "open land", "gorge" });
+    add (39, "apart", "separate outputs", W::onOff, 0, 1, 0, nullptr);
+    add (40, "place", "room", W::words, 0, 11, 0, nullptr, { "concert hall", "studio", "wooden room", "church", "temple", "cave", "cistern", "courtyard", "tent", "forest", "open land", "gorge" });
+    add (41, "pattern", "pattern", W::words, 0, 3, 0, nullptr, { "1", "2", "3", "4" });
+    add (42, "density", "density", W::plain, 0, 1, 1, percent);
     for (int s = 0; s < pk::kSeats; ++s)
     {
         const auto id = "drum" + juce::String (s + 1), n = "drum " + juce::String (s + 1) + " ";
-        const auto one = [&] (int j, const char* i, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say) { k.push_back (std::make_unique<Knob> (48 + s * 7 + j, id + i, n + name, w, lo, hi, d, say)); };
-        one (0, "around", "around", W::middle, -180, 180, 0, degrees);
+        const auto one = [&] (int j, const char* i, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say) { k.push_back (std::make_unique<Knob> (48 + s * 11 + j, id + i, n + name, w, lo, hi, d, say)); };
+        one (0, "around", "direction", W::middle, -180, 180, 0, degrees);
         one (1, "distance", "distance", W::stretched, .5f, 16, 5, metres);
         one (2, "height", "height", W::middle, -6, 6, 0, metres);
-        one (3, "loudness", "loudness", W::middle, -24, 12, 0, decibels);
+        one (3, "loudness", "volume", W::middle, -24, 12, 0, decibels);
         one (4, "mute", "mute", W::onOff, 0, 1, 0, nullptr);
         one (5, "solo", "solo", W::onOff, 0, 1, 0, nullptr);
-        one (6, "hall", "hall", W::middle, 0, 2, 1, percent);
+        one (6, "hall", "reverb", W::middle, 0, 2, 1, percent);
+        one (7, "attack", "attack", W::middle, -1, 1, 0, signedPercent);
+        one (8, "sustain", "sustain", W::middle, -1, 1, 0, signedPercent);
+        one (9, "coarse", "coarse", W::middle, -24, 24, 0, semitones);
+        one (10, "fine", "fine", W::middle, -100, 100, 0, cents);
     }
     return k;
 }

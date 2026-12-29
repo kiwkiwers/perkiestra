@@ -126,8 +126,8 @@ const blankSheet = () => ({
 const openable = (id) => !!recipeOf(id) && D[id].how !== "t";
 function sheetOf(id) {
   const w = D[id].w;
-  if (w) return { ...clone(w), n: S.work?.n || 1, sel: 0 };
-  return { from: id, name: "", r: clone(recipeOf(id)), st: strokesOf(id), n: S.work?.n || 1, sel: 0 };
+  if (w) return { ...clone(w), src: id, n: S.work?.n || 1, sel: 0 };
+  return { from: id, src: id, name: "", r: clone(recipeOf(id)), st: strokesOf(id), n: S.work?.n || 1, sel: 0 };
 }
 const W1 = () => (S.work ??= sheetOf("djembe"));
 Object.defineProperty(D, "__w", { value: null, writable: true, configurable: true, enumerable: false });
@@ -145,11 +145,9 @@ function layBench() {
     t = asIf(
       {
         ...EMPTY,
-        own: S.own,
         seats: [s],
         sel: 0,
         p: { ...still, size: 0.5 },
-        tun: S.page === "make" ? { on: 0, root: 9, scale: 0, byNote: false } : S.tun,
       },
       () => ({
         q: numbersNow(),
@@ -273,16 +271,16 @@ function benchFollow() {
   }
 }
 extraUI.push(benchFollow);
+/* the preset on the bench, and whether it is still what it was. src: which drum was opened */
+const workName = () => {
+  const w = W1(),
+    d = w.src && D[w.src];
+  return d ? d.n + (sameSheet(w, sheetOf(w.src)) ? "" : " *") : (w.name || "new drum") + " *";
+};
 function benchUI() {
   const w = W1();
-  $("bname").textContent =
-    S.page === "make"
-      ? w.name
-        ? w.name
-        : w.from
-          ? "made from " + D[w.from].n
-          : "from an empty bench"
-      : seatName(S.seats[S.sel]) + ", from the stage";
+  $("bname").textContent = S.page === "make" ? workName() : seatName(S.seats[S.sel]) + ", from the stage";
+  if ($("wname")) $("wname").textContent = workName();
   $("bcnt").textContent = w.n + (w.n === 1 ? " player" : " players");
 }
 for (const [id, d] of [
@@ -603,7 +601,7 @@ function drawBench(t) {
     });
     /* what it is called when it rings */
     const b0 = make ? D.__w.b[0] : skinOf(seat).b[0],
-      f0 = b0.f0 * (make ? 1 : 2 ** ((seat.tune || 0) / 12)),
+      f0 = b0.f0 * (make ? 1 : pitchOf(seat)),
       a = f0 > 27 && f0 < 5000 ? noteOf(f0).replace(/ [+−].*/, "") + ", " + Math.round(f0) + " hz" : Math.round(f0) + " hz",
       c = "rings " + (b0.T0 < 1 ? b0.T0.toFixed(2) : b0.T0.toFixed(1)) + " s";
     g.fillStyle = "#d8dad9";
@@ -752,7 +750,6 @@ function strokeSpot(i, w, st, make) {
 }
 
 /* ---------- the page: what it is made of, and how it is played ---------- */
-const TAKEN = [];
 {
   const P0 = $("make"),
     colm = (n) => {
@@ -821,7 +818,7 @@ const TAKEN = [];
   const hz = (t) => t;
   void hz;
   /* 1: the body */
-  const A = colm("what it is");
+  const A = colm("shape");
   const words = Object.fromEntries(Object.keys(SHAPES).map((k) => [SHAPES[k][0], k])),
     sayShape = Object.fromEntries(Object.values(SHAPES));
   pick(
@@ -870,7 +867,7 @@ const TAKEN = [];
   );
   bar(
     A,
-    "across",
+    "diameter",
     6,
     180,
     () => r().w,
@@ -881,7 +878,7 @@ const TAKEN = [];
   );
   bar(
     A,
-    "deep",
+    "depth",
     2,
     160,
     () => r().d,
@@ -891,7 +888,7 @@ const TAKEN = [];
     true,
   );
   /* 2: skin */
-  const Bx = colm("its skin");
+  const Bx = colm("skin");
   const skins = pick(
     Bx,
     Object.keys(SKINS),
@@ -907,7 +904,7 @@ const TAKEN = [];
   forSkin.push(
     bar(
       Bx,
-      "thick",
+      "thickness",
       0.1,
       4,
       () => r().thick,
@@ -918,7 +915,7 @@ const TAKEN = [];
     ),
     bar(
       Bx,
-      "tight",
+      "tension",
       0,
       1,
       () => r().tight,
@@ -940,7 +937,7 @@ const TAKEN = [];
     ),
     bar(
       Bx,
-      "cloth",
+      "damping",
       0,
       1,
       () => r().cloth || 0,
@@ -962,7 +959,7 @@ const TAKEN = [];
   const none = el("p", "hd2", "this one has no skin: it is the body itself that rings");
   Bx.append(none);
   /* 3: shell */
-  const C = colm("its body");
+  const C = colm("shell");
   pick(
     C,
     Object.keys(SHELLS),
@@ -1002,7 +999,7 @@ const TAKEN = [];
   );
   bar(
     C,
-    "grains in it",
+    "beads",
     0,
     1,
     () => r().grains || 0,
@@ -1014,7 +1011,7 @@ const TAKEN = [];
   );
   bar(
     C,
-    "on it",
+    "jingles",
     0,
     4,
     () => ALLJ.indexOf(r().jingles || "none"),
@@ -1033,7 +1030,7 @@ const TAKEN = [];
     "how much of that",
   );
   /* 4: strokes */
-  const E = colm("how it is played");
+  const E = colm("strokes");
   E.classList.add("wide");
   const list = el("div", "wst");
   E.append(list);
@@ -1076,8 +1073,8 @@ const TAKEN = [];
   };
   const says = { with: TOOLSAY, hand: HANDS };
   for (const [k, L, t] of [
-    ["with", Object.keys(TOOLS), "with"],
-    ["hand", Object.keys(HANDS), "and it"],
+    ["with", Object.keys(TOOLS), "stick"],
+    ["hand", Object.keys(HANDS), "then"],
   ]) {
     const row = el("div", "wr");
     row.append(el("span", "hd", t));
@@ -1098,7 +1095,7 @@ const TAKEN = [];
   }
   bar(
     ed,
-    "where",
+    "position",
     0,
     1.3,
     () => cur().at,
@@ -1121,40 +1118,33 @@ const TAKEN = [];
     F.append(b);
     return b;
   };
-  chip("empty bench", "start from nothing: a plain wooden drum with a goat skin", () => {
+  /* presets: the drums that come with perkiestra and yours, in one row */
+  const step2 = (d) => {
+    const L = browseList("w"),
+      k = L.findIndex((x) => x.id === W1().src);
+    L[(k + d + L.length) % L.length]?.use();
+  };
+  chip("←", "the drum before this one", () => step2(-1)).id = "wprev";
+  const nm = chip("", "choose a drum to work on: one that comes with perkiestra, or one of yours", () => browse("w"));
+  nm.id = "wname";
+  nm.setAttribute("aria-haspopup", "true");
+  chip("→", "the next drum", () => step2(1)).id = "wnext";
+  const sv = chip(
+    "save",
+    "save this drum under a name of yours. then it is in every list. the drums that come with perkiestra stay as they are",
+    () => saveAs("d", sv, strip(workName()), (n) => keepDrum(n)),
+    "--c1",
+  );
+  sv.id = "wsave";
+  const gap = el("span");
+  gap.style.flex = 1;
+  F.append(gap);
+  chip("new", "start from nothing: a plain wooden drum with a goat skin", () => {
     S.work = { ...blankSheet(), n: W1().n };
     changed();
   });
-  const op = chip("open a drum", "start from a drum that is there: any of the list, or one of yours", () => {
-    const b = $("elist");
-    if (!b.hidden) {
-      b.hidden = true;
-      return;
-    }
-    b.replaceChildren();
-    const g = {};
-    for (const id in D) if (openable(id)) (g[D[id].of] ??= []).push(id);
-    for (const c in g) {
-      b.append(el("h3", "", c));
-      for (const id of g[c]) {
-        const x = el("button", "", "");
-        x.append(icon(id), D[id].n);
-        x.onclick = () => {
-          b.hidden = true;
-          S.work = sheetOf(id);
-          S.work.sel = 0;
-          changed();
-        };
-        b.append(x);
-      }
-    }
-    b.hidden = false;
-    const q = R(op);
-    b.style.left = clamp(q.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
-    b.style.top = Math.max(8, Math.min(q.top - b.offsetHeight - 4, innerHeight / Z.k - b.offsetHeight - 8)) + scrollY / Z.k + "px";
-  });
   chip(
-    "surprise me",
+    "random",
     "somebody else's idea of a drum. press it again for another one",
     () => {
       S.work = { ...surprise(), n: W1().n };
@@ -1162,22 +1152,16 @@ const TAKEN = [];
     },
     "--c5",
   );
-  chip(
-    "keep it",
-    "keep this drum under a name. then it is in every list: ensembles, parts, the slide, random mixes",
-    (b) => askName(b, W1().name || "", (n) => keepDrum(n)),
-    "--c1",
-  );
-  const st = chip("put it on the stage", "keep it if it is new, and put it among the drums of the ensemble", () => {
-    const w = W1(),
-      id = TAKEN.find((q) => D[q] && D[q].w && sameSheet(D[q].w, w));
+  const st = chip("add to stage", "put it among the drums of the ensemble. a new one is saved first", () => {
+    const w = W1();
     if (S.seats.length >= 8) {
       say("the stage is full: remove a drum first");
       return;
     }
-    if (id) toStage(id);
-    else askName(st, w.name || "", (n) => keepDrum(n, true));
+    if (w.src && D[w.src] && sameSheet(w, sheetOf(w.src))) toStage(w.src);
+    else saveAs("d", st, strip(workName()), (n) => keepDrum(n, true));
   });
+  st.id = "wstage";
   PAGEUI.make = (live) => {
     for (const f of ups) f();
     const sk = HASSKIN.has(r().shape);
@@ -1226,23 +1210,26 @@ async function keepDrum(name, stage) {
   });
   LEVELS[id] = LEVELS.__w;
   GAINS[id] = [...GAINS.__w];
-  say("listening to " + name + ", so that it is as loud as the others");
+  say("saving " + name + ": listening to it, so that it is as loud as the others");
   await slow();
   await evenDrum(id);
-  for (const old of LEARN.filter((q) => D[q].n === name && D[q].w && q !== id)) {
+  /* saved over an older one: whoever played that plays this now */
+  for (const old of LEARN.filter((q) => sameName(D[q].n, name) && q !== id)) {
     LEARN.splice(LEARN.indexOf(old), 1);
-    if (!S.seats.some((s) => [s.id, s.skin, s.stroke, s.extra].includes(old))) delete D[old];
+    for (const s of S.seats) for (const k of ["id", "skin", "stroke", "extra"]) if (s[k] === old) s[k] = id;
+    for (const k in S.morph.one || {}) if (S.morph.one[k] === old) S.morph.one[k] = id;
+    favMove("d", old, id);
   }
   LEARN.push(id);
-  TAKEN.push(id);
   const ok = keepLearned();
-  S.work.name = name;
+  Object.assign(S.work, { name, src: id });
+  all();
   libUI();
   leUI();
   hard = false;
   benchUI();
   touched();
-  say((ok === false ? "kept until you close the page: " : "kept: ") + name + ". it is in the list of drums, under yours");
+  say("saved as " + name + (ok === false ? " until you close the page" : ". it is in every list of drums, under yours"));
   if (stage) toStage(id);
 }
 /* a drum nobody asked for. sizes that can be built, and at least one stroke that is low, one that is high and one that is short */

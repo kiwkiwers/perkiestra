@@ -3,7 +3,7 @@
 
 namespace pk {
 
-constexpr int kSettings = 104, kPieces = 13, kSeats = 8;
+constexpr int kSettings = 136, kPieces = 16, kSeats = 8;
 
 // what the window wants to know, taken from the audio thread after every block
 struct Report {
@@ -12,7 +12,7 @@ struct Report {
   float event[kEvents * 6] = {}, hand[kPlayed * 4] = {}; // seat, player, hand, stroke, how hard, when. and: seat, stroke, how hard, beat
   float moves[8] = {}, at[27] = {}, seat[kSeats] = {}, turn = 0, // seat: how loud each drum is right now
       beat = -1, peak = 0, wheel = -1;
-  int state = 0, alive = 0;
+  int state = 0, alive = 0, pattern = 0; // pattern: which of the four is playing
   unsigned char held[128] = {};
 };
 

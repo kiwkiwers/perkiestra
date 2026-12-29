@@ -431,14 +431,12 @@
       "in motion",
       [
         ["timpani", 1, -0.4, 6.5],
-        ["tabla", 1, 0.05, 3.8],
-        ["nakers", 2, 0.45, 5],
-        ["jing", 1, 0.75, 7.5],
-        ["tapan", 1, -0.05, 8],
+        ["tabla", 1, 0.05, 3.8, { fine: -5 }],
+        ["nakers", 2, 0.45, 5, { coarse: -1, fine: -16 }],
+        ["jing", 1, 0.75, 7.5, { fine: 33 }],
+        ["tapan", 1, -0.05, 8, { fine: 78 }],
       ],
       { mix: 0.4, ring: 0.25 },
-      null,
-      { tun: { on: 1, root: 2, scale: 5, byNote: false } },
     ],
     [
       "walking round you",
@@ -625,9 +623,9 @@
   const pc = (x) => Math.round(x * 100) + "%";
   const P = {
     size: [
-      "size",
+      "players",
       "--c1",
-      "who plays",
+      "how many",
       0.5,
       () => {
         const n = S.seats.reduce((a, _, i) => a + cnt(i), 0);
@@ -636,23 +634,23 @@
       "how many play. all the way left is one person per drum",
     ],
     force: [
-      "force",
+      "dynamics",
       "--c7",
-      "the rhythm, mod wheel",
+      "mod wheel",
       0.7,
       (x) => ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"][Math.min(7, (x * 8) | 0)],
-      "how hard the rhythm is played. the mod wheel moves it. strokes you play by hand follow velocity only",
+      "how hard the rhythm and held rolls are played. the mod wheel moves it. single strokes you play by hand follow velocity only",
     ],
     feel: [
-      "life",
+      "variation",
       "--c5",
-      "movement",
+      "stroke to stroke",
       0.5,
       pc,
-      "how much hands, places on the skin and force differ from stroke to stroke. when a rhythm falls into place is up to human, on the rhythm page",
+      "how much one stroke differs from the next: hands, places on the skin, force. the timing is up to humanize, in the sequencer",
       0,
     ],
-    mix: ["space", "--c2", "the place", 0.3, pc, "how much you hear of the place the drums are in. which place it is: place, room", 7],
+    mix: ["reverb", "--c2", "mix", 0.3, pc, "how much you hear of the place the drums are in. which place it is: place, room", 7],
     char: [
       "character",
       "--c3",
@@ -661,15 +659,15 @@
       (x) => (x < 0.485 ? "real " + Math.round((0.5 - x) * 200) : x > 0.515 ? "synth " + Math.round((x - 0.5) * 200) : "neutral"),
       "left is more of a real drum: more skin, hands, wires and difference between strokes. right turns it into a synth that a real player is still moving. the synth page decides how the two share a stroke",
     ],
-    silk: ["silk or rust", "--c2", "the tone", 0, null, "", 17, -1],
+    silk: ["silk or rust", "--c2", "tone", 0, null, "", 17, -1],
     wool: ["wool or porcelain", "--c8", "the hit", 0, null, "", 18, -1],
     poly: ["polyester or bark", "--c1", "how much goes on", 0, null, "", 19, -1],
     layer: ["layers", "--c3", "source", 0, null, "how the drum and the synth share a stroke", 16],
-    rattle: ["noise", "--c8", "stroke", 0.45, pc, "skin and hand noise, snare wires, jingles and iron. low by default", 11],
+    rattle: ["noise", "--c8", "skin, wires, jingles", 0.45, pc, "skin and hand noise, snare wires, jingles and iron. low by default", 11],
     ring: [
-      "ring",
+      "decay",
       "--c4",
-      "time",
+      "of every drum",
       0,
       (x) => (Math.abs(x) < 0.02 ? "natural" : (x > 0 ? "longer " : "shorter ") + Math.round(Math.abs(x) * 100)),
       "how long everything rings: from damped with cloth to ringing on and on",
@@ -677,18 +675,18 @@
       -1,
     ],
     answer: [
-      "answer",
+      "resonance",
       "--c6",
-      "the others",
+      "between drums",
       0,
       (x) => (x > 0.01 ? pc(x) : "off"),
       "drums that hear each other: a stroke on one makes the others and their wires hum along. off by default",
       6,
     ],
     hand: [
-      "handover",
+      "crossfade",
       "--c4",
-      "where it changes",
+      "when or where",
       0.25,
       (x) =>
         S.p.layer === 0 || S.p.layer === 5
@@ -698,24 +696,24 @@
             : x < 1
               ? Math.round(x * 1000) + " ms"
               : x.toFixed(1) + " s",
-      "when or where one gives way to the other. for blend and together it does nothing",
+      "when, or at which pitch, one gives way to the other. for blend and together it does nothing",
       2,
     ],
-    kind: ["becomes", "--c3", "source", 0, null, "what the ringing drum turns into", 3],
+    kind: ["synth", "--c3", "source", 0, null, "the sound of the synth", 3],
     decay: [
-      "decay",
+      "length",
       "--c2",
-      "room",
+      "reverb",
       1,
       (x) => ((t) => (t < 1 ? t.toFixed(2) : t.toFixed(1)) + " s")(PLACES[S.p.place][1] * x),
       "how long this place rings. it starts at what is usual there",
       8,
     ],
-    place: ["place", "--c2", "where", 0, (x) => PLACES[x][0], "what stands around the drums and you: walls, a roof, water, trees or nothing"],
+    place: ["room", "--c2", "where", 0, (x) => PLACES[x][0], "what stands around the drums and you: walls, a roof, water, trees or nothing"],
     tone: [
-      "air",
+      "tone",
       "--c2",
-      "room",
+      "reverb",
       0.5,
       (x) => (x < 0.4 ? "dark" : x > 0.65 ? "bright" : "neutral"),
       "how much of the high end the walls give back",
@@ -732,7 +730,7 @@
     ],
     crush: ["crush", "--c8", "old sampler", 0, (x) => (x < 0.005 ? "off" : pc(x)), "fewer numbers for the sound, as in an old sampler", 26],
     skip: [
-      "skip",
+      "stutter",
       "--c5",
       "a stuck disc",
       0,
@@ -740,9 +738,9 @@
       "now and then a stroke sticks and repeats, like a damaged disc. more of it sticks more often and longer",
       27,
     ],
-    spring: ["spring", "--c2", "three springs", 0, (x) => (x < 0.005 ? "off" : pc(x)), "a spring reverb, with its chirp", 28],
+    spring: ["spring", "--c2", "reverb", 0, (x) => (x < 0.005 ? "off" : pc(x)), "a spring reverb, with its chirp", 28],
     back: [
-      "backwards",
+      "reverse",
       "--c4",
       "how many",
       0,
@@ -750,10 +748,10 @@
       "how many strokes are played backwards. in a rhythm they end on the beat. by hand they begin when you play",
       29,
     ],
-    backLen: ["approach", "--c4", "how early", 0.6, (x) => x.toFixed(2) + " s", "how long a backwards stroke swells before it arrives", 30],
-    pace: ["pace", "--c5", "one turn", 6, (x) => x.toFixed(1) + " s", "how long one wave lasts, or how often a flare breaks out", 33],
+    backLen: ["reverse length", "--c4", "how early", 0.6, (x) => x.toFixed(2) + " s", "how long a backwards stroke swells before it arrives", 30],
+    pace: ["speed", "--c5", "one wave", 6, (x) => x.toFixed(1) + " s", "how long one wave lasts, or how often a flare breaks out", 33],
     together: [
-      "together",
+      "sync",
       "--c5",
       "the players",
       0.5,
@@ -762,17 +760,17 @@
       34,
     ],
     depth: ["depth", "--c5", "of the wave", 0.8, pc, "how far a long roll falls and rises", 35],
-    tex: ["long rolls", "--c5", "shape", 0, null, "what a held roll does by itself", 32],
+    tex: ["roll", "--c5", "shape", 0, null, "what a held roll does by itself", 32],
     human: [
-      "human",
+      "humanize",
       "--c8",
-      "the rhythm",
+      "timing",
       0.5,
       (x) => Math.round(x * 200) + "%",
       "how much the rhythm is played by people. 100% is what we measured on real drummers: whoever is late stays late for a while, no two strokes are equally loud, a soft one is left out now and then. at zero it is a grid",
       36,
     ],
-    dist: ["distance", "--c2", "room", 0.5, pc, "how much further away the far seats sound", 14],
+    dist: ["distance", "--c2", "reverb", 0.5, pc, "how much further away the far seats sound", 14],
   };
   /* where they play. name, seconds until it is quiet again, what it is. the walls themselves are in engine/Moves.h, in the same order */
   const PLACES = [
@@ -803,66 +801,37 @@
     ["glass", "a bell-like tone"],
     ["fog", "noise tuned to the drum"],
   ];
-  /* scales: name, cents above the first note, where from */
-  let SCALES = [
-    ["one note only", [0], "simple"],
-    ["note and fifth", [0, 702], "simple"],
-    ["fourths", [0, 498], "simple"],
-    ["major", [0, 204, 386, 498, 702, 884, 1088], "simple"],
-    ["minor", [0, 204, 316, 498, 702, 814, 1018], "simple"],
-    ["five notes, major", [0, 204, 386, 702, 884], "simple"],
-    ["five notes, minor", [0, 316, 498, 702, 1018], "simple"],
-    ["all twelve", [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100], "simple"],
-    ["overtones", [0, 204, 386, 551, 702, 841, 969], "simple"],
-    ["rast", [0, 204, 355, 498, 702, 906, 1055], "maqam"],
-    ["bayati", [0, 145, 294, 498, 702, 792, 996], "maqam"],
-    ["hijaz", [0, 118, 380, 498, 702, 850, 996], "maqam"],
-    ["saba", [0, 145, 294, 408, 702, 792, 996], "maqam"],
-    ["sikah", [0, 146, 350, 550, 700, 846, 1050], "maqam"],
-    ["huzam", [0, 146, 350, 450, 735, 846, 1050], "maqam"],
-    ["turkish rast", [0, 204, 372, 498, 702, 906, 1074], "turkish and persian"],
-    ["turkish ushshak", [0, 135, 294, 498, 702, 792, 996], "turkish and persian"],
-    ["shur", [0, 135, 295, 495, 700, 790, 995], "turkish and persian"],
-    ["chahargah", [0, 135, 410, 500, 700, 835, 1110], "turkish and persian"],
-    ["sa and pa", [0, 702], "indian"],
-    ["todi", [0, 90, 280, 610, 702, 792, 1092], "indian"],
-    ["darbari", [0, 204, 275, 498, 702, 780, 975], "indian"],
-    ["chinese five notes", [0, 204, 408, 702, 906], "east asia"],
-    ["korean pyeongjo", [0, 204, 498, 702, 906], "east asia"],
-    ["korean gyemyeonjo", [0, 294, 498, 702, 996], "east asia"],
-    ["old norwegian", [0, 195, 350, 530, 702, 865, 1050], "old europe"],
-  ];
   /* what can be moved: name, engine number, how far a full link moves it, help, the stage only, which control it is */
   const DEST = [
-    ["loudness", 21, 18, "louder and softer"],
+    ["volume", 21, 18, "louder and softer"],
     ["pitch", 20, 5, "up to five semitones either way, as if the skin was pressed"],
     ["character", 1, 1, "from the real drum towards the synth", false, "char"],
     ["noise", 11, 0.8, "skin, wires, jingles", false, "rattle"],
-    ["place on the skin", 23, 1, "towards the edge or the middle, for the strokes that come"],
-    ["hard or soft", 10, 0.5, "how hard the thing that strikes is"],
-    ["hand on the skin", 24, 1, "damps the skin while it rings"],
-    ["left and right", 22, 1, "moves the drum across"],
-    ["ring", 4, 1, "how long it rings", false, "ring"],
-    ["life", 0, 0.8, "how much strokes differ", false, "feel"],
+    ["strike position", 23, 1, "towards the edge or the middle, for the strokes that come"],
+    ["stick hardness", 10, 0.5, "from soft felt to hard wood"],
+    ["damping", 24, 1, "a hand on the skin while it rings"],
+    ["pan", 22, 1, "moves the drum across"],
+    ["decay", 4, 1, "how long it rings", false, "ring"],
+    ["variation", 0, 0.8, "how much strokes differ", false, "feel"],
     ["silk or rust", 17, 1, "in tune or clashing", false, "silk"],
     ["wool or porcelain", 18, 1, "muffled or brittle", false, "wool"],
     ["polyester or bark", 19, 1, "bare or crowded", false, "poly"],
-    ["handover", 2, 1.5, "where drum and synth change places", false, "hand"],
+    ["crossfade", 2, 1.5, "where drum and synth change places", false, "hand"],
     ["drive", 25, 1, "warm to torn", false, "drive"],
     ["crush", 26, 1, "an old sampler", false, "crush"],
-    ["skip", 27, 1, "how often strokes stick", false, "skip"],
-    ["spring", 28, 1, "the spring reverb", false, "spring"],
-    ["backwards", 29, 1, "how many strokes run backwards", false, "back"],
-    ["long rolls: depth", 35, 1, "how far they fall", false, "depth"],
-    ["long rolls: together", 34, 1, "how much they follow each other", false, "together"],
+    ["stutter", 27, 1, "how often strokes stick", false, "skip"],
+    ["spring reverb", 28, 1, "three springs with their chirp", false, "spring"],
+    ["reverse", 29, 1, "how many strokes run backwards", false, "back"],
+    ["roll depth", 35, 1, "how far they fall", false, "depth"],
+    ["roll sync", 34, 1, "how much they follow each other", false, "together"],
     ["morph", 31, 1, "the slide on the morph page", false, "morph"],
-    ["space", 7, 1, "how much you hear of the place", true, "mix"],
-    ["hall of one drum", 46, 1, "how much of the place this drum gets"],
-    ["decay", 8, 1.5, "how long the place rings", true, "decay"],
-    ["air", 9, 0.6, "how bright the hall is", true, "tone"],
-    ["human", 36, 1, "how freely the rhythm is played", true, "human"],
-    ["around you", 38, 180, "a full link leads once around you. a rising wave makes it circle"],
-    ["how far away", 39, 6, "nearer and further"],
+    ["reverb", 7, 1, "how much you hear of the room", true, "mix"],
+    ["reverb send", 46, 1, "how much reverb this drum gets"],
+    ["reverb length", 8, 1.5, "how long the room rings", true, "decay"],
+    ["reverb tone", 9, 0.6, "dark or bright", true, "tone"],
+    ["humanize", 36, 1, "how freely the rhythm is played", true, "human"],
+    ["direction", 38, 180, "a full link leads once around you. a rising wave makes it circle"],
+    ["distance", 39, 6, "nearer and further"],
     ["height", 40, 4, "over your head and under your feet"],
     ["you, sideways", 41, 6, "you walk left and right", true],
     ["you, forward", 42, 6, "you walk through the drums and back", true],
@@ -872,15 +841,16 @@
   const TEX = [
     ["steady", "a roll that stays where you put it"],
     ["waves", "it swells and fades, and the wave travels across the stage"],
-    ["fog", "sparse soft strokes, wandering over the skin"],
+    ["mist", "sparse soft strokes, wandering over the skin"],
     ["flares", "quiet, until somebody breaks out and the others catch it"],
   ];
   const S = {
-    own: null,
+    /* four patterns, and which of them is chosen. rh: the rhythm it began as, own: the same once somebody changed it */
+    pats: [],
+    pt: 0,
     mods: [],
     links: [],
     morph: { to: null, x: 0, one: {} },
-    tun: { on: 0, root: 9, scale: 0, byNote: false },
     scope: "all",
     hold: false,
     name: "symphony",
@@ -888,11 +858,11 @@
     sel: 0,
     p: {},
     page: "ensemble",
+    view: "sound",
     orn: 0,
-    rh: "Maqsum",
     bpm: 104,
-    who: "all",
-    lilt: true,
+    density: 1,
+    wild: 0.35,
     rec: false,
     fill: 0.25,
     swing: 0,
@@ -1034,34 +1004,12 @@
   );
   const mine = (s) => ({ ...mixP(), ...(s.own || {}) });
   /* one drum as numbers: parts, tuning, and the tables of what was taught (slot: where the engine keeps them) */
-  const skinOf = (s) => D[s.skin || s.id],
+  const pitchOf = (s) => 2 ** (((s.coarse || 0) + (s.fine || 0) / 100) / 12),
+    skinOf = (s) => D[s.skin || s.id],
     lowOf = (s, b) => {
       const q = skinOf(s).b[b];
-      return q.f0 * 2 ** ((s.tune || 0) / 12);
+      return q.f0 * pitchOf(s);
     };
-  const sung = (s, b) => {
-    const q = skinOf(s).b[b];
-    return q && q.f0 > 28 && (!q.kind || q.kind === 2 || (b === 0 && q.f0 > 90 && s.id !== "hands" && s.id !== "suitcase"));
-  };
-  function land(hz) {
-    const T = S.tun,
-      c = SCALES[T.scale],
-      st = c[1],
-      ref = 440 * 2 ** ((T.root - 9) / 12 - 4),
-      x = 1200 * Math.log2(hz / ref),
-      o = Math.floor(x / 1200),
-      r = x - o * 1200;
-    let b = 0,
-      bd = 1e9;
-    for (const v of [...st, 1200]) {
-      const d = Math.abs(v - r);
-      if (d < bd) {
-        bd = d;
-        b = v;
-      }
-    }
-    return ref * 2 ** ((o * 1200 + b) / 1200);
-  }
   /* where things are in the row of numbers a drum is made of */
   const B0 = GK.length + 6 + RK.length,
     BN = BK.length,
@@ -1070,19 +1018,9 @@
     NOTE0 = S0 + 10 * SN + 12,
     TAUS = 2 * BODIES;
   function spec(s, slot = 0) {
-    const f = flat(s.id, { skin: s.skin, stroke: s.stroke, extra: s.extra }),
-      k = 2 ** ((s.tune || 0) / 12);
-    for (let b = 0; b < BODIES; b++) {
-      if (k !== 1) {
-        f[B0 + b * BN + 1] *= k;
-        f[B0 + b * BN + 16] *= k;
-      }
-      if (skinOf(s).b[b] && sung(s, b)) {
-        const h = lowOf(s, b);
-        f[NOTE0 + b] = land(h) / h;
-      }
-      if (skinOf(s).tm?.[b]) f[B0 + b * BN + 13] = slot + b;
-    }
+    /* coarse and fine are not in here: they are settings, and the engine turns them itself */
+    const f = flat(s.id, { skin: s.skin, stroke: s.stroke, extra: s.extra });
+    for (let b = 0; b < BODIES; b++) if (skinOf(s).tm?.[b]) f[B0 + b * BN + 13] = slot + b;
     return f;
   }
   const taus = (s, slot) => (skinOf(s).tm || []).map((l, b) => [slot + b, inOwn(l, skinOf(s).b[b].f0)]),
@@ -1172,7 +1110,8 @@
     for (const k in P) if (Q[k] !== undefined) o[Q[k]] = S.p[k];
     o[Q.vol] = S.vol;
     o[Q.morph] = S.morph.x;
-    o[Q.tune] = S.tun.on;
+    o[Q.pattern] = S.pt;
+    o[Q.density] = S.density;
     o[Q.swing] = S.swing;
     o[Q.fill] = S.fill;
     o[Q.lx] = S.you.x;
@@ -1234,13 +1173,7 @@
     for (const l of L) mv.push(l.m, DEST[l.d][4] ? -1 : l.s, DEST[l.d][1], l.a * DEST[l.d][2]);
     o.push(mv);
     o.push(keysNow());
-    const p = pattern(),
-      pt = [p.lanes.length];
-    for (const l of p.lanes) {
-      pt.push(l.len, l.step, l.grid || 0, l.hits.length);
-      for (const h of l.hits) pt.push(h[0], S.seats[h[1]].o, ...h.slice(2));
-    }
-    o.push(pt);
+    o.push(patPiece(0));
     const goal = Array(NQ * 2).fill(0),
       T = target();
     if (T && T[3]) {
@@ -1257,6 +1190,7 @@
     }
     o.push(goal);
     o.push(minePiece(S.seats));
+    for (let i = 1; i < 4; i++) o.push(patPiece(i));
     return o;
   }
   /* what belongs to one drum alone */
@@ -1319,6 +1253,13 @@
     alive = m.alive;
     lvl = m.lv;
     load0 = m.cpu || 0;
+    if (m.pat !== undefined) {
+      const h = m.beat >= 0 && (m.pat !== S.pt || !S.playing) ? m.pat : -1;
+      if (h !== patHeld) {
+        patHeld = h;
+        if (S.view === "seq") headUI();
+      }
+    }
     if (m.mv) mval = m.mv;
     if (m.at) {
       spots = m.at;
@@ -1392,10 +1333,9 @@
         S.morph.x = v;
         moB();
         seat = true;
-      } else if (n === "tune") {
-        S.tun.on = v;
-        if (S.page === "tuning") PAGEUI.tuning();
-      } else if (n === "swing") S.swing = v;
+      } else if (n === "density") S.density = v;
+      else if (n === "pattern") S.pt = clamp(Math.round(v), 0, 3);
+      else if (n === "swing") S.swing = v;
       else if (n === "fill") S.fill = v;
       else if (n === "lx") S.you.x = v;
       else if (n === "ly") S.you.y = v;
@@ -1412,7 +1352,7 @@
     hostUI();
     if (seat) seatsUI();
     if (S.page === "place") plUI();
-    if (S.page === "rhythm" && !S.playing) drawSteps();
+    if (S.view === "seq") seqUI();
     wake();
   }
 
@@ -1430,7 +1370,7 @@
   const pitch = (i) => {
     const s = S.seats[i],
       b = D[s.skin || s.id].b[0];
-    return (b.kind && !D[s.id].skinny ? 2000 : 0) + b.f0 * 2 ** ((s.tune || 0) / 12);
+    return (b.kind && !D[s.id].skinny ? 2000 : 0) + b.f0 * pitchOf(s);
   };
   const bend = (L, t) => {
     const c = Math.floor(t / L.per + 1e-9),
@@ -1556,76 +1496,6 @@
         else put(0, i, ["D"], 0.6, 0);
       }
   }
-  function pattern() {
-    if (S.own) return ownPattern();
-    const w = find(S.rh),
-      q = parts(w),
-      per = PER[w[4]],
-      L = S.lilt ? LILT.find((l) => l.of?.includes(w[0])) : null,
-      at = (k) => (L ? bend(L, k / per) : k / per),
-      grid = !L && per % 2 === 0 ? 2 / per : 0;
-    const hits = [],
-      sel = Math.min(S.sel, S.seats.length - 1);
-    let len = q.len / per;
-    /* f: a stroke that is not written down. the fills decide how often it comes */
-    const put = (k, i, roles, v, o, f = 0) => {
-      const st = roleOf(i, ...roles);
-      hits.push([at(k), i, st, v * (k === 0 ? 1.08 : 1), o, f ? 0 : 1, f]);
-    };
-    if (q.lines[0][0] === "1") {
-      const used = new Set(q.lines[0][1].map((h) => h[0])),
-        who = S.who === "chosen" ? [sel] : S.seats.map((_, i) => i),
-        by = [...who].sort((a, b) => pitch(a) - pitch(b));
-      for (const i of who) {
-        const metal = pitch(i) >= 2000,
-          low = who.length > 2 && i === by[0] && !metal;
-        /* shakers do not play the rhythm, they keep the time that goes by under it */
-        if (who.length > 1 && D[S.seats[i].id].pulse) {
-          for (let k = 0; k < q.len; k++) put(k, i, k % per === 0 ? ["D"] : k % 2 ? alt.k : ["D"], k % per === 0 ? 0.62 : k % 2 ? 0.3 : 0.42, 0);
-          continue;
-        }
-        for (const [k, r, v, o] of q.lines[0][1]) {
-          if (who.length > 1 && metal && !(k === 0 && r === "D")) continue;
-          if (low && r !== "D") continue;
-          const soft = who.length > 1 && !metal ? 0.92 : 1;
-          put(k, i, alt[r], v * soft * (metal && who.length > 1 ? 0.7 : 1), o);
-        }
-        if (!metal && !low)
-          for (let k = 0; k < q.len; k++) {
-            if (used.has(k)) {
-              const h = q.lines[0][1].find((h) => h[0] === k);
-              if (h && h[1] === "T" && h[2] > 0.7 && !h[3]) hits.push([at(k) - 0.0001, i, roleOf(i, ...alt.k), 0.26, 1, 0, 0.22]);
-            } else put(k, i, alt.k, 0.3, 0, 0.55);
-          }
-      }
-    } else {
-      const has = new Map(); // who plays which line
-      for (const [line, l] of q.lines) {
-        if (line.length > 1) {
-          const i = S.seats.findIndex((s) => (s.stroke || s.id) === line);
-          if (i < 0) continue;
-          for (const [k, r, v, o] of l) put(k, i, alt[r] || ["T"], v, o);
-          if (!has.has(i)) has.set(i, []);
-          continue;
-        }
-        const [i, r] = cast(line) || [sel, "T"];
-        has.set(i, [...(has.get(i) || []), [line, l, r]]);
-        const used = new Set(l.map((h) => h[0]));
-        for (const [k, rr, v, o] of l)
-          put(k, i, rr === "c" ? (D[S.seats[i].id].pulse ? alt.k : alt.c) : alt[r] || ["T"], v * (line === "B" || line === "W" ? 0.8 : 1), o);
-        if ("MHO".includes(line)) for (let k = 0; k < q.len; k++) if (!used.has(k)) put(k, i, alt.k, 0.28, 0, 0.3);
-      }
-      join(q, has, put);
-    }
-    if (q.lines[0][0] !== "1")
-      S.seats.forEach((s, i) => {
-        if (D[s.id].pulse && S.seats.length > 1 && !hits.some((h) => h[1] === i))
-          for (let k = 0; k < q.len; k++) put(k, i, k % per === 0 || k % 2 === 0 ? ["D"] : alt.k, k % per === 0 ? 0.6 : k % 2 ? 0.28 : 0.4, 0);
-      });
-    hits.sort((a, b) => a[0] - b[0]);
-    for (const h of hits) h[0] = Math.max(0, h[0]);
-    return { lanes: [{ hits, len, step: 1 / per, grid }], bpm: S.bpm };
-  }
   /* every second step comes later. the engine does this by itself, here it is only for the picture */
   const swung = (b, g) => {
     if (!g || !S.swing) return b;
@@ -1635,7 +1505,7 @@
   };
   const replay = () => {
     rebuild();
-    drawSteps();
+    seqUI();
   };
   /* 0 quiet, 1 waits for the song, 2 plays by itself, 3 plays with the song */
   function toggle(on = !S.playing || state === 1) {
@@ -1668,51 +1538,50 @@
         "ensemble",
         "--c1",
         [
-          ["ensemble", "who plays"],
+          ["ensemble", "drums"],
           ["mixer", "mixer"],
           ["morph", "morph"],
         ],
       ],
       [
-        "place",
-        "--c2",
-        [
-          ["place", "where they stand"],
-          ["room", "room"],
-        ],
-      ],
-      ["rhythm", "--c8", [["rhythm", "rhythm"]]],
-      [
         "sound",
         "--c4",
         [
+          ["shape", "shape"],
           ["material", "material"],
           ["synth", "synth"],
           ["effects", "effects"],
-          ["tuning", "tuning"],
         ],
       ],
       [
-        "life",
+        "space",
+        "--c2",
+        [
+          ["place", "position"],
+          ["room", "reverb"],
+        ],
+      ],
+      [
+        "motion",
         "--c5",
         [
-          ["life", "life"],
-          ["motion", "motion"],
+          ["motion", "modulation"],
+          ["life", "rolls"],
         ],
       ],
       [
         "workshop",
         "--c7",
         [
-          ["make", "make a drum"],
-          ["parts", "parts"],
-          ["teach", "teach"],
+          ["make", "build a drum"],
+          ["parts", "mix parts"],
+          ["teach", "from audio"],
         ],
       ],
     ],
     PAGES = [...GROUPS.flatMap(([, c, L]) => L.map(([p, n]) => [p, c, n])), ["ideas", "--c6", "ideas"]],
     groupOf = (p) => GROUPS.find((g) => g[2].some((q) => q[0] === p)),
-    WITHSCOPE = new Set(["material", "life", "synth", "effects"]),
+    WITHSCOPE = new Set(["shape", "material", "synth", "effects"]),
     lastIn = {};
   const tabRow = el("div", "g6"),
     subRow = el("div", "sub");
@@ -1780,6 +1649,7 @@
     scopeUI = () => {
       for (const b of $("scope").querySelectorAll("button")) b.classList.toggle("on", b.dataset.s === S.scope);
       for (const k in P) show(k);
+      if (S.page === "shape") PAGEUI.shape();
     };
   const getP = (k) => (scoped(k) ? (S.seats[S.sel].own?.[k] ?? S.p[k]) : S.p[k]),
     isOwn = (k) => SCOPED.has(k) && S.seats[S.sel]?.own?.[k] !== undefined;
@@ -1806,7 +1676,6 @@
     marks();
     benchTo(p);
     requestAnimationFrame(() => {
-      drawSteps();
       drawParts();
       PAGEUI[p]?.();
       wake();
@@ -1835,7 +1704,6 @@
       rebuild();
       seatsUI();
     } else sync();
-    if (k === "force") drawSteps();
     wake();
   };
   const norm = (k, v = getP(k)) => {
@@ -1927,37 +1795,6 @@
     box.append(t);
     show(k);
   }
-  for (const k of ["rattle", "ring"]) tile(k, $("t-life"));
-  {
-    const t = el("div", "tile ch wide"),
-      lb = el("div", "lb");
-    t.style.setProperty("--c", "var(--c6)");
-    lb.append(el("span", "dot"), "do they hear each other");
-    const o = el("div", "opts");
-    t.dataset.i = P.answer[5];
-    for (const [n, v] of [
-      ["no, each alone", 0],
-      ["a little", 0.3],
-      ["yes, they hum along", 0.75],
-      ["too much", 1.6],
-    ]) {
-      const b = el("button", "", n);
-      b.onclick = () => {
-        S.p.answer = v;
-        sync();
-        shows.answer();
-        touched();
-      };
-      b.v = v;
-      o.append(b);
-    }
-    t.append(lb, o);
-    $("t-life").append(t);
-    shows.answer = () => {
-      for (const b of o.children) b.classList.toggle("on", Math.abs(b.v - S.p.answer) < 0.01);
-    };
-    show("answer");
-  }
   const choice = (key, title, list, color, box = "t-synth") => {
     const t = el("div", "tile ch wide"),
       lb = el("div", "lb");
@@ -1994,10 +1831,10 @@
     show(k);
     touched();
   };
-  choice("layer", "layers", LAYERS, "--c3");
+  choice("layer", "drum and synth", LAYERS, "--c3");
   tile("hand", $("t-synth"));
-  choice("kind", "becomes", KINDS, "--c4");
-  choice("tex", "long rolls", TEX, "--c5", "t-life");
+  choice("kind", "synth", KINDS, "--c4");
+  choice("tex", "roll", TEX, "--c5", "t-life");
   for (const k of ["pace", "together", "depth"]) tile(k, $("t-life"));
   for (const k of ["drive", "crush", "skip", "spring", "back", "backLen"]) tile(k, $("t-effects"));
   /* the four big ones */
@@ -2061,18 +1898,18 @@
     ],
   ];
   for (const [k, a, b, say3] of PAIR) {
-    const L = el("b", "", a),
-      R = el("b", "r", b),
+    const wa = el("b", "", a),
+      wb = el("b", "r", b),
       bar = el("div", "mb"),
       i = el("i"),
       t = el("p");
     bar.append(i);
-    for (const e of [L, R, bar]) e.style.setProperty("--c", `var(${P[k][1]})`);
+    for (const e of [wa, wb, bar]) e.style.setProperty("--c", `var(${P[k][1]})`);
     bar.tabIndex = 0;
     bar.setAttribute("role", "slider");
     bar.setAttribute("aria-label", a + " or " + b);
     bar.dataset.i = "drag towards " + a + " or " + b + ". double-click for the middle. all drums stay about as loud as they were";
-    $("mat").append(L, bar, R, t);
+    $("mat").append(wa, bar, wb, t);
     const at = (e) => {
       const r = R(bar),
         x = clamp(((PX(e) - r.left) / r.width) * 2 - 1, -1, 1);
@@ -2108,14 +1945,14 @@
         setP(k, Math.round((getP(k) + d) * 100) / 100);
       }
     });
-    L.onclick = () => setP(k, -0.6);
-    R.onclick = () => setP(k, 0.6);
+    wa.onclick = () => setP(k, -0.6);
+    wb.onclick = () => setP(k, 0.6);
     shows[k] = () => {
       const v = getP(k);
       i.style.left = (v < 0 ? 50 + v * 50 : 50) + "%";
       i.style.width = Math.max(0.6, Math.abs(v) * 50) + "%";
-      L.classList.toggle("on", v < -0.02);
-      R.classList.toggle("on", v > 0.02);
+      wa.classList.toggle("on", v < -0.02);
+      wb.classList.toggle("on", v > 0.02);
       t.textContent = (Math.abs(v) < 0.02 ? "" : Math.round(Math.abs(v) * 100) + "%, ") + say3[v < -0.02 ? 0 : v > 0.02 ? 2 : 1];
       bar.setAttribute("aria-valuetext", t.textContent);
       drawParts();
@@ -2144,7 +1981,7 @@
       const n = e.nmodes(0, b),
         h = new Float32Array(e.memory.buffer, e.modes(0, b), n),
         g = new Float32Array(e.memory.buffer, e.gains(0, b), n);
-      if (b < D[s.skin || s.id].b.length) for (let i = 0; i < n; i++) if (h[i] > 0) o.push([h[i], Math.abs(g[i]), b]);
+      if (b < D[s.skin || s.id].b.length) for (let i = 0; i < n; i++) if (h[i] > 0) o.push([h[i] * pitchOf(s), Math.abs(g[i]), b]);
     }
     return o;
   }
@@ -2247,7 +2084,10 @@
     wet: 1,
     solo: false,
     seed: 1 + Math.floor(Math.random() * 9000),
-    tune: 0,
+    coarse: 0,
+    fine: 0,
+    att: 0,
+    sus: 0,
     mute: false,
     ...o,
   });
@@ -2295,19 +2135,12 @@
     }
     return f;
   };
-  /* an ensemble brings a rhythm that suits it, as long as nothing plays and the old one came the same way. one that was chosen by hand stays */
-  const rhythmWith = (e) => {
-    const L = FITS[e[0]];
-    if (!L || S.own || S.lock?.rhythm || S.playing || L.includes(S.rh)) return S.rh;
-    return (FITS[S.name.replace(/ \*$/, "")] || []).includes(S.rh) ? L[0] : S.rh;
-  };
   function load(e) {
-    const rh = e[4] ? null : rhythmWith(e);
+    /* what they play is a preset of its own and stays. the new drums take over the parts */
     withLocks(() => {
       if (e[4]) {
-        const shelf = S.own && !e[4].own;
-        if (shelf || (S.own && !sameLanes(S.own, e[4].own))) leaveOwn();
-        restore({ shelf: S.shelf, ...e[4], ...(S.shelf ? { shelf: S.shelf } : {}) });
+        const { pats, pt, rh, own, bpm, swing, fill, density, lilt, ...rest } = e[4];
+        restore(rest);
         S.name = e[0];
         return;
       }
@@ -2317,18 +2150,13 @@
       S.morph = { to: null, x: 0, one: {} };
       S.mods = clone(e[5]?.mods || []);
       S.links = clone(e[5]?.links || []);
-      if (e[5]?.tun) S.tun = { ...e[5].tun };
-      else if (S.tun.of) S.tun = { on: 0, root: 9, scale: 0, byNote: false };
-      S.tun.of = !!e[5]?.tun;
       const f = settings(e[3] || {});
       for (const k in f) S.p[k] = f[k];
       S.p.size = 0.5;
     });
-    if (rh && rh !== S.rh) rhythm(rh);
     setBase();
     scopeUI();
     all();
-    ownUI();
     touched();
   }
   const extraUI = [];
@@ -2336,11 +2164,9 @@
     $("ename").textContent = S.name;
     for (const f of extraUI) f();
     marks();
-    homeUI?.();
-    fitsUI();
     seatsUI();
     partsUI();
-    rebuild();
+    dealOut();
     replay();
     drawKeys();
     drawParts();
@@ -2353,7 +2179,6 @@
     for (const f of extraUI) f();
     seatsUI();
     partsUI();
-    if (S.playing && S.who === "chosen") replay();
     drawKeys();
     drawParts();
     wake();
@@ -2393,39 +2218,7 @@
     $("mute").classList.toggle("on", s.mute);
     $("solo").classList.toggle("on", !!s.solo);
     $("rem").disabled = S.seats.length < 2;
-    const full = S.seats.length >= 8;
-    $("addh").textContent = full ? "the stage is full: eight drums. remove one first" : "add a drum, from any culture";
-    for (const x of $("lib").querySelectorAll("button")) x.disabled = full;
     show("size");
-  }
-  function libUI() {
-    $("lib").replaceChildren();
-    const g = {};
-    for (const id of FAV.d) if (D[id]) (g.favourites ??= []).push(id);
-    for (const id in D) if (D[id].of === "yours") (g.yours ??= []).push(id);
-    for (const id in D) if (D[id].of !== "yours") (g[D[id].of] ??= []).push(id);
-    for (const c in g) {
-      const b = el("div");
-      b.append(el("h3", "", c));
-      for (const id of g[c]) {
-        const x = el("button", "", D[id].n);
-        x.dataset.i = D[id].is;
-        x.onclick = () => {
-          if (S.seats.length >= 8) return;
-          hushTaste();
-          const n = S.seats.length,
-            k = put(newSeat(id, 2, [-0.6, 0.6, -0.3, 0.3, 0, -0.8, 0.8, 0.15][n], 5 + (n % 3), asLoud()));
-          S.name = S.name.replace(/ \*$/, "") + " *";
-          all();
-          setTimeout(() => strike(k, 0, 0.8), 120);
-        };
-        x.prepend(icon(id));
-        star(x, "d", id);
-        taste(x, () => tasteDrum(id));
-        b.append(x);
-      }
-      $("lib").append(b);
-    }
   }
   $("less").onclick = () => {
     const s = S.seats[S.sel];
@@ -2458,11 +2251,7 @@
     wake();
   };
   $("rem").onclick = () => {
-    if (S.seats.length < 2) return;
-    S.seats.splice(S.sel, 1);
-    S.sel = Math.max(0, S.sel - 1);
-    S.name = S.name.replace(/ \*$/, "") + " *";
-    all();
+    removeDrum();
   };
   /* parts page: mix the skin of one drum with the strokes and rattles of others */
   function partsUI() {
@@ -2474,14 +2263,14 @@
     ]) {
       const now = s[k] || s.id,
         b = $(box),
-        key = now + Object.keys(D).length;
+        key = now + shelfIds().join();
       if (b.dataset.now === key && b.childElementCount) continue;
       b.dataset.now = key;
       const top = b.scrollTop;
       b.replaceChildren();
       const has = (id) => D[id].wn || D[id].jn;
       $(cur).textContent = k === "extra" ? (has(now) ? D[now].n : "nothing") : D[now].n;
-      for (const id in D) {
+      for (const id of shelfIds()) {
         if (k === "extra" && !has(id) && id !== "timpani") continue;
         const none = k === "extra" && id === "timpani",
           x = el("button", (none ? !has(now) : id === now) ? "on" : "", none ? "nothing" : D[id].n);
@@ -2505,299 +2294,9 @@
       }
       b.scrollTop = top;
     }
-    tuneUp?.();
   }
-  let tuneUp;
-  {
-    const box = $("tunebox"),
-      t = el("div", "tile"),
-      lb = el("div", "lb");
-    lb.append(el("span", "dot"), "tune");
-    const bar = el("div", "bar"),
-      i = el("i"),
-      v = el("div", "v");
-    bar.style.height = "150px";
-    bar.append(i);
-    t.style.setProperty("--c", "var(--c4)");
-    t.dataset.i = "tune this drum, by up to an octave";
-    t.append(lb, bar, v, el("div", "k", "semitones"));
-    t.tabIndex = 0;
-    t.setAttribute("role", "slider");
-    t.setAttribute("aria-label", "tune");
-    const s = () => S.seats[S.sel];
-    tuneUp = () => {
-      const x = ((s().tune || 0) + 12) / 24;
-      i.style.bottom = Math.min(x, 0.5) * 100 + "%";
-      i.style.height = Math.max(1.5, Math.abs(x - 0.5) * 100) + "%";
-      v.textContent = (s().tune > 0 ? "+" : "") + (s().tune || 0);
-      t.setAttribute("aria-valuetext", v.textContent);
-    };
-    const set = (x) => {
-      s().tune = Math.round(x * 24 - 12);
-      tuneUp();
-      rebuild();
-    };
-    t.addEventListener("pointerdown", (e) =>
-      drag(
-        e,
-        () => ((s().tune || 0) + 12) / 24,
-        set,
-        false,
-        () => setTimeout(() => strike(S.sel, 0, 0.75), 90),
-      ),
-    );
-    t.addEventListener("dblclick", () => set(0.5));
-    ctl(t, { name: "tune", get: () => ((s().tune || 0) + 12) / 24, set, text: () => String(s().tune || 0), home: () => set(0.5) });
-    t.addEventListener("keydown", (e) => {
-      const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-      if (d) {
-        e.preventDefault();
-        e.stopPropagation();
-        set(clamp((s().tune + d + 12) / 24, 0, 1));
-      }
-    });
-    box.append(t);
-  }
-  /* rhythm page */
-  const rbtn = (w) => {
-    const b = el("button", "", w[0]);
-    b.dataset.n = w[0];
-    b.append(el("small", "", w[3].split(" ")[0]));
-    b.onclick = () => {
-      leaveOwn();
-      rhythm(w[0]);
-      ownUI();
-      touched();
-    };
-    star(b, "r", w[0]);
-    taste(b, () => tasteRhythm(w[0]));
-    return b;
-  };
-  /* rhythms of your own. one that was not kept waits on the shelf when you go to another one */
-  let RYS = Host.store.rhythms || [];
-  const sameLanes = (a, b) => JSON.stringify([a.per, a.lanes]) === JSON.stringify([b.per, b.lanes]),
-    leaveOwn = () => {
-      if (S.own && S.own.lanes.some((l) => l.st.some(Boolean)) && !RYS.some((q) => sameLanes(q, S.own))) S.shelf = clone(S.own);
-      S.own = null;
-      S.rec = false;
-    },
-    takeOwn = (q) => {
-      const was = S.own;
-      if (was !== q) leaveOwn();
-      S.own = clone({ name: q.name, per: q.per, lanes: q.lanes });
-      if (q.bpm && !(Host.on && !Host.info.alone)) S.bpm = q.bpm;
-      if (q.swing !== undefined) S.swing = q.swing;
-      lane = 0;
-      for (const f of barsUp) f();
-      ownUI();
-      fitsUI();
-      replay();
-      sync();
-      touched();
-    };
-  const fitbox = el("div");
-  $("rlist").append(fitbox);
-  const fitsUI = () => {
-    const n = S.name.replace(/ \*$/, ""),
-      L = FITS[n];
-    fitbox.replaceChildren();
-    const mineL = [...RYS, ...(S.shelf && !RYS.some((q) => sameLanes(q, S.shelf)) ? [{ ...S.shelf, loose: true }] : [])];
-    if (S.own && !mineL.some((q) => sameLanes(q, S.own))) mineL.push({ ...S.own, loose: true, now: true });
-    if (mineL.length) {
-      fitbox.append(el("h3", "", "yours"));
-      for (const q of mineL) {
-        const b = el("button", S.own && (q.now || sameLanes(q, S.own)) ? "on" : "", q.name);
-        b.append(el("small", "", q.loose ? "not kept" : ""));
-        b.dataset.i = q.loose
-          ? "a rhythm of yours that has no place of its own yet. press keep below to give it a name"
-          : "a rhythm of yours. it finds the right strokes on any drums";
-        b.onclick = () => {
-          if (!q.now) takeOwn(q);
-        };
-        if (!q.now)
-          b.append(
-            cross(() => {
-              if (q.loose) S.shelf = null;
-              else {
-                RYS = RYS.filter((x) => x.name !== q.name);
-                Host.keep("rhythms", RYS);
-              }
-              fitsUI();
-              touched();
-            }, "throw it away"),
-          );
-        fitbox.append(b);
-      }
-    }
-    const fv = FAV.r.map((n) => WORLD.find((w) => w[0] === n)).filter(Boolean);
-    if (fv.length) fitbox.append(el("h3", "", "favourites"), ...fv.map(rbtn));
-    if (L) {
-      fitbox.append(el("h3", "", "goes well with " + n), ...L.map((x) => rbtn(find(x))));
-    }
-    for (const b of $("rlist").querySelectorAll("button[data-n]")) b.classList.toggle("on", !S.own && b.dataset.n === S.rh);
-  };
-  for (const tag of TAGS.slice(2)) {
-    const L = WORLD.filter((w) => w[2] === tag);
-    if (L.length) $("rlist").append(el("h3", "", tag), ...L.map(rbtn));
-  }
-  let bpmUp, lil, homeUI;
-  function rhythm(n, quiet) {
-    S.rh = n;
-    const w = find(n),
-      t = TEMPO[n];
-    if (!quiet && t) S.bpm = Math.round((t[0] + t[1]) / 2);
-    $("rname").textContent = n;
-    $("rmeta").textContent = w[1] + ", " + w[3];
-    $("rstory").textContent = w[6] + " " + (t ? tempoText(n) : "");
-    homeUI?.();
-    for (const b of $("rlist").querySelectorAll("button[data-n]")) b.classList.toggle("on", !S.own && b.dataset.n === n);
-    bpmUp?.();
-    lil?.();
-    replay();
-  }
-  {
-    const c = $("rctl"),
-      who = el("span", "slash");
-    who.dataset.i =
-      "rhythms for one drum: only the chosen drum plays, or everybody shares it. rhythms with several parts always spread over the stage";
-    for (const [k, n] of [
-      ["chosen", "chosen drum"],
-      ["all", "everyone"],
-    ]) {
-      if (k === "all") who.append(el("i", "", "/"));
-      const b = el("button", S.who === k ? "on" : "", n);
-      b.onclick = () => {
-        S.who = k;
-        [...who.querySelectorAll("button")].forEach((x) => x.classList.toggle("on", x === b));
-        replay();
-      };
-      who.append(b);
-    }
-    who.classList.add("wonly");
-    c.append(who);
-    bpmUp = hbar(
-      c,
-      "tempo",
-      "--c8",
-      () => (S.bpm - 35) / 185,
-      (x) => {
-        if (Host.on && !Host.info.alone) {
-          say("the tempo comes from the song");
-          return;
-        }
-        S.bpm = Math.round(35 + x * 185);
-        tell({ bpm: S.bpm });
-        drawSteps();
-      },
-      () => (Host.on && !Host.info.alone ? "song, " : "") + Math.round(S.bpm) + " bpm",
-      Host.on ? "the tempo of the song" : "the tempo. choosing a rhythm sets the middle of its usual range",
-    );
-    hbar(
-      c,
-      "human",
-      "--c8",
-      () => S.p.human,
-      (x) => {
-        S.p.human = Math.abs(x - 0.5) < 0.02 ? 0.5 : x;
-        sync();
-      },
-      () => P.human[4](S.p.human),
-      P.human[5],
-      0.5,
-      "human",
-    );
-    hbar(
-      c,
-      "fills",
-      "--c8",
-      () => S.fill,
-      (x) => {
-        S.fill = x;
-        sync();
-      },
-      () => pc(S.fill),
-      "how often the player adds small strokes of their own. at zero they play exactly what is written",
-      0.25,
-    );
-    c.lastChild.classList.add("wonly");
-    hbar(
-      c,
-      "swing",
-      "--c8",
-      () => S.swing,
-      (x) => {
-        S.swing = x;
-        sync();
-        drawSteps();
-      },
-      () => (S.swing < 0.02 ? "straight" : pc(S.swing)),
-      "every second step comes later",
-      0,
-    );
-    const dg = el("button", "chip", Host.on ? "drag to live" : "midi file");
-    dg.id = "dragm";
-    dg.dataset.i = Host.on
-      ? "drag this rhythm into a midi track. it plays the same drums, and you can change it there"
-      : "save this rhythm as a midi file";
-    if (Host.on)
-      dg.onpointerdown = (e) => {
-        e.preventDefault();
-        const x0 = PX(e),
-          y0 = PY(e),
-          mv = (q) => {
-            if (Math.hypot(PX(q) - x0, PY(q) - y0) < 5) return;
-            end();
-            Host.send({ drag: [fileName(), midiFile()] });
-          },
-          end = () => {
-            removeEventListener("pointermove", mv);
-            removeEventListener("pointerup", end);
-          };
-        addEventListener("pointermove", mv);
-        addEventListener("pointerup", end);
-      };
-    else
-      dg.onclick = () => {
-        const a = el("a");
-        a.href = "data:audio/midi;base64," + midiFile();
-        a.download = fileName() + ".mid";
-        a.click();
-      };
-    if (Host.on || !window.claude) c.append(dg); // an artifact may not hand out files
-    const hm = el("button", "chip wonly", "");
-    hm.onclick = () => {
-      load(every().find((e) => e[0] === hm.v));
-      homeUI();
-      say(hm.v + ": the drums this rhythm is played on");
-    };
-    homeUI = () => {
-      hm.v = homeOf(find(S.rh));
-      const there = !hm.v || strip(S.name) === hm.v;
-      hm.disabled = there;
-      hm.textContent = !hm.v ? "no drums of its own" : there ? "on its own drums" : "its drums: " + hm.v;
-      hm.dataset.i = there
-        ? "these are the drums it is at home on"
-        : "put the drums on the stage that this rhythm is at home on. what you locked stays";
-    };
-    c.append(hm);
-    const l = el("button", "chip wonly", "lilt");
-    l.onclick = () => {
-      S.lilt = !S.lilt;
-      lil();
-      replay();
-    };
-    c.append(l);
-    lil = () => {
-      const L = LILT.find((q) => q.of?.includes(S.rh));
-      l.disabled = !L;
-      l.classList.toggle("on", !!L && S.lilt);
-      l.textContent = L ? (S.lilt ? "lilt on" : "lilt off") : "no measured lilt";
-      l.dataset.i = L ? L.i + " " + L.s : "nobody has measured the uneven timing of this one, so it stays even";
-    };
-  }
-
   const fileName = () =>
-    (S.own ? S.own.name : S.rh)
+    patName()
       .normalize("NFD")
       .replace(/[^\w \-]+/g, "")
       .trim() || "rhythm";
@@ -2809,19 +2308,20 @@
       key = (s, k) => {
         for (const q of KEY.values()) if (q.s === s && q.k === k && !q.alt) return q.note;
       };
-    const was = S.tun.byNote;
-    S.tun.byNote = false;
     layout();
-    const long = Math.max(...p.lanes.map((l) => l.len)),
+    const long = Math.max(1, ...p.lanes.map((l) => l.len)),
       rounds = long <= 2 ? 8 : long <= 9 ? 4 : 2,
       all = long * rounds;
+    let die = {};
     for (const l of p.lanes)
       for (let c = 0; c * l.len < all - 1e-6; c++)
         for (const h of l.hits) {
+          if (h[3] < (1 - S.density) * 0.95) continue;
+          if (die.at !== c + "." + h[7] || die.l !== l) die = { at: c + "." + h[7], l, x: Math.random() };
           const pr = h[6] ? h[6] * S.fill : h[5],
             n = key(h[1], h[2]),
             t = c * l.len + swung(h[0], l.grid);
-          if (n === undefined || n > 127 || t >= all || (pr < 1 && Math.random() >= pr)) continue;
+          if (n === undefined || n > 127 || t >= all || (pr < 1 && die.x >= pr)) continue;
           const v = clamp(Math.round(h[3] * force() * 127), 1, 127),
             a = Math.round(t * T);
           const before =
@@ -2843,8 +2343,6 @@
           }
           ev.push([a, 0x90, n, v], [a + Math.round(l.step * T * 0.8), 0x80, n, 0]);
         }
-    S.tun.byNote = was;
-    layout();
     ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const o = [],
       vl = (n) => {
@@ -3017,6 +2515,17 @@
       }
       g.globalAlpha = 1;
     });
+    if (view.drop) {
+      const a = (view.drop.a * Math.PI) / 180,
+        [x, y] = spot(G, Math.sin(a) * view.drop.d, Math.cos(a) * view.drop.d);
+      g.strokeStyle = "#eeeeec";
+      g.setLineDash([3, 3]);
+      g.strokeRect(x - 9.5, y - 9.5, 19, 19);
+      g.setLineDash([]);
+      g.fillStyle = "#eeeeec";
+      g.fillRect(x - 4, y - 0.5, 8, 1);
+      g.fillRect(x - 0.5, y - 4, 1, 8);
+    }
     /* you: where you are and where you look */
     const Y = live ? { x: spots[0], y: spots[1], z: spots[2], turn: spotT } : S.you,
       [ux, uy] = spot(G, Y.x, Y.y),
@@ -3118,85 +2627,6 @@
     g.globalAlpha = 1;
     return log.length > 0;
   }
-  function drawSteps() {
-    const c = $("steps");
-    if (S.page !== "rhythm" || !S.seats.length) return;
-    if (S.own) {
-      drawEd();
-      return;
-    }
-    const f = fit(c);
-    if (!f) return;
-    const { g, w: W, h: H } = f,
-      pp = pattern(),
-      p = { ...pp.lanes[0], hits: pp.lanes[0].hits.map((h) => [swung(h[0], pp.lanes[0].grid), ...h.slice(1)]) },
-      w = find(S.rh),
-      q = parts(w),
-      per = PER[w[4]],
-      main = p.hits.filter((h) => h[5] >= 1),
-      LX = 104,
-      X = (b) => LX + (b / p.len) * (W - LX - 8);
-    const keys = [...new Set(main.map((h) => h[1] + "." + h[2]))].sort((a, b) => {
-      const [s, t] = a.split(".").map(Number),
-        [u, v] = b.split(".").map(Number);
-      return pitch(u) - pitch(s) || ({ D: 0 }[strokes(u)[v].role] ?? 1) - ({ D: 0 }[strokes(s)[t].role] ?? 1) || v - t;
-    });
-    const lh = (H - 8) / Math.max(2, keys.length);
-    for (let k = 0; k <= q.len; k++) {
-      g.fillStyle = k % per === 0 ? "#5a5f63" : "#404447";
-      g.fillRect(X(k / per), 4, 1, H - 8);
-    }
-    if (beat >= 0 && S.playing) {
-      const x = X(((beat % p.len) + p.len) % p.len);
-      g.fillStyle = "rgba(255,255,255,.10)";
-      g.fillRect(x - 5, 0, 10, H);
-    }
-    for (const h of main) {
-      const y = 8 + lh * (keys.indexOf(h[1] + "." + h[2]) + 0.35),
-        z = Math.min(1.5 + h[3] * force() * 5, Math.max(1.6, lh * 0.48)),
-        on = S.playing && beat >= 0 && Math.abs(((((beat - h[0] + p.len / 2) % p.len) + p.len) % p.len) - p.len / 2) < 0.09;
-      g.fillStyle = on ? "#eeeeec" : col(h[1]);
-      g.fillRect(X(h[0]) - z, y - z, 2 * z, 2 * z);
-      if (h[4] === 3) {
-        for (let i = 1; i < 4; i++) g.fillRect(X(h[0]) - z - i * 5, y - 1.5, 3, 3);
-      }
-    }
-    const fs = Math.min(13, Math.max(9, lh + 1));
-    g.font = fs + 'px "Hanken Grotesk",sans-serif';
-    if (lh > 8)
-      keys.forEach((k, i) => {
-        const [s, st] = k.split(".").map(Number),
-          y = 8 + lh * (i + 0.35);
-        let nm = strokes(s)[st].n;
-        while (nm.length > 3 && g.measureText(nm).width > LX - 26) nm = nm.slice(0, -1);
-        g.fillStyle = col(s);
-        g.fillRect(0, y - 3, 6, 6);
-        g.fillStyle = "#9a9ea1";
-        g.fillText(nm, 12, y + fs * 0.33);
-      });
-    else {
-      /* too many lines for the names of all strokes: the names of the drums */
-      const by = [];
-      keys.forEach((k, i) => {
-        const s = +k.split(".")[0],
-          y = 8 + lh * (i + 0.35);
-        g.fillStyle = col(s);
-        g.fillRect(0, y - 1.5, 3, 3);
-        if (by.at(-1)?.s === s) by.at(-1).b = y;
-        else by.push({ s, a: y, b: y });
-      });
-      g.font = '11px "Hanken Grotesk",sans-serif';
-      g.fillStyle = "#9a9ea1";
-      let last = -9;
-      by.forEach((q, i) => {
-        const y = Math.min(Math.max((q.a + q.b) / 2, last + 11), H - 4 - 11 * (by.length - 1 - i));
-        last = y;
-        let nm = shortName(S.seats[q.s]);
-        while (nm.length > 3 && g.measureText(nm).width > LX - 26) nm = nm.slice(0, -1);
-        g.fillText(nm, 12, y + 4);
-      });
-    }
-  }
   /* keyboard. an octave for every drum: the same place in the octave is always the same kind of stroke, so a clip still makes sense when another drum
      sits there. or side by side, as many keys as a drum has strokes. both go by the number a drum keeps */
   let KEY = new Map();
@@ -3216,7 +2646,6 @@
     };
   const lowest = (s) => {
     const b = skinOf(s).b;
-    for (let i = 0; i < b.length; i++) if (sung(s, i)) return lowOf(s, i);
     return lowOf(s, 0);
   };
   /* twelve keys for a list of strokes. own: this key is the stroke's own, the others are filled in so that none is silent */
@@ -3251,16 +2680,6 @@
     if (benchKeys()) {
       octave(benchStrokes()).forEach((q, i) => KEY.set(36 + i, { note: 36 + i, s: -1, k: q.k, alt: !q.own }));
       return row(36, 48);
-    }
-    if (S.tun.byNote) {
-      const s = S.seats[S.sel],
-        h = lowest(s);
-      for (let m = 12; m <= 108; m++) {
-        let f = 440 * 2 ** ((m - 69) / 12);
-        if (S.tun.on > 0) f *= (land(f) / f) ** S.tun.on;
-        KEY.set(m, { note: m, s: S.sel, k: 0, r: clamp(f / h, 0.12, 9) });
-      }
-      return row(36, 84);
     }
     const by = [...S.seats.keys()].sort((a, b) => S.seats[a].o - S.seats[b].o);
     if (S.keys === "row") {
@@ -3439,7 +2858,7 @@
     }
     let b = benchKeys() ? false : drawStage(t);
     b = drawGraph(t) || b;
-    if (S.page === "rhythm" && S.playing) drawSteps();
+    if (S.view === "seq" && (S.playing || patHeld >= 0)) drawSteps();
     const n = Math.round(clamp((20 * Math.log10(lvl + 1e-5) + 48) / 48, 0, 1) * 16);
     [...$("meter").children].forEach((m, i) => (m.style.background = i < n ? (i > 14 ? "var(--c7)" : "var(--c2)") : ""));
     $("load").textContent = (alive ? alive + " ringing" : "") + (load0 > 0.005 ? (alive ? ", " : "") + Math.round(load0 * 100) + "% cpu" : "");
@@ -3504,7 +2923,19 @@
       return b;
     };
     const metres = (v) => Math.abs(v).toFixed(1) + " m";
+    c.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const u = under(e);
+      stageMenu(e, u?.i !== undefined ? u : null);
+    });
     c.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      if (dropAt || swapAt >= 0) {
+        dropAt = null;
+        swapAt = -1;
+        libTitle();
+      }
       g = under(e);
       if (!g) return;
       view.held = true;
@@ -3530,7 +2961,7 @@
                   ? "your height. lift yourself above the drums, or go below them"
                   : u.what === "up"
                     ? "the height of " + seatName(S.seats[u.i]) + ". below the line it is under you, above it over your head"
-                    : seatName(S.seats[u.i]) + ". drag it anywhere around you, click to hear it",
+                    : seatName(S.seats[u.i]) + ". drag it anywhere around you, click to hear it, right-click for more. delete takes it away",
         );
         return;
       }
@@ -3592,7 +3023,14 @@
   }
   const LET = "asdfghjkl;";
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches?.("input") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.matches?.("input")) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && "zy".includes(e.key.toLowerCase()) && e.key) {
+      e.preventDefault();
+      settle();
+      $(e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo").click();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === " ") {
       e.preventDefault();
       if (e.repeat) return;
@@ -3602,7 +3040,13 @@
       return;
     }
     if (e.key === "Escape") {
-      $("elist").hidden = true;
+      if (over) closeBrowse();
+      closeMenu();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && !over && S.view === "sound" && !benchKeys()) {
+      e.preventDefault();
+      if (!e.repeat) removeDrum();
       return;
     }
     if (e.repeat) return;
@@ -3681,96 +3125,55 @@
     ),
   );
   $("vol").remove();
-  const step = (d) => {
-    const L = every(),
-      i = L.findIndex((e) => e[0] === S.name.replace(/ \*$/, ""));
-    load(L[(i + d + L.length) % L.length]);
+  const step1 = (d) => {
+    const L = browseList("e"),
+      i = L.findIndex((e) => e.n === strip(S.name));
+    L[(i + d + L.length) % L.length]?.use();
   };
-  $("eprev").onclick = () => step(-1);
-  $("enext").onclick = () => step(1);
-  $("ename").onclick = (e) => {
-    const b = $("elist");
-    if (!b.hidden) {
-      b.hidden = true;
-      return;
-    }
-    b.replaceChildren();
-    let g = null;
-    const fv = FAV.e.map((n) => every().find((q) => q[0] === n)).filter(Boolean);
-    for (const q of [...fv.map((q) => Object.assign([...q], { fav: true, q })), ...every()]) {
-      const h = q.fav ? "favourites" : own.includes(q) ? "yours" : q[1] || (g === "favourites" ? "the cultures of syntkiestra" : g);
-      if (h !== g) {
-        b.append(el("h3", "", h));
-        g = h;
-      }
-      const x = el("button", q[0] === strip(S.name) ? "on" : "", q[0]);
-      x.onclick = () => {
-        hushTaste();
-        load(q.q || q);
-        b.hidden = true;
-      };
-      star(x, "e", q[0]);
-      taste(x, () => tasteEnsemble(q.q || q));
-      b.append(x);
-      if (own.includes(q)) {
-        const z = el("i", "", "\u00d7");
-        z.title = "throw it away";
-        z.onclick = (e) => {
-          e.stopPropagation();
-          own.splice(own.indexOf(q), 1);
-          Host.keep("own", own);
-          x.remove();
-          say(q[0] + " is gone from the list");
-        };
-        x.append(z);
-      }
-    }
-    const r = R($("ename"));
-    b.hidden = false;
-    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
-    b.style.top = r.bottom + scrollY / Z.k + 4 + "px";
-  };
-  document.addEventListener("pointerdown", (e) => {
-    if (!e.target.closest("#elist,#ename")) $("elist").hidden = true;
-  });
+  $("eprev").onclick = () => step1(-1);
+  $("enext").onclick = () => step1(1);
+  $("ename").onclick = () => browse("e");
   /* keep it under a name */
   let asked = null;
-  function askName(from, was, then) {
+  /* ok: the word on the button. note: what is said about a name while it is typed */
+  function askName(from, was, then, ok = "ok", note) {
     const b = $("nbox"),
       r = R(from);
     if (!b.hidden && asked?.from === from) {
       b.hidden = true;
       return;
     }
-    asked = { from, then };
+    asked = { from, then, note };
+    $("nok").textContent = ok;
     $("nin").value = was;
     b.hidden = false;
     b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
     b.style.top = Math.min(r.bottom + 4, innerHeight / Z.k - 60) + scrollY / Z.k + "px";
     $("nin").focus();
     $("nin").select();
+    noteName();
   }
+  const noteName = () => {
+    const t = asked?.note?.($("nin").value.trim().toLowerCase().slice(0, 32)) || "";
+    $("nnote").textContent = t;
+    $("nnote").hidden = !t;
+  };
+  $("nin").oninput = noteName;
   const named1 = () => {
     const nm = $("nin").value.trim().toLowerCase().slice(0, 32);
     if (!nm) return;
     $("nbox").hidden = true;
     asked?.then(nm);
   };
-  $("save").onclick = () => {
-    let n = 1;
-    while (own.some((o) => o[0] === "mine " + n)) n++;
-    const now = strip(S.name);
-    askName($("save"), own.some((o) => o[0] === now) ? now : "mine " + n, keepAs);
-  };
+  $("save").onclick = () => saveAs("e", $("save"), strip(S.name), keepAs);
   const keepAs = (nm) => {
-    if (ENS.some((e) => e[0] === nm)) nm += " 2";
     S.name = nm;
     const e = [
         nm,
         "yours",
         S.seats.map((s) => [s.id, s.n, s.a / 65.9, s.d, { a: s.a, h: s.h, o: s.o }]),
         null,
-        { ...JSON.parse(snap()), base: null },
+        { ...JSON.parse(snap()), base: null, pats: undefined, pt: undefined, bpm: undefined, swing: undefined, fill: undefined, density: undefined },
       ],
       i = own.findIndex((o) => o[0] === nm);
     if (i >= 0) own[i] = e;
@@ -3778,8 +3181,8 @@
     const kept = Host.keep("own", own);
     say(
       kept
-        ? "kept as " + nm + " with all its settings, " + (Host.on ? "for every project" : "in this browser")
-        : "kept as " + nm + " until you close the page",
+        ? "saved as " + nm + " with all its settings, " + (Host.on ? "for every project" : "in this browser")
+        : "saved as " + nm + " until you close the page",
     );
     $("ename").textContent = nm;
     setBase();
@@ -3795,7 +3198,7 @@
     if (!e.target.closest("#nbox") && !asked?.from.contains(e.target)) $("nbox").hidden = true;
   });
   $("rand").onclick = () => {
-    const ids = Object.keys(D),
+    const ids = shelfIds(),
       pick = () => ids[(Math.random() * ids.length) | 0],
       n = 3 + ((Math.random() * 3) | 0),
       got = new Set();
@@ -3890,7 +3293,8 @@
     };
   /* a lane belongs to a drum by its number and to a stroke by what kind it is. with other drums on the stage it finds its nearest relatives */
   const madeOf = (i) => S.seats[i].stroke || S.seats[i].id,
-    newLane = (i, k, n) => ({ s: S.seats[i].o, k, r: strokes(i)[k].role, of: madeOf(i), n, st: Array(n).fill(null) }),
+    /* rate: steps in one beat. push: how much earlier or later, in steps */
+    newLane = (i, k, n, rate) => ({ s: S.seats[i].o, k, r: strokes(i)[k].role, of: madeOf(i), n, rate, push: 0, st: Array(n).fill(null) }),
     laneAt = (l) => {
       const i = seatAt(l.s);
       if (i >= 0) return i;
@@ -3898,177 +3302,6 @@
       return by[l.s % by.length];
     },
     laneStroke = (l, i) => (!l.of || l.of === madeOf(i) ? Math.min(l.k, strokes(i).length - 1) : roleOf(i, l.r, ...(alt[l.r] || [])));
-  function ownPattern() {
-    const o = S.own,
-      per = o.per,
-      at = (x) => x / per;
-    return {
-      bpm: S.bpm,
-      lanes: o.lanes.map((l) => {
-        const i = laneAt(l),
-          k = laneStroke(l, i);
-        return {
-          len: l.n / per,
-          step: 1 / per,
-          grid: per % 2 === 0 ? 2 / per : 0,
-          hits: l.st
-            .slice(0, l.n)
-            .flatMap((q, j) => {
-              if (!q) return [];
-              let t = at(j + (q[3] || 0));
-              if (t < 0) t += l.n / per;
-              return [[t, i, k, q[0], q[2] || 0, q[1], 0]];
-            })
-            .sort((a, b) => a[0] - b[0]),
-        };
-      }),
-    };
-  }
-  function toOwn() {
-    const w = find(S.rh),
-      q = parts(w),
-      per = PER[w[4]],
-      p = pattern();
-    const L = new Map();
-    for (const h of p.lanes[0].hits) {
-      if (h[5] < 1) continue;
-      const id = h[1] + "." + h[2],
-        i = Math.round(h[0] * per) % q.len;
-      if (!L.has(id)) L.set(id, newLane(h[1], h[2], q.len));
-      L.get(id).st[i] = [+Math.min(1, h[3]).toFixed(2), 1, h[4], +(h[0] * per - Math.round(h[0] * per)).toFixed(3)];
-    }
-    S.own = { name: "after " + S.rh, per, lanes: [...L.values()].slice(0, 16) };
-    lane = 0;
-    ownUI();
-    replay();
-    touched();
-  }
-  let lane = 0,
-    layer = 0,
-    edB = null;
-  const blank = () => ({ name: "my own", per: 4, lanes: S.seats.slice(0, 6).map((_, i) => newLane(i, 0, 16)) });
-  const LX = 112;
-  const edGeo = () => {
-    const r = R($("ed")),
-      n = Math.max(1, S.own.lanes.length),
-      lh = Math.min(28, (r.height - 4) / n),
-      mx = Math.max(4, ...S.own.lanes.map((l) => l.n));
-    return { W: r.width, H: r.height, n, lh, mx, cw: (r.width - LX - 4) / mx };
-  };
-  function drawEd() {
-    const f = fit($("ed"));
-    if (!f || !S.own) return;
-    const { g } = f,
-      { W, lh, mx, cw } = edGeo(),
-      o = S.own;
-    o.lanes.forEach((l, j) => {
-      const y = 2 + j * lh,
-        si = laneAt(l),
-        c = col(si),
-        on = j === lane;
-      if (on) {
-        g.fillStyle = "#33373a";
-        g.fillRect(0, y, W, lh - 1);
-      }
-      g.fillStyle = c;
-      g.fillRect(0, y + lh / 2 - 4, 7, 7);
-      g.fillStyle = on ? "#eeeeec" : "#9a9ea1";
-      let nm = strokes(si)[laneStroke(l, si)].n.toLowerCase();
-      while (nm.length > 3 && g.measureText(nm).width > LX - 24) nm = nm.slice(0, -1);
-      g.fillText(nm, 13, y + lh / 2 + 4);
-      const now = S.playing && beat >= 0 ? Math.floor((((beat * o.per) % l.n) + l.n) % l.n) : -1;
-      for (let i = 0; i < l.n; i++) {
-        const x = LX + i * cw,
-          q = l.st[i];
-        g.fillStyle = i === now ? "#5a5f63" : i % o.per === 0 ? "#45494c" : "#393d40";
-        g.fillRect(x, y + 1, Math.max(1, cw - 2), lh - 3);
-        if (q) {
-          const v = layer === 1 ? q[1] : q[0],
-            h = Math.max(3, (lh - 5) * Math.min(1, v));
-          g.globalAlpha = layer === 1 ? 1 : 0.45 + 0.55 * q[1];
-          g.fillStyle = i === now ? "#eeeeec" : c;
-          const s = (q[3] || 0) * cw;
-          g.fillRect(x + 1 + s, y + lh - 3 - h, Math.max(1, cw - 4), h);
-          g.globalAlpha = 1;
-          if (q[2]) {
-            g.fillStyle = "#eeeeec";
-            for (let k = 0; k < q[2]; k++) g.fillRect(x + 2 + k * 4, y + 3, 2.5, 2.5);
-          }
-        }
-      }
-    });
-  }
-  {
-    const c = $("ed");
-    let d = null;
-    const at = (e) => {
-      const r = R(c),
-        G = edGeo(),
-        j = Math.floor((PY(e) - r.top - 2) / G.lh),
-        i = Math.floor((PX(e) - r.left - LX) / G.cw);
-      return { j, i, G };
-    };
-    c.addEventListener("pointerdown", (e) => {
-      const { j, i } = at(e),
-        l = S.own?.lanes[j];
-      if (!l) return;
-      lane = j;
-      edUI();
-      if (i < 0) {
-        const si = laneAt(l);
-        pickSeat(si);
-        strike(si, laneStroke(l, si), 0.75);
-        return;
-      }
-      if (i >= l.n) return;
-      c.setPointerCapture(e.pointerId);
-      const was = l.st[i];
-      d = { j, i, y: PY(e), was: was && was.slice(), moved: false, paint: !was, seen: new Set([i]) };
-      if (!was) {
-        l.st[i] = [0.75, 1, 0, 0];
-        const si = laneAt(l);
-        if (!S.playing) strike(si, laneStroke(l, si), 0.75);
-      } else if (layer === 2) {
-        was[2] = ((was[2] || 0) + 1) % 4;
-        d.moved = true;
-      }
-      replay();
-    });
-    c.addEventListener("pointermove", (e) => {
-      if (!d) return;
-      const l = S.own.lanes[d.j],
-        { i } = at(e);
-      if (i !== d.i && i >= 0 && i < l.n && d.paint && Math.abs(PY(e) - d.y) < 14) {
-        if (!d.seen.has(i)) {
-          d.seen.add(i);
-          if (!l.st[i]) l.st[i] = [0.75, 1, 0, 0];
-          replay();
-        }
-        return;
-      }
-      if (d.seen.size > 1) return;
-      const dy = d.y - PY(e);
-      if (Math.abs(dy) < 4 && !d.moved) return;
-      d.moved = true;
-      const q = l.st[d.i];
-      if (!q || layer === 2) return;
-      const k = layer === 1 ? 1 : 0,
-        v0 = d.was ? d.was[k] : k ? 1 : 0.75;
-      q[k] = +clamp(v0 + dy / 90, 0.05, 1).toFixed(2);
-      say((k ? "how likely: " : "how hard: ") + pc(q[k]));
-      replay();
-    });
-    const up = () => {
-      if (d && !d.moved && d.was) {
-        S.own.lanes[d.j].st[d.i] = null;
-        replay();
-      }
-      d = null;
-      touched();
-    };
-    c.addEventListener("pointerup", up);
-    c.addEventListener("pointercancel", up);
-  }
   function slash(box, list, get, set, help) {
     const w = el("span", "slash");
     if (help) w.dataset.i = help;
@@ -4091,194 +3324,8 @@
     up();
     return up;
   }
-  function edUI() {
-    edB?.();
-    drawEd();
-  }
-  {
-    const c = $("edctl"),
-      ups = [];
-    ups.push(
-      slash(
-        c,
-        [
-          ["how hard", 0],
-          ["how likely", 1],
-          ["before it", 2],
-        ],
-        () => layer,
-        (v) => {
-          layer = v;
-          drawEd();
-        },
-        "what a drag up or down changes. before it: click a stroke for a flam, a drag or a ruff",
-      ),
-    );
-    ups.push(
-      slash(
-        c,
-        [
-          ["2", 2],
-          ["3", 3],
-          ["4", 4],
-          ["6", 6],
-        ],
-        () => S.own?.per,
-        (v) => {
-          S.own.per = v;
-          replay();
-        },
-        "steps in one beat",
-      ),
-    );
-    ups.push(
-      hbar(
-        c,
-        "steps",
-        "--c8",
-        () => ((S.own?.lanes[lane]?.n || 16) - 1) / 47,
-        (x) => {
-          const l = S.own?.lanes[lane];
-          if (!l) return;
-          l.n = Math.round(1 + x * 47);
-          while (l.st.length < l.n) l.st.push(null);
-          replay();
-        },
-        () => S.own?.lanes[lane]?.n || "",
-        "how long the chosen lane is. lanes of different lengths shift against each other",
-      ),
-    );
-    const B = (n, h, f) => {
-      const b = el("button", "chip", n);
-      b.dataset.i = h;
-      b.onclick = f;
-      c.append(b);
-      return b;
-    };
-    B("add lane", "a new lane for the chosen drum", () => {
-      if (S.own.lanes.length >= 16) return;
-      const i = S.sel,
-        used = S.own.lanes.filter((l) => laneAt(l) === i).map((l) => laneStroke(l, i)),
-        k = strokes(i).findIndex((_, q) => !used.includes(q)),
-        n = S.own.lanes[lane]?.n || 16;
-      S.own.lanes.push(newLane(i, Math.max(0, k), n));
-      lane = S.own.lanes.length - 1;
-      edUI();
-      touched();
-    });
-    B("remove lane", "take the chosen lane out", () => {
-      if (S.own.lanes.length < 2) return;
-      S.own.lanes.splice(lane, 1);
-      lane = Math.max(0, lane - 1);
-      edUI();
-      replay();
-      touched();
-    });
-    B("clear", "empty all lanes", () => {
-      for (const l of S.own.lanes) l.st.fill(null);
-      edUI();
-      replay();
-      touched();
-    });
-    const rec = B("play it in", "while the rhythm plays, everything you play by hand is written into it, with your timing", () => {
-      S.rec = !S.rec;
-      rec.classList.toggle("on", S.rec);
-      if (S.rec && !S.playing) toggle(true);
-    });
-    edB = () => {
-      ups.forEach((f) => f());
-    };
-  }
-  function ownUI() {
-    const o = !!S.own;
-    $("steps").hidden = o;
-    $("rstory").hidden = o;
-    $("ed").hidden = !o;
-    $("edctl").hidden = !o;
-    if (o) {
-      $("rname").textContent = S.own.name;
-      $("rmeta").textContent = "yours";
-      for (const b of $("rlist").querySelectorAll("button[data-n]")) b.classList.remove("on");
-    }
-    $("toown").textContent = o ? "leave it" : "change it";
-    $("blank").hidden = o;
-    $("rkeep").hidden = !o;
-    for (const x of document.querySelectorAll(".wonly")) x.hidden = o;
-    edUI();
-    if (!o) drawSteps();
-  }
-  {
-    const c = $("rctl"),
-      b = el("button", "chip", "change it");
-    b.id = "toown";
-    b.dataset.i = "turn this rhythm into a pattern of your own, with a lane for every stroke";
-    b.onclick = () => {
-      if (S.own) {
-        leaveOwn();
-        rhythm(S.rh, true);
-        ownUI();
-        fitsUI();
-        touched();
-      } else {
-        toOwn();
-        fitsUI();
-      }
-    };
-    const e = el("button", "chip", "empty one");
-    e.id = "blank";
-    e.dataset.i = "start a pattern of your own from nothing";
-    e.onclick = () => {
-      leaveOwn();
-      S.own = blank();
-      lane = 0;
-      ownUI();
-      fitsUI();
-      replay();
-      touched();
-    };
-    const k = el("button", "chip", "keep");
-    k.id = "rkeep";
-    k.style.color = "var(--c1)";
-    k.dataset.i = "keep this rhythm under a name of yours. it stays in the list, for every ensemble and every project";
-    k.onclick = () =>
-      askName(
-        k,
-        RYS.some((q) => q.name === S.own.name) ? S.own.name : S.own.name.startsWith("after ") || S.own.name === "my own" ? "" : S.own.name,
-        (n) => {
-          S.own.name = n;
-          const q = { name: n, per: S.own.per, lanes: clone(S.own.lanes), bpm: Math.round(S.bpm * 10) / 10, swing: S.swing },
-            i = RYS.findIndex((x) => x.name === n);
-          if (i >= 0) RYS[i] = q;
-          else RYS.push(q);
-          if (S.shelf && sameLanes(S.shelf, q)) S.shelf = null;
-          const ok = Host.keep("rhythms", RYS);
-          ownUI();
-          fitsUI();
-          touched();
-          say(ok ? "kept as " + n + (Host.on ? ", for every project" : ", in this browser") : "kept as " + n + " until you close the page");
-        },
-      );
-    c.append(b, e, k);
-  }
   let beatAt = 0;
-  function wrote(o, k, v, when) {
-    const i = seatAt(o);
-    if (!S.rec || !S.playing || !S.own || when < 0 || i < 0 || !strokes(i)[k]) return;
-    let l = S.own.lanes.find((l) => laneAt(l) === i && laneStroke(l, i) === k);
-    if (!l) {
-      if (S.own.lanes.length >= 16) return;
-      l = newLane(i, k, S.own.lanes[0]?.n || 16);
-      S.own.lanes.push(l);
-    }
-    const x = (when * S.own.per) % l.n,
-      j = Math.round(x);
-    l.st[j % l.n] = [+v.toFixed(2), 1, S.orn < 4 ? S.orn : 0, +clamp(x - j, -0.5, 0.5).toFixed(3)];
-    rebuild();
-    edUI();
-    touched();
-  }
-
-  /* ---------- tuning ---------- */
+  /* ---------- names of notes ---------- */
   const NOTE = ["c", "c♯", "d", "e♭", "e", "f", "f♯", "g", "a♭", "a", "b♭", "b"],
     noteOf = (hz) => {
       const m = 69 + 12 * Math.log2(hz / 440),
@@ -4286,161 +3333,6 @@
         c = Math.round((m - r) * 100);
       return NOTE[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1) + (Math.abs(c) > 3 ? " " + (c > 0 ? "+" : "−") + Math.abs(c) : "");
     };
-  {
-    const box = $("tutile"),
-      t = el("div", "tile"),
-      lb = el("div", "lb");
-    lb.append(el("span", "dot"), "in tune");
-    const bar = el("div", "bar"),
-      i = el("i"),
-      v = el("div", "v");
-    bar.style.height = "170px";
-    bar.append(i);
-    t.style.setProperty("--c", "var(--c4)");
-    t.append(lb, bar, v, el("div", "k", "drums to song"));
-    t.tabIndex = 0;
-    t.setAttribute("role", "slider");
-    t.setAttribute("aria-label", "in tune");
-    t.dataset.i = "how far every drum that has a note is pulled to the nearest note of the scale. at zero they stay as they are";
-    const set = (x) => {
-      S.tun.on = x < 0.02 ? 0 : x;
-      sync();
-      tuUI();
-      rebuild();
-    };
-    t.addEventListener("pointerdown", (e) => drag(e, () => S.tun.on, set));
-    t.addEventListener("dblclick", () => set(0));
-    ctl(t, { name: "in tune", get: () => S.tun.on, set, text: () => pc(S.tun.on), home: () => set(0) });
-    t.addEventListener("keydown", (e) => {
-      const d = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[e.key];
-      if (d) {
-        e.preventDefault();
-        e.stopPropagation();
-        set(clamp(S.tun.on + d, 0, 1));
-      }
-    });
-    box.append(t);
-    NOTE.forEach((n, k) => {
-      const b = el("button", "", n);
-      b.dataset.i = "the first note of the scale";
-      b.onclick = () => {
-        S.tun.root = k;
-        if (!S.tun.on) S.tun.on = 1;
-        tuUI();
-        rebuild();
-      };
-      $("roots").append(b);
-    });
-    const scUI = () => {
-      const b = $("scales");
-      b.replaceChildren();
-      let g = "";
-      SCALES.forEach((c, k) => {
-        if (c[2] !== g) {
-          g = c[2];
-          b.append(el("h3", "", g));
-        }
-        const x = el("button", "", c[0]);
-        x.append(el("small", "", c[1].length + (c[1].length === 1 ? " note" : " notes")));
-        x.v = k;
-        x.onclick = () => {
-          S.tun.scale = k;
-          if (!S.tun.on) S.tun.on = 1;
-          tuUI();
-          rebuild();
-        };
-        b.append(x);
-      });
-    };
-    scUI();
-    const by = el("button", "chip", "play notes");
-    by.dataset.i = "the keyboard plays the chosen drum as notes. with several players, each takes the next note on a drum of their own";
-    by.onclick = () => {
-      S.tun.byNote = !S.tun.byNote;
-      tuUI();
-      drawKeys();
-      touched();
-    };
-    const sc = el("label", "chip", "scala file");
-    sc.dataset.i = "read a scale from a .scl file";
-    const f = el("input");
-    f.type = "file";
-    f.accept = ".scl,text/plain";
-    f.hidden = true;
-    sc.append(f);
-    f.onchange = async () => {
-      const x = f.files[0];
-      f.value = "";
-      if (!x) return;
-      const c = readScala(await x.text());
-      if (!c) {
-        say("that is not a scala file");
-        return;
-      }
-      SCALES = SCALES.filter((q) => q[2] !== "from a file");
-      SCALES.push([c.name || x.name.replace(/\.scl$/i, ""), c.steps, "from a file"]);
-      S.tun.scala = SCALES.at(-1);
-      S.tun.scale = SCALES.length - 1;
-      if (!S.tun.on) S.tun.on = 1;
-      scUI();
-      tuUI();
-      rebuild();
-      touched();
-    };
-    $("tuctl").append(by, sc);
-    window.__scUI = scUI;
-    const tuUI = () => {
-      i.style.height = S.tun.on * 100 + "%";
-      v.textContent = S.tun.on ? pc(S.tun.on) : "as they are";
-      t.setAttribute("aria-valuetext", v.textContent);
-      [...$("roots").children].forEach((b, k) => b.classList.toggle("on", S.tun.on > 0 && k === S.tun.root));
-      for (const b of $("scales").querySelectorAll("button")) b.classList.toggle("on", S.tun.on > 0 && b.v === S.tun.scale);
-      by.classList.toggle("on", S.tun.byNote);
-      const L = $("lands");
-      L.replaceChildren();
-      S.seats.forEach((s, k) => {
-        const r = el("button", "st" + (k === S.sel ? " on" : ""));
-        r.style.setProperty("--c", COL[s.o]);
-        const o = [];
-        skinOf(s).b.forEach((_, b) => {
-          if (!sung(s, b)) return;
-          const h = lowOf(s, b);
-          o.push(noteOf(h * (S.tun.on ? (land(h) / h) ** S.tun.on : 1)));
-        });
-        r.append(el("span", "sq"), seatName(s), el("small", "", o.length ? o.join(", ") : "no note of its own"));
-        r.onclick = () => {
-          pickSeat(k);
-          strike(k, 0, 0.75);
-        };
-        L.append(r);
-      });
-    };
-    PAGEUI.tuning = tuUI;
-    extraUI.push(tuUI);
-  }
-  function readScala(t) {
-    const L = t.split(/\r?\n/).filter((l) => !l.startsWith("!"));
-    if (L.length < 3) return null;
-    const n = parseInt(L[1]);
-    if (!(n > 0 && n <= 128)) return null;
-    const c = [0];
-    for (const l of L.slice(2, 2 + n)) {
-      const q = l.trim().split(/\s+/)[0];
-      if (!q) return null;
-      let v;
-      if (q.includes(".")) v = parseFloat(q);
-      else if (q.includes("/")) {
-        const [a, b] = q.split("/").map(Number);
-        v = 1200 * Math.log2(a / b);
-      } else v = 1200 * Math.log2(+q);
-      if (!isFinite(v)) return null;
-      c.push(v);
-    }
-    if (Math.abs(c.at(-1) - 1200) > 1) return null;
-    c.pop();
-    return { name: L[0].trim().toLowerCase().slice(0, 40), steps: c.sort((a, b) => a - b) };
-  }
-
   /* ---------- motion ---------- */
   const BEATS = [0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32],
     bt = (x) => (x < 1 ? { 0.125: "1/32", 0.25: "1/16", 0.5: "1/8", 0.75: "dotted 1/8" }[x] || x : x === 1 ? "1 beat" : x + " beats"),
@@ -4449,19 +3341,19 @@
     sec = (v) => (v < 1 ? Math.round(v * 1000) + " ms" : v.toFixed(1) + " s");
   const KIND = [
     null,
-    ["wave", "goes round and round, with the song or over again from every stroke", [0, 2, 0], [["one turn", 1, ...inB, bt]]],
-    ["drift", "wanders by itself and never repeats", [2], [["pace", 0, ...lg(0.05, 20), sec]]],
+    ["lfo", "goes round and round, with the song or over again from every stroke", [0, 2, 0], [["rate", 1, ...inB, bt]]],
+    ["drift", "wanders by itself and never repeats", [2], [["speed", 0, ...lg(0.05, 20), sec]]],
     [
       "steps",
       "a row of heights, drawn by you",
       [8, 0.5],
       [
-        ["how many", 0, (v) => (v - 1) / 15, (x) => Math.round(1 + x * 15), (v) => v],
-        ["each", 1, ...inB, bt],
+        ["steps", 0, (v) => (v - 1) / 15, (x) => Math.round(1 + x * 15), (v) => v],
+        ["step length", 1, ...inB, bt],
       ],
     ],
     [
-      "follow",
+      "follower",
       "goes where another drum goes: louder there is more here",
       [0, 0.2],
       [
@@ -4472,15 +3364,15 @@
           (x) => S.seats[Math.round(x * (S.seats.length - 1))].o,
           (v) => (seatAt(v) < 0 ? "none" : seatName(S.seats[seatAt(v)])),
         ],
-        ["fade", 1, ...lg(0.01, 3), sec],
+        ["release", 1, ...lg(0.01, 3), sec],
       ],
     ],
-    ["touch", "how hard the last stroke was", [], []],
-    ["dice", "something new for every stroke", [], []],
-    ["fall", "jumps up at every stroke and falls again", [0.3], [["time", 0, ...lg(0.02, 6), sec]]],
-    ["rise", "climbs over some beats, then starts again", [16], [["over", 0, ...inB, bt]]],
+    ["velocity", "how hard the last stroke was", [], []],
+    ["random", "something new for every stroke", [], []],
+    ["envelope", "jumps up at every stroke and falls again", [0.3], [["decay", 0, ...lg(0.02, 6), sec]]],
+    ["ramp", "climbs over some beats, then starts again", [16], [["length", 0, ...inB, bt]]],
     ["pressure", "how hard you press the key", [], []],
-    ["wheel", "the mod wheel. it still sets how hard the rhythm is played", [], []],
+    ["mod wheel", "it still sets how hard the rhythm is played", [], []],
   ];
   let msel = 0;
   const newMod = (k) => ({ k, v: KIND[k][2].slice(), pt: k === 3 ? [1, -0.4, 0.3, -1, 0.7, 0, -0.6, 0.4, 1, -0.4, 0.3, -1, 0.7, 0, -0.6, 0.4] : [] });
@@ -4548,11 +3440,11 @@
         slash(
           C,
           [
-            ["round", 0],
-            ["pointed", 1],
-            ["rising", 2],
-            ["falling", 3],
-            ["on and off", 4],
+            ["sine", 0],
+            ["triangle", 1],
+            ["saw up", 2],
+            ["saw down", 3],
+            ["square", 4],
           ],
           () => m.v[0],
           (v) => {
@@ -4839,7 +3731,7 @@
         T.append(b);
       }
       T.append(el("h3", "", "or only the chosen drum, to"));
-      for (const id in D) {
+      for (const id of shelfIds()) {
         const b = el("button", "", D[id].n);
         b.d = id;
         b.onclick = () => {
@@ -4948,7 +3840,7 @@
     };
     const s = () => S.seats[S.sel] || {};
     vt(
-      "around",
+      "direction",
       "--c1",
       "the drum",
       -180,
@@ -4990,7 +3882,7 @@
       40,
     );
     vt(
-      "loudness",
+      "volume",
       "--c1",
       "the drum",
       -24,
@@ -5336,27 +4228,27 @@
       S.bpm = Math.round(T.bpm * 10) / 10;
       S.fill = 0;
       S.swing = 0;
+      S.density = 1;
       S.p.human = 0;
       const per = T.g,
         n = Math.min(192, Math.round(T.n * per));
-      S.own = { name, per, lanes: [] };
+      const P1 = Object.assign(S.pats[S.pt], newPat());
+      P1.own = { name, per, lanes: [] };
       G.forEach((q, g) => {
         if (m[g] === undefined) return;
-        const l = newLane(m[g], 0, n);
+        const l = newLane(m[g], 0, n, per);
         for (const i of q) {
           const p = ((((on[i].t - on[0].t) / 48000) * T.bpm) / 60) * per,
             j = Math.round(p),
             v = clamp(0.95 * (lv[i] / top) ** 0.645, 0.08, 1);
           if (j >= n) continue;
-          if (!l.st[j] || l.st[j][0] < v) l.st[j] = [+v.toFixed(2), 1, 0, +(p - j).toFixed(3)];
+          if (!l.st[j] || l.st[j].v[0] < v) l.st[j] = step(+v.toFixed(2), { t: +(p - j).toFixed(3) });
         }
-        S.own.lanes.push(l);
+        P1.own.lanes.push(l);
       });
-      lane = 0;
       scopeUI();
       all();
-      bpmUp?.();
-      ownUI();
+      bpmUp();
       leUI();
       touched();
       $("d2t").textContent =
@@ -5365,7 +4257,7 @@
         G.length +
         (G.length === 1 ? " drum, " : " drums, ") +
         Math.round(T.bpm) +
-        " bpm. press play, or open rhythm to change it. it keeps the timing of the loop, so human is at 0";
+        " bpm. press play, or open the sequencer to change it. it keeps the timing of the loop, so humanize is at 0";
     } catch (e) {
       window.__why2 = String((e && e.stack) || e);
       $("d2t").textContent = "no strokes found in that. a short loop of drums alone works best";
@@ -5419,7 +4311,7 @@
   function leUI() {
     const b = $("learned");
     b.replaceChildren();
-    if (!LEARN.length) b.append(el("p", "hd", "nothing yet. taught drums appear here and in the ensemble page, under yours"));
+    if (!LEARN.length) b.append(el("p", "hd", "nothing yet. they appear here and in every list of drums, under yours"));
     for (const id of LEARN) {
       const x = el("button", "", D[id].n);
       x.append(el("small", "", D[id].s.length > 3 && D[id].b.length === 1 ? "one stroke" : D[id].b.length + " strokes"));
@@ -5440,8 +4332,8 @@
     $("tectl").hidden = !LEARN.length;
   }
   {
-    const f = el("button", "chip", "forget the chosen one");
-    f.dataset.i = "forget the chosen drum, if it was taught. it has to leave the stage first";
+    const f = el("button", "chip", "delete the chosen one");
+    f.dataset.i = "delete the drum that is chosen on the stage, if it is one of yours";
     f.onclick = () => {
       const id = S.seats[S.sel].id;
       if (!LEARN.includes(id)) {
@@ -5475,7 +4367,7 @@
   const pickR = (a) => a[(Math.random() * a.length) | 0],
     rn = (a, b) => a + Math.random() * (b - a);
   function idea() {
-    const ids = Object.keys(D),
+    const ids = shelfIds(),
       skins = ids.filter((i) => !D[i].b[0].kind || Math.random() < 0.35),
       own = {},
       w = [];
@@ -5486,11 +4378,11 @@
       }
     };
     const one = (s) => {
-      const q = { id: s.id, skin: s.skin, stroke: s.stroke, extra: s.extra, tune: s.tune || 0 };
+      const q = { id: s.id, skin: s.skin, stroke: s.stroke, extra: s.extra, coarse: s.coarse || 0 };
       if (Math.random() < 0.5) q.skin = pickR(skins);
       if (Math.random() < 0.45) q.stroke = pickR(ids);
       if (Math.random() < 0.25) q.extra = pickR(ids.filter((i) => D[i].wn || D[i].jn));
-      if (Math.random() < 0.5) q.tune = clamp(Math.round((s.tune || 0) + rn(-9, 9)), -12, 12);
+      if (Math.random() < 0.5) q.coarse = clamp(Math.round((s.coarse || 0) + rn(-9, 9)), -12, 12);
       for (const k of ["skin", "stroke", "extra"]) if (q[k] === q.id || q[k] === undefined) delete q[k];
       return q;
     };
@@ -5520,7 +4412,7 @@
     if (own.char > 0.55) o.push(KINDS[own.kind][0] + " synth, " + LAYERS[own.layer][0]);
     e("ring", "short", "ringing");
     for (const k of ["drive", "crush", "spring"]) if (own[k]) o.push(k);
-    if (q?.tune) o.push((q.tune > 0 ? "+" : "") + q.tune + " semitones");
+    if (q?.coarse) o.push((q.coarse > 0 ? "+" : "") + q.coarse + " semitones");
     return o.join(", ") || "nothing else changed";
   };
   const show40 = (L) => L.map((r) => r.map((v) => v));
@@ -5723,8 +4615,8 @@
             ? D[q.skin || q.id].n
             : c.seats.filter(
                 (s, k) =>
-                  JSON.stringify([s.skin, s.stroke, s.extra, s.tune]) !==
-                  JSON.stringify([S.seats[k]?.skin, S.seats[k]?.stroke, S.seats[k]?.extra, S.seats[k]?.tune]),
+                  JSON.stringify([s.skin, s.stroke, s.extra, s.coarse]) !==
+                  JSON.stringify([S.seats[k]?.skin, S.seats[k]?.stroke, S.seats[k]?.extra, S.seats[k]?.coarse]),
               ).length + " drums changed",
         ),
       );
@@ -5767,7 +4659,7 @@
   /* ---------- memory: undo, a and b ---------- */
   const inSong = () => Host.on && !Host.info.alone; // the tempo belongs to the song
   const KEEP = [
-      ...["name", "seats", "sel", "p", "rh", "bpm", "who", "lilt", "fill", "swing", "own", "shelf", "mods", "links", "morph", "tun", "you"],
+      ...["name", "seats", "sel", "p", "pats", "pt", "bpm", "fill", "swing", "density", "wild", "mods", "links", "morph", "you"],
       ...["keys", "lock", "base", "work"],
     ],
     snap = () => {
@@ -5785,20 +4677,23 @@
     tt = 0;
   function touched() {
     clearTimeout(tt);
-    tt = setTimeout(() => {
-      if (S.__b) return;
-      const n = snap();
-      if (n === cur) return;
-      if (cur) {
-        past.push(cur);
-        if (past.length > 120) past.shift();
-        future = [];
-      }
-      cur = n;
-      unUI();
-      marks();
-      if (Host.on) Host.send({ snap: n, page: S.page });
-    }, 220);
+    tt = setTimeout(settle, 220);
+  }
+  /* what changed since the last step becomes a step of its own */
+  function settle() {
+    clearTimeout(tt);
+    if (S.__b) return;
+    const n = snap();
+    if (n === cur) return;
+    if (cur) {
+      past.push(cur);
+      if (past.length > 120) past.shift();
+      future = [];
+    }
+    cur = n;
+    unUI();
+    marks();
+    if (Host.on) Host.send({ snap: n, page: (S.view === "seq" ? "seq:" : "") + S.page });
   }
   const unUI = () => {
     $("undo").disabled = !past.length;
@@ -5809,6 +4704,7 @@
     let fresh = false;
     for (const q of o.drums || [])
       if (Array.isArray(q) && !D[q[0]]) {
+        q[1].n = freeName("d", q[1].n);
         putLearned(q);
         fresh = true;
       }
@@ -5818,7 +4714,25 @@
     }
     /* before there were places, the decay was in seconds */
     if (o.p && !("place" in o.p) && o.p.decay) o.p.decay = clamp(o.p.decay / 2.2, 0.1, 4);
+    /* before there were four patterns there was one rhythm */
+    if (!o.pats && (o.rh || o.own)) {
+      o.pats = [newPat("Maqsum"), newPat(), newPat(), newPat()];
+      Object.assign(o.pats[0], { rh: o.rh || "Maqsum", own: o.own || null, lilt: o.lilt ?? true });
+      o.pt = 0;
+    }
     for (const k of KEEP) if (k in o && (k !== "bpm" || !inSong())) S[k] = o[k];
+    while (S.pats.length < 4) S.pats.push(newPat());
+    for (const q of S.pats) {
+      if (q.rh && !WORLD.some((w) => w[0] === q.rh)) q.rh = q.own ? null : "Maqsum";
+      if (q.own) lanesUp(q.own);
+    }
+    if (!(S.pt >= 0 && S.pt < 4)) S.pt = 0;
+    S.density ??= 1;
+    /* before coarse and fine there was one number, and a scale for everybody, which is gone */
+    for (const q of S.seats) {
+      if (q.tune) q.coarse = q.tune;
+      delete q.tune;
+    }
     S.you = { x: 0, y: 0, z: 0, turn: 0, ...(S.you || {}) };
     for (const q of S.seats)
       if (q.a === undefined) {
@@ -5826,7 +4740,6 @@
         q.h ??= 0;
         delete q.x;
       }
-    S.shelf ??= null;
     S.lock ??= {};
     S.keys ??= "octaves";
     S.seats = S.seats.filter((s) => D[s.id] && (!s.skin || D[s.skin]) && (!s.stroke || D[s.stroke]) && (!s.extra || D[s.extra]));
@@ -5834,23 +4747,12 @@
     numbered(S.seats);
     if (!S.base) setBase();
     for (const k in P) if (S.p[k] === undefined) S.p[k] = P[k][3];
-    if (S.tun.scala) {
-      SCALES = SCALES.filter((q) => q[2] !== "from a file");
-      SCALES.push(S.tun.scala);
-      window.__scUI();
-    }
-    S.tun.scale = Math.min(S.tun.scale, SCALES.length - 1);
-    S.sel = Math.min(S.sel, S.seats.length - 1);
-    lane = 0;
-    if (!S.own) S.rec = false;
-    rhythm(S.rh, true);
-    ownUI();
-    scopeUI();
     all();
     for (const f of barsUp) f();
     PAGEUI[S.page]?.();
   }
   $("undo").onclick = () => {
+    settle();
     if (!past.length) return;
     future.push(cur);
     cur = past.pop();
@@ -5858,6 +4760,7 @@
     unUI();
   };
   $("redo").onclick = () => {
+    settle();
     if (!future.length) return;
     past.push(cur);
     cur = future.pop();
@@ -5919,9 +4822,9 @@
             spring: "effects",
             back: "effects",
             backLen: "effects",
-            rattle: "life",
-            ring: "life",
-            answer: "life",
+            rattle: "shape",
+            ring: "shape",
+            answer: "shape",
             tex: "life",
             pace: "life",
             together: "life",
@@ -5936,8 +4839,8 @@
             tone: "room",
             dist: "room",
             place: "room",
-            human: "rhythm",
           }[k];
+          turnTo(k === "human" ? "seq" : "sound");
           if (pg) page(pg);
           const t = document.querySelector(`[data-k="${k}"]`);
           if (t) {
@@ -5949,12 +4852,23 @@
         },
         P[k][5] + " " + P[k][2],
       );
-    for (const [p, , n] of PAGES) add(n, "page", () => page(p), groupOf(p)?.[0] || "");
+    for (const [p, , n] of PAGES)
+      add(
+        n,
+        "page",
+        () => {
+          turnTo("sound");
+          page(p);
+        },
+        groupOf(p)?.[0] || "",
+      );
+    add("sequencer", "page", () => turnTo("seq"), "rhythm pattern steps grid");
     PLACES.forEach((c, k) =>
       add(
         c[0],
-        "place",
+        "room",
         () => {
+          turnTo("sound");
           page("room");
           setPick("place", k);
           PAGEUI.room();
@@ -5963,51 +4877,9 @@
       ),
     );
     if (q) {
-      for (const e of every()) add(e[0], "ensemble", () => load(e), e[1]);
-      for (const id in D)
-        add(
-          D[id].n,
-          "drum",
-          () => {
-            if (S.seats.length >= 8) {
-              say("the stage is full: remove a drum first");
-              return;
-            }
-            put(newSeat(id, 1, 0.1, 5, asLoud()));
-            dirty();
-            all();
-            touched();
-            setTimeout(() => strike(S.sel, 0, 0.8), 120);
-          },
-          D[id].is + " " + D[id].of,
-        );
-      for (const w of WORLD)
-        add(
-          w[0],
-          "rhythm",
-          () => {
-            leaveOwn();
-            rhythm(w[0]);
-            ownUI();
-            page("rhythm");
-            touched();
-          },
-          w[1] + " " + w[2],
-        );
-      SCALES.forEach((c, k) =>
-        add(
-          c[0],
-          "scale",
-          () => {
-            S.tun.scale = k;
-            S.tun.on = S.tun.on || 1;
-            page("tuning");
-            rebuild();
-            touched();
-          },
-          c[2],
-        ),
-      );
+      for (const k of ["e", "r", "d"])
+        for (const x of SHELF[k].all())
+          add(x.n, SHELF[k].title.slice(0, -1), () => x.use(), x.cat + " " + x.tags.join(" ") + " " + (x.facts[0]?.[1] || ""));
     }
     o.sort((a, b) => a[3] - b[3]);
     const F = $("fout");
@@ -6045,8 +4917,6 @@
     quietly = Host.on;
     libUI();
     load(ENS[7]);
-    rhythm(S.rh, true);
-    ownUI();
     if (d && d.seats) {
       try {
         restore(d);
@@ -6071,6 +4941,7 @@
     say(IDLE);
     drawKeys();
     playUI();
+    turnTo(d?.view === "seq" || (d === null && S.view === "seq") ? "seq" : "sound");
     quietly = false;
   }
   /* the few things only a plugin has */
@@ -6129,7 +5000,7 @@
       [...$("orn").querySelectorAll("button")].forEach((x, i) => x.classList.toggle("on", i === S.orn));
       let d = null;
       try {
-        d = m.snap ? { ...JSON.parse(m.snap), page: m.page } : null;
+        d = m.snap ? { ...JSON.parse(m.snap), page: (m.page || "").replace("seq:", ""), view: /^seq:/.test(m.page) ? "seq" : "sound" } : null;
       } catch (e) {}
       boot(d, inShop);
       const q = {};
@@ -6141,7 +5012,7 @@
       cur = snap();
       sendAll();
       if (!m.snap) Host.send({ snap: cur, page: S.page });
-      bpmUp?.();
+      bpmUp();
     };
     Host.listen((m) => {
       if (m.begin) begin(m);
@@ -6152,7 +5023,7 @@
   } else {
     for (const q of Host.store.learned || []) putLearned(q);
     if (LEARN.length) libUI();
-    hot?.snapshot?.(() => ({ ...JSON.parse(snap()), page: S.page }));
+    hot?.snapshot?.(() => ({ ...JSON.parse(snap()), page: S.page, view: S.view }));
     if (hot?.ready) hot.ready(boot);
     else boot(hot?.data);
   }
@@ -6198,8 +5069,26 @@
     forty,
     heard4,
     IDEASof: () => IDEAS,
-    toOwn,
-    ownUI,
+    seqUI,
+    turnTo,
+    browse,
+    closeBrowse,
+    SHELF,
+    ASK,
+    drumBox,
+    pattern,
+    lanesOf,
+    derive,
+    edit,
+    useRhythm,
+    rollIt,
+    keepRhythm,
+    keepAs,
+    removeDrum,
+    putDrum,
+    freeName,
+    unfold,
+    TEMPO,
     all,
     page,
     rebuild,
@@ -6211,7 +5100,6 @@
     moUI,
     LEARN,
     PAGES,
-    SCALES,
     DEST,
     sendAll,
     strike,
@@ -6231,8 +5119,6 @@
     typeInto,
     CTL,
     openMenu,
-    takeOwn,
-    leaveOwn,
     rhythmsOf: () => RYS,
     bench,
     W1,

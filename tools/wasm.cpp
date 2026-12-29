@@ -70,6 +70,7 @@ EXP (outl) float* w_outl() { return oL; }
 EXP (outr) float* w_outr() { return oR; }
 EXP (beat) double w_beat() { return M.beat(); }
 EXP (playing) int w_playing() { return M.state; }
+EXP (pattern) int w_pattern() { return M.pattern(); }
 EXP (peak) float w_peak() { const float p = M.peak; M.peak = 0; return p; }
 EXP (wheelAt) float w_wheelAt() { return M.wheel; }
 EXP (held) int w_held (int n) { return M.held[n & 127]; }

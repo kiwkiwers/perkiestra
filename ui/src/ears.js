@@ -264,7 +264,7 @@ async function teach(rec, name, E, tries = 420, tick = () => {}, stop = () => fa
     rt = Math.max(rt * (j ? 1 : 0), c.rt);
     const r3 = (v) => +v.toPrecision(3),
       S = { ...c.st, body: j, ct: r3(c.st.ct), noise: r3(c.st.noise), nf: r3(c.st.nf) },
-      nm = ["taught", "second", "third"][j];
+      nm = ["stroke", "second", "third"][j];
     strokes.push({ ...S, n: nm, role: roles[j][0], rate: 10 });
     if (rec.length === 1) {
       strokes.push(

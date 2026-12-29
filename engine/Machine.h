@@ -46,6 +46,8 @@ enum Q {
   qLook,
   qApart,
   qPlace,
+  qPattern,
+  qDensity,
   NQ,
   qSeat = 48,
   qAround = 0,
@@ -55,11 +57,17 @@ enum Q {
   qMute,
   qSolo,
   qWet,
+  qAttack,
+  qSustain,
+  qCoarse,
+  qFine,
   QSEAT,
   QALL = qSeat + SEATS * QSEAT
 };
 // what the page works out and hands over in one piece each. a drum is only made again when its own piece changed
-enum Part { pSeat0, pMotion = SEATS, pKeys, pPattern, pGoal, pMine, PARTS };
+enum Part { pSeat0, pMotion = SEATS, pKeys, pPattern, pGoal, pMine, pPattern2, pPattern3, pPattern4, PARTS };
+// four patterns. the four lowest keys that belong to no drum play them for as long as they are held
+constexpr int PATS = 4, kPatKey = 12;
 constexpr int kSeatHead = 6, kSpec = sizeof(DrumS) / 4, kSeatMax = kSeatHead + 2 * kSpec + 2 * BOD * (2 + 1 + 96 * 3);
 
 class Machine {
@@ -78,7 +86,7 @@ public:
 
   static float standard(int i) {
     static const float d[NQ] = {.7f, .5f, .3f, .5f, 0,   0,   0,   0,   .45f, 0, 0, .25f, 0, 1, .5f, .5f, 0, 0, 0, 0,
-                                0,   .6f, 0,   6,   .5f, .8f, .5f, .8f, 0,    0, 0, .25f, 0, 0,    0,   0,   1, 0, 0, 0, 0};
+                                0,   .6f, 0,   6,   .5f, .8f, .5f, .8f, 0,    0, 0, .25f, 0, 0,    0,   0,   1, 0, 0, 0, 0, 0, 1};
     if (i < NQ) return d[i];
     if (i < qSeat || i >= QALL) return 0;
     const int k = (i - qSeat) % QSEAT;
@@ -116,8 +124,8 @@ public:
     else if (part == pKeys) {
       for (int i = 0; i < 128; ++i)
         keys[i] = i * 3 + 2 < len ? Key{(int)cl(d[i * 3], -1, SEATS - 1), (int)cl(d[i * 3 + 1], 0, STR - 1), cl(d[i * 3 + 2], 0, 20)} : Key{-1, 0, 0};
-    } else if (part == pPattern) {
-      pat = check(d, len) ? d : nullptr;
+    } else if (part == pPattern || part >= pPattern2) {
+      pats[part == pPattern ? 0 : part - pPattern2 + 1] = check(d, len) ? d : nullptr;
     } else if (part == pGoal) {
       for (int i = 0; i < NQ; ++i) {
         goalOn[i] = i * 2 + 1 < len && d[i * 2 + 1] > .5f;
@@ -147,7 +155,7 @@ public:
   void play(bool on) {
     if (on == want) return;
     want = on;
-    if (!on) quiet();
+    if (!on && patKey < 0) quiet();
   }
   // somebody pressed play here in the window, and the song stands still
   void alone() {
@@ -164,12 +172,14 @@ public:
   void still(int part) {
     if (!part) {
       hush();
+      patKey = -1;
       for (bool& h : held) h = false;
       nMail = nLater = 0;
     }
     e.still(part);
   }
   double beat() const { return state >= 2 ? at() : -1; }
+  int pattern() const { return patKey >= 0 ? patKey : (int)cl(shown[qPattern] + .5f, 0, PATS - 1); }
   void hit(int s, int k, float v, int orn, float tone = 0) {
     if (!waiting) strike(s, k, v, orn, tone, e.now, false);
     else if (nLater < 32) later[nLater++] = {s, k, orn, v, tone}; // the drum is still on its way to the stage
@@ -311,7 +321,7 @@ private:
       const float d = q[i] - shown[i];
       if (d == 0) continue;
       const bool jump =
-          all || steps(i) || (i >= qSeat && (i - qSeat) % QSEAT != qLoud && (i - qSeat) % QSEAT != qWet) || (i >= qLx && i <= qTurn) || Abs(d) < 1e-4f * (1 + Abs(q[i]));
+          all || steps(i) || (i >= qSeat && (i - qSeat) % QSEAT != qLoud && (i - qSeat) % QSEAT != qWet && (i - qSeat) % QSEAT != qAttack && (i - qSeat) % QSEAT != qSustain) || (i >= qLx && i <= qTurn) || Abs(d) < 1e-4f * (1 + Abs(q[i]));
       shown[i] = jump ? q[i] : shown[i] + d * c;
       any |= !jump;
     }
@@ -327,6 +337,7 @@ private:
     for (int i = 0; i < NP; ++i)
       if (o[i] > -1e8f && o[i] != was[i]) e.param(i, was[i] = o[i]);
     forceNow = .15f + 1.03f * m[qForce];
+    e.rollForce = forceNow / .871f; // in the middle a roll is as loud as the key was struck
     e.setPlace((int)(m[qPlace] + .5f), all);
     bool alone = false; // somebody plays alone, so the others wait
     for (int s = 0; s < SEATS; ++s) alone |= e.seat[s].count && shown[qSeat + s * QSEAT + qSolo] > .5f;
@@ -354,6 +365,8 @@ private:
         if (h[k] != wasOwn[s][38 + k]) e.own(s, 38 + k, wasOwn[s][38 + k] = h[k], 1);
       e.setGain(s, Pow(10.f, h[3] / 20));
       if (p[qWet] != wasOwn[s][kWet]) e.own(s, kWet, wasOwn[s][kWet] = p[qWet], 1);
+      e.seat[s].att = cl(p[qAttack], -1, 1);
+      e.seat[s].sus = cl(p[qSustain], -1, 1);
       e.seat[s].mute = p[qMute] > .5f || (alone && p[qSolo] < .5f);
     }
   }
@@ -403,8 +416,27 @@ private:
     }
     for (float& v : s.note) v = v > 0 ? cl(v, .1f, 10) : 0;
   }
+  // coarse in semitones, fine in cents. a drum is made again for it, at most every 40 ms
+  float tuneNow[SEATS] = {};
+  double tuneAt[SEATS] = {};
+  float tuneOf(int s) const { return cl(shown[qSeat + s * QSEAT + qCoarse] + shown[qSeat + s * QSEAT + qFine] * .01f, -48, 48); }
+  void retune() {
+    for (int s = 0; s < SEATS; ++s)
+      if (!(waiting & (1u << s)) && nowN[s] && tuneOf(s) != tuneNow[s] && e.now - tuneAt[s] > .04 * rate()) {
+        wait[s] = now_[s];
+        waitN[s] = nowN[s];
+        waiting |= 1u << s;
+      }
+  }
+  static void tuned(DrumS& d, float k) {
+    if (k != 1)
+      for (auto& b : d.b) {
+        b.f0 = cl(b.f0 * k, 8, 12000);
+        b.cavF = cl(b.cavF * k, 8, 12000); // the air inside goes along
+      }
+  }
   bool same(int s) const {
-    if (waitN[s] != nowN[s]) return false;
+    if (waitN[s] != nowN[s] || tuneOf(s) != tuneNow[s]) return false;
     for (int i = 0; i < waitN[s]; ++i)
       if (wait[s][i] != now_[s][i]) return false;
     return true;
@@ -441,11 +473,15 @@ private:
       }
       const bool two = d[4] > .5f && len >= kSeatHead + 2 * kSpec;
       memcpy((void*)&e.inbox, d + kSeatHead, sizeof(DrumS));
+      const float tune = Pow(2.f, (tuneNow[s] = tuneOf(s)) / 12);
+      tuneAt[s] = e.now;
       tidy(e.inbox);
+      tuned(e.inbox, tune);
       int o = kSeatHead + kSpec;
       if (two) {
         memcpy((void*)&e.inboxB, d + o, sizeof(DrumS));
         tidy(e.inboxB);
+        tuned(e.inboxB, tune);
         o += kSpec;
       }
       for (int t = (int)d[5]; t > 0 && o + 2 < len; --t) {
@@ -465,9 +501,12 @@ private:
 
   // ---- the one who reads the rhythm ----
   // pattern: how many lanes. every lane: beats, one step in beats, the swing grid in beats (0: none), how many strokes. every stroke: beat, seat, stroke,
-  // how hard, little strokes before it, how likely, and how much of the likelihood comes from the fills
-  static constexpr int kHit = 7, kinds = 5;
-  const float* pat = nullptr;
+  // how hard, little strokes before it, how likely, how much of the likelihood comes from the fills, and a die: strokes with the same one come or stay away together
+  static constexpr int kHit = 8, kinds = 5;
+  const float* pats[PATS] = {};
+  int patKey = -1;      // the pattern a key holds
+  float patForce = 1;   // and how hard that key was struck
+  bool on() const { return want || patKey >= 0; }
   bool want = false, live = false, runs = false;
   double t0 = 0, cur[kinds] = {}, back0 = 1e18;
   int look = 0;
@@ -478,7 +517,7 @@ private:
   } rec[512];
   int nRec = 0, tags = 1;
   static bool check(const float* d, int len) {
-    if (len < 1 || !(d[0] >= 0 && d[0] <= 32)) return false;
+    if (len < 1 || !(d[0] >= 0 && d[0] <= 64)) return false;
     int o = 1;
     for (int l = 0; l < (int)d[0]; ++l) {
       if (o + 4 > len || !(d[o] > .02f && d[o] < 4096) || !(d[o + 3] >= 0 && d[o + 3] < 8192)) return false;
@@ -513,7 +552,7 @@ private:
   }
   void follow(bool songRuns, double song) {
     const double here = e.now - have; // the samples that are still waiting were made for now
-    if (songRuns && want) {
+    if (songRuns && on()) {
       const double x = live && runs ? (here - t0) / rate() * bpm / 60 : 1e18;
       t0 = here - song * 60 / bpm * rate();
       if (!runs || !live) {
@@ -535,7 +574,7 @@ private:
       }
     } else if (runs && !songRuns) quiet(); // the song stopped
     runs = songRuns;
-    state = !want ? 0 : live ? (runs ? 3 : 2) : 1;
+    state = !on() ? 0 : live ? (runs ? 3 : 2) : 1;
   }
   // the first time through, a song always gets the same small strokes. every time a loop goes round, it gets others
   int again = 0;
@@ -554,7 +593,11 @@ private:
   }
   // round: the song has just jumped. what comes first was already decided before it did
   void read(bool round = false) {
-    if (!pat || !live) return;
+    const float* pat = pats[pattern()];
+    if (!pat || !live) {
+      for (double& c : cur) c = live && at() > c ? at() : c; // an empty pattern: time goes on all the same
+      return;
+    }
     const double b = at(), bps = bpm / 60;
     double most = 0;
     for (int s = 0; s < SEATS; ++s)
@@ -591,6 +634,7 @@ private:
           const int s = (int)h[1], k = (int)h[2];
           if (!e.seat[s].count) continue;
           float v = h[3];
+          if (v < (1 - shown[qDensity]) * .95f) continue;
           int orn = (int)h[4] & 3;
           const float hu = e.getp(s, 36) * 2, p = h[6] > 0 ? shown[qFills] * h[6] : h[5], rv = e.getp(s, 29);
           if (hu > 0 && !orn && v > .7f && chance(c, j, li + 37) < .014 * hu) orn = 1;
@@ -608,11 +652,11 @@ private:
           if (there) continue;
           const bool sure = p >= 1 && !(hu > 0 && v < .6f);
           if (!sure && round) continue;
-          if (p < 1 && chance(c, j, li + 11) >= p) continue;
+          if (p < 1 && chance(c, h[7], li + 11) >= p) continue;
           if (!sure && p >= 1 && chance(c, j, li + 23) < .05 * hu) continue;
           if (stepB > 0) e.setStep((float)(stepB / bps));
           e.tag = tags = tags >= 1 << 30 ? 1 : tags + 1;
-          e.hit(s, k, cl(v * forceNow, .03f, 1.1f), t, 1, orn | (rev ? 16 : 0));
+          e.hit(s, k, cl(v * forceNow * (patKey >= 0 ? patForce : 1), .03f, 1.1f), t, 1, orn | (rev ? 16 : 0));
           e.tag = 0;
           Rec& r = rec[nRec = (nRec + 1) & 511];
           r.lane = li;
@@ -633,6 +677,13 @@ private:
   } ch[16];
   bool mpe = false;
   float bendRange = 2, squeeze = 0;
+  // a key that plays a pattern: struck, or let go (-1)
+  void hold(int p, int vel) {
+    patKey = p;
+    if (vel) patForce = cl(vel / 100.f, .15f, 1.27f);
+    if (p < 0 && !want) quiet();
+    if (p >= 0 && !live && !runs) begin();
+  }
   static float hand(float v) { return cl(v, .04f, 1.1f); }
   int strike(int s, int k, float v, int orn, float r, double t, bool plan) {
     if (!ok(s, k)) return -1;
@@ -659,7 +710,10 @@ private:
     if (what == 0x90 && m.b) {
       const Key k = keys[m.a];
       held[m.a] = true;
-      if (k.s < 0) return;
+      if (k.s < 0) {
+        if (m.a >= kPatKey && m.a < kPatKey + PATS) hold(m.a - kPatKey, m.b);
+        return;
+      }
       if (c) mpe = true;
       Chan& h = ch[c];
       h.s = k.s;
@@ -678,6 +732,12 @@ private:
     } else if (what == 0x80 || what == 0x90) {
       const Key k = keys[m.a];
       held[m.a] = false;
+      if (k.s < 0 && m.a == kPatKey + patKey) {
+        int next = -1;
+        for (int i = 0; i < PATS; ++i)
+          if (held[kPatKey + i]) next = i;
+        hold(next, 0);
+      }
       if (way == 4 && k.s >= 0) {
         for (int n = 0; n < 128; ++n)
           if (held[n] && keys[n].s == k.s && keys[n].k == k.k) return;
@@ -719,6 +779,7 @@ private:
   void block() {
     if (waiting) change();
     if ((++turn & 1) && (dirty || moving)) settle(false);
+    if (!(turn & 7)) retune();
     if (!waiting) {
       for (int i = 0; i < nLater; ++i) strike(later[i].s, later[i].k, later[i].v, later[i].orn, later[i].tone, e.now, false);
       nLater = 0;

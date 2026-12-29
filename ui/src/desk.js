@@ -64,35 +64,15 @@ const rnd3 = (v) => (typeof v === "number" ? +v.toFixed(3) : v),
     morph: { get: () => clone(S.morph), put: (v) => (S.morph = clone(v)) },
     place: perSeat(["a", "d", "h"], ["you"]),
     room: { get: () => some(["place", "mix", "decay", "tone", "dist"]).get().p, put: (v) => Object.assign(S.p, v) },
-    rhythm: {
-      get: () => ({ fill: rnd3(S.fill), swing: rnd3(S.swing), lilt: S.lilt, who: S.who, human: rnd3(S.p.human) }),
-      put: (v) => {
-        S.fill = v.fill;
-        S.swing = v.swing;
-        S.lilt = v.lilt;
-        S.who = v.who;
-        S.p.human = v.human;
-      },
-      all: () => ({ rh: S.rh, own: clone(S.own), bpm: S.bpm }),
-    },
     material: some(["silk", "wool", "poly"]),
     synth: some(["char", "layer", "hand", "kind"]),
     effects: some(["drive", "crush", "skip", "spring", "back", "backLen"]),
-    tuning: {
-      get: () => ({
-        on: rnd3(S.tun.on),
-        root: S.tun.root,
-        scale: S.tun.scale,
-        byNote: !!S.tun.byNote,
-        t: Object.fromEntries(S.seats.map((s) => [s.o, s.tune || 0])),
-      }),
-      put: (v) => {
-        const { t, ...q } = v;
-        Object.assign(S.tun, q);
-        for (const s of S.seats) if (t[s.o] !== undefined) s.tune = t[s.o];
-      },
-    },
-    life: some(["feel", "rattle", "ring", "answer", "tex", "pace", "together", "depth"]),
+    shape: (() => {
+      const a = perSeat(["coarse", "fine", "att", "sus"]),
+        b = some(["rattle", "ring", "answer"]);
+      return { get: () => ({ a: a.get(), b: b.get() }), put: (v) => (a.put(v.a), b.put(v.b)) };
+    })(),
+    life: some(["tex", "pace", "together", "depth"]),
     motion: {
       get: () => ({ mods: clone(S.mods.map((m) => m || null)), links: clone(S.links) }),
       put: (v) => {
@@ -101,15 +81,19 @@ const rnd3 = (v) => (typeof v === "number" ? +v.toFixed(3) : v),
       },
     },
   };
-/* how the rhythm page is when nobody touched it. it does not depend on the ensemble */
-const PLAIN = JSON.stringify({ fill: 0.25, swing: 0, lilt: true, who: "all", human: 0.5 });
 function setBase() {
-  S.base = Object.fromEntries(Object.entries(PARTS).map(([k, q]) => [k, k === "rhythm" ? PLAIN : JSON.stringify(q.get())]));
+  S.base = Object.fromEntries(Object.entries(PARTS).map(([k, q]) => [k, JSON.stringify(q.get())]));
 }
+/* a drum that came or went is a change of the ensemble, not of every other page */
+const alike = (a, b) => {
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return a === b;
+  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => alike(x, b[i]));
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => (/^[0-7]$/.test(k) && !(k in a && k in b)) || alike(a[k], b[k]));
+};
 const isChanged = (p) => {
   if (!PARTS[p] || !S.base?.[p]) return false;
   if (p === "motion" && !S.links.length && JSON.parse(S.base[p]).links.length === 0) return false;
-  return JSON.stringify(PARTS[p].get()) !== S.base[p];
+  return !alike(PARTS[p].get(), JSON.parse(S.base[p]));
 };
 function lockOf(p) {
   return PARTS[p] ? p : null;
@@ -118,20 +102,14 @@ function lockOf(p) {
 function withLocks(f) {
   const kept = Object.keys(S.lock || {})
     .filter((k) => PARTS[k])
-    .map((k) => [k, clone(PARTS[k].get()), PARTS[k].all?.()]);
+    .map((k) => [k, clone(PARTS[k].get())]);
   const lock = { ...S.lock },
     keys = S.keys;
   f();
   S.lock = lock;
   S.keys = keys;
   kept.sort((a, b) => (a[0] === "ensemble" ? -1 : b[0] === "ensemble" ? 1 : 0));
-  for (const [k, v, all] of kept) {
-    PARTS[k].put(v);
-    if (all) {
-      Object.assign(S, all);
-      rhythm(S.rh, true);
-    }
-  }
+  for (const [k, v] of kept) PARTS[k].put(v);
 }
 function putBack(p) {
   if (!S.base?.[p]) return;
@@ -140,7 +118,6 @@ function putBack(p) {
   scopeUI();
   all();
   for (const f of barsUp) f();
-  lil?.();
   PAGEUI[S.page]?.();
   touched();
   say("as the ensemble had it. undo brings your version again");
@@ -180,7 +157,7 @@ function marks() {
   const m = el("button", "mark");
   m.id = "mark1";
   m.append(el("i"), "put back");
-  m.dataset.i = "something here is not as it usually is. click to put it back. your own rhythms stay";
+  m.dataset.i = "something here is not as it usually is. click to put it back";
   m.onclick = () => putBack(S.page);
   tools.prepend(m);
 }
@@ -199,8 +176,6 @@ function star(b, kind, name) {
     Host.keep("fav", FAV);
     i.classList.toggle("on", k < 0);
     say(k < 0 ? name + " is a favourite now" : name + " is not a favourite any more");
-    if (kind === "d") libUI();
-    if (kind === "r") fitsUI();
   };
   b.append(i);
 }
@@ -450,6 +425,124 @@ document.addEventListener(
   true,
 );
 
+/* ---------- shape: pitch, and the attack and sustain of every drum ---------- */
+const COLV = (o) => "--s" + o;
+COL.forEach((c, i) => document.documentElement.style.setProperty("--s" + i, c));
+/* a bar that grows from the middle */
+function midbar(box, name, color, get, set, text, help, seat) {
+  const up = hbar(box, name, color, get, set, text, help, 0.5),
+    t = box.lastChild,
+    grow = () => {
+      const x = get();
+      t.style.setProperty("--l", Math.min(x, 0.5) * 100 + "%");
+      t.style.setProperty("--w", Math.max(0.6, Math.abs(x - 0.5) * 100) + "%");
+    };
+  t.classList.add("mid");
+  t.addEventListener("pointermove", grow);
+  if (seat) CTL.get(t).seat = true;
+  grow();
+  return () => (up(), grow());
+}
+const signed = (v, u) => (v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v) + u;
+let shapeUps = [];
+/* what attack and sustain do to a plain stroke, drawn as in engine/Engine.h */
+function drawEnv(c, s) {
+  const f = fit(c);
+  if (!f) return;
+  const { g, w: W, h: H } = f;
+  g.fillStyle = COL[s.o];
+  for (let x = 0; x < W; x += 3) {
+    const t = x / W,
+      a = Math.exp(-((t / 0.13) ** 2) * 0.7),
+      u = 1 - Math.exp(-t / 0.2),
+      db = -30 * t + (s.att || 0) * (s.att > 0 ? 11 : 20) * a + (s.sus || 0) * (s.sus > 0 ? 14 : 26) * u,
+      y = clamp((db + 34) / 45, 0.02, 1) * H;
+    g.fillRect(x, H - y, 2, y);
+  }
+}
+function shapeUI() {
+  const b = $("shape");
+  b.replaceChildren();
+  shapeUps = [];
+  for (const i of [...S.seats.keys()].sort((a, c) => S.seats[a].o - S.seats[c].o)) {
+    const s = S.seats[i],
+      r = el("div", "shr" + (i === S.sel ? " on" : "")),
+      n = el("button", "nmb"),
+      c = el("canvas"),
+      hear = () => {
+        if (S.sel !== i) pickSeat(i);
+        if (!S.playing) setTimeout(() => strike(i, 0, 0.8), 70);
+      };
+    r.style.setProperty("--c", COL[s.o]);
+    n.append(el("span", "sq"), el("span", "nm", shortName(s)));
+    n.dataset.i = "choose it, and hear it";
+    n.onclick = () => {
+      pickSeat(i);
+      strike(i, 0, 0.8);
+    };
+    r.append(n);
+    const bar = (name, k, span, unit, help) => {
+      const up = midbar(
+        r,
+        name,
+        COLV(s.o),
+        () => ((s[k] || 0) / span + 1) / 2,
+        (x) => {
+          const v = (x * 2 - 1) * span;
+          s[k] = Math.abs(x - 0.5) < 0.008 ? 0 : span > 1 ? Math.round(v) : +v.toFixed(2);
+          sync();
+          drawEnv(c, s);
+          if (k === "coarse" || k === "fine") drawKeys();
+          wake();
+        },
+        () => (span > 1 ? signed(s[k] || 0, unit) : signed(Math.round((s[k] || 0) * 100), "%")),
+        help,
+        true,
+      );
+      r.lastChild.addEventListener("pointerup", hear);
+      shapeUps.push(up);
+    };
+    bar("coarse", "coarse", 24, " st", "the pitch of " + seatName(s) + ", in semitones");
+    bar("fine", "fine", 100, " ct", "the pitch of " + seatName(s) + ", in cents: a hundredth of a semitone");
+    bar("attack", "att", 1, "", "more or less of the strike itself, whatever the drum");
+    bar("sustain", "sus", 1, "", "more or less of what rings after the strike");
+    r.append(c);
+    shapeUps.push(() => drawEnv(c, s));
+    b.append(r);
+  }
+  b.style.setProperty("--rh", clamp(Math.floor(236 / S.seats.length), 27, 38) + "px");
+  const f = el("div", "shf");
+  f.append(el("span", "", S.scope === "one" ? "only " + shortName(S.seats[S.sel]) : "every drum"));
+  for (const k of ["ring", "rattle", "answer"]) {
+    const up = (k === "ring" ? midbar : hbar)(
+      f,
+      P[k][0],
+      P[k][1],
+      () => clamp(norm(k), 0, 1),
+      (x) => setP(k, k === "ring" && Math.abs(x - 0.5) < 0.012 ? 0 : denorm(k, x)),
+      () => P[k][4](getP(k)),
+      P[k][5],
+      ...(k === "ring" ? [false] : [norm(k, P[k][3])]),
+    );
+    const c = CTL.get(f.lastChild);
+    c.k = k;
+    f.lastChild.dataset.k = k;
+    c.home = () => setP(k, P[k][3], "free");
+    shapeUps.push((shows[k] = up));
+  }
+  b.append(f);
+  requestAnimationFrame(() => {
+    for (const u of shapeUps) u();
+  });
+}
+PAGEUI.shape = shapeUI;
+extraUI.push(() => {
+  if (S.page === "shape") shapeUI();
+});
+barsUp.push(() => {
+  if (S.page === "shape") for (const u of shapeUps) u();
+});
+
 /* ---------- the mixer ---------- */
 const quietNow = (s) => s.mute || (!s.solo && S.seats.some((q) => q.solo));
 let mixUps = [];
@@ -483,7 +576,7 @@ function mixUI() {
     f.append(bar, m);
     f.tabIndex = 0;
     f.setAttribute("role", "slider");
-    f.setAttribute("aria-label", "loudness of " + seatName(s));
+    f.setAttribute("aria-label", "volume of " + seatName(s));
     f.dataset.i = "how loud " + seatName(s) + " is";
     const lo = -24,
       hi = 12,
@@ -512,7 +605,7 @@ function mixUI() {
         set(clamp(get() + d, 0, 1));
       }
     });
-    ctl(f, { name: "loudness", eng: 21, seat: true, get, set, text, home: () => set((base() - lo) / (hi - lo)) });
+    ctl(f, { name: "volume", eng: 21, seat: true, get, set, text, home: () => set((base() - lo) / (hi - lo)) });
     const w = el("div", "msw"),
       sw = (k, name, help) => {
         const q = el("button", "", name);
@@ -534,7 +627,7 @@ function mixUI() {
     const hall = el("div", "hs");
     const hallUp = hbar(
       hall,
-      "hall",
+      "reverb",
       COLV(s.o),
       () => (s.wet ?? 1) / 2,
       (x) => {
@@ -542,7 +635,7 @@ function mixUI() {
         sync();
       },
       () => Math.round((s.wet ?? 1) * 100) + "%",
-      "how much of the place " + seatName(s) + " gets. 100% is as much as the others, 0 is none at all",
+      "how much reverb " + seatName(s) + " gets. 100% is as much as the others, 0 is none at all",
       0.5,
     );
     CTL.get(hall.firstChild).eng = 46;
@@ -565,8 +658,6 @@ function mixUI() {
     b.append(t);
   }
 }
-const COLV = (o) => "--s" + o;
-COL.forEach((c, i) => document.documentElement.style.setProperty("--s" + i, c));
 function mixLevels() {
   for (const f of mixUps) {
     const [s, m] = f.vu,
@@ -690,10 +781,10 @@ function drawRoom() {
   });
   const ups = [];
   for (const [k, n] of [
-    ["mix", "how much of it"],
-    ["decay", "how long it rings"],
-    ["tone", "air"],
-    ["dist", "distance matters"],
+    ["mix", "mix"],
+    ["decay", "length"],
+    ["tone", "tone"],
+    ["dist", "distance"],
   ])
     ups.push(
       hbar(
@@ -758,7 +849,7 @@ function lay({ q, piece }) {
   if (L.length) m.piece = L;
   if (Object.keys(m).length) toBench(m);
 }
-const EMPTY = { mods: [], links: [], morph: { to: null, x: 0, one: {} }, own: null };
+const EMPTY = { mods: [], links: [], morph: { to: null, x: 0, one: {} }, density: 1 };
 
 /* ---------- a taste of something, before you choose it ---------- */
 let tasteOn = Host.store.taste !== 0,
@@ -795,7 +886,7 @@ function taste(b, f) {
   });
   b.addEventListener("pointerleave", hushTaste);
 }
-const flatPattern = (hits, len) => [1, len, 0.25, 0, hits.length, ...hits.flat()];
+const flatPattern = (hits, len) => [1, len, 0.25, 0, hits.length, ...hits.flatMap((h, i) => [...h, i])];
 /* its strokes one after the other, the low one first */
 function tasteDrum(id) {
   const s = { ...newSeat(id, 1, 0, 3.6), o: 0, seed: 7, vol: 0 },
@@ -817,22 +908,28 @@ function tasteDrum(id) {
   t.ms = 2300;
   return t;
 }
-/* two bars of a rhythm, played by the drums that are there */
-function tasteRhythm(n) {
-  const w = TEMPO[n],
-    bpm = w ? (w[0] + w[1]) / 2 : 104,
-    t = asIf({ rh: n, own: null, bpm }, () => ({ q: numbersNow(), piece: pieces(), len: pattern().lanes[0].len }));
+/* two bars of a rhythm, played by the drums that are there. q: its name, or one of yours */
+function tasteRhythm(q) {
+  const name = typeof q === "string" ? q : null,
+    w = TEMPO[name],
+    bpm = name ? (w ? (w[0] + w[1]) / 2 : 104) : q.bpm || 104,
+    P = newPat(name);
+  if (!name) Object.assign(P, { rh: q.rh, own: lanesUp(clone({ name: q.name, per: q.per, lanes: q.lanes })), mul: q.mul || 1, lilt: q.lilt ?? true });
+  const t = asIf({ pats: [P, newPat(), newPat(), newPat()], pt: 0, density: 1, bpm }, () => ({
+    q: numbersNow(),
+    piece: pieces(),
+    len: Math.max(1, ...pattern().lanes.map((l) => l.len)),
+  }));
   t.bpm = bpm;
   t.ms = clamp((t.len * (t.len < 3 ? 2 : 1) * 60000) / bpm + 120, 1400, 4200);
   return t;
 }
+/* an ensemble plays what suits it, or, one of yours, what is in the sequencer now */
 function tasteEnsemble(e) {
   const o = e[4]
     ? {
         ...EMPTY,
-        ...clone(
-          Object.fromEntries(["seats", "p", "mods", "links", "morph", "tun", "own", "rh", "you"].filter((k) => k in e[4]).map((k) => [k, e[4][k]])),
-        ),
+        ...clone(Object.fromEntries(["seats", "p", "mods", "links", "morph", "you"].filter((k) => k in e[4]).map((k) => [k, e[4][k]]))),
         sel: 0,
       }
     : {
@@ -842,14 +939,17 @@ function tasteEnsemble(e) {
         p: { ...S.p, ...settings(e[3] || {}), size: 0.5 },
         mods: clone(e[5]?.mods || []),
         links: clone(e[5]?.links || []),
-        rh: rhythmWith(e),
       };
   if (o.seats) numbered(o.seats);
-  if (e[4] && o.seats.some((s) => !D[s.id])) return null;
-  const n = o.rh || S.rh,
+  if (e[4]) {
+    if (o.seats.some((s) => !D[s.id])) return null;
+    for (const s of o.seats) if (s.tune) s.coarse = s.tune;
+  }
+  const n = FITS[e[0]]?.[0],
     w = TEMPO[n],
-    bpm = w ? (w[0] + w[1]) / 2 : 104,
-    t = asIf({ ...o, bpm }, () => ({ q: numbersNow(), piece: pieces() }));
+    bpm = w ? (w[0] + w[1]) / 2 : S.bpm;
+  if (n) Object.assign(o, { pats: [newPat(n), newPat(), newPat(), newPat()], pt: 0 });
+  const t = asIf({ ...o, bpm }, () => ({ q: numbersNow(), piece: pieces() }));
   t.bpm = bpm;
   t.ms = 3000;
   return t;
@@ -865,7 +965,7 @@ function tasteEnsemble(e) {
   };
   const up = () => {
     b.classList.toggle("on", tasteOn);
-    b.textContent = tasteOn ? "tastes" : "no tastes";
+    b.textContent = tasteOn ? "preview on" : "preview off";
     b.dataset.i = tasteOn
       ? "rest on a drum, a rhythm or an ensemble in a list, and you hear a little of it before you choose it. never while something plays. click to switch it off"
       : "switched off: lists are silent. click, and resting on a name plays a little of it";

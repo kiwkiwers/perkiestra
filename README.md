@@ -19,17 +19,43 @@ To update, close Live, replace the folder and open Live again. The window needs 
 - **Keys**: every drum has an octave of its own, the first from C1 (note 36). C is always its low stroke, D the high one, and keys without a stroke play
   the nearest one, so a clip still makes sense with other drums. A drum keeps its octave when others come and go. *Side by side* above the keys puts
   all strokes next to each other instead. Velocity decides how hard a stroke is. Below the stage you choose what one key does: a stroke, a flam, a drag, a ruff, or a roll while you hold it.
-- **Rhythms**: 112 from around the world, each with where it comes from. Press *play*: when the song runs, they go with the song. The mod wheel and
-  *force* decide how hard the rhythm is played. *Human* is how much it is played by people: 100 % is what was measured on real drummers.
-- **Drag to live** on the rhythm page puts the rhythm into a MIDI track. **Change it** turns it into a pattern of your own. It
-  stays when you choose another ensemble, and *keep* gives it a name.
+- **Play** plays the pattern in the sequencer. When the song runs, it goes with the song. The mod wheel and *dynamics* decide how hard the pattern and
+  held rolls are played. Single strokes follow velocity only.
 - **Look ahead** (bottom right) gives MIDI clips human timing as well. It adds 60 ms, which Live makes up for. Leave it off while you play by hand.
-- **Outputs apart** sends every drum to an output of its own (3/4 to 17/18). The hall stays in the main one.
-
-- **Tastes**: stay on the name of an ensemble, a drum or a rhythm for a moment and you hear a little of it. Nothing is changed by that, and nothing
-  sounds while something plays. Switch it off at the bottom right.
+- **Separate outputs** sends every drum to an output of its own (3/4 to 17/18). The reverb stays in the main one.
 - **Right-click** any control to type a value, put it back, or let something move it. *Lock* keeps a page as it is when you load something else or press
-  *random mix*. A small square beside the name of a page says that something on it was changed. A click on it puts the page back.
+  *random*. A small square beside the name of a page says that something on it was changed. A click on it puts the page back.
+- Ctrl+Z and Ctrl+Y undo and redo while the window has the keyboard.
+
+## The stage
+
+A picture from above. Drag a drum anywhere around you. **Right-click an empty spot** and the drum collection is ready for you to type: what you choose
+comes to stand there. You can also drag a drum from the list onto the stage. **Delete** takes the chosen drum away, right-click on a drum swaps, copies,
+mutes or removes it.
+
+## Presets
+
+Ensembles, rhythms and drums share one browser: search for names, places or tags, choose a category, mark favourites. Arrow keys go through the list,
+Enter takes one and closes. Rest on a name and you hear a little of it (*preview*, bottom right), unless something plays.
+
+Ensembles and rhythms are separate presets: another ensemble plays the rhythm you have, and the rhythms that suit it come first in the list. What comes with
+perkiestra cannot be changed or deleted. Saving always makes one of yours, and yours can be saved over, renamed and deleted.
+
+## The sequencer
+
+One row for every drum. Click a step to put a stroke in or take it out, drag it up or down for how hard, drag along the row for more of them. Unfold a
+drum for a row for each of its strokes. Right-click a step for another kind of stroke, splits, chance and grace notes. The bars below show the chosen row in detail:
+strength, splits, chance, grace notes, timing.
+
+- *Grid* and *length* change all rows, *step* and *length* below only the chosen one. The number beside a name is its length: rows of different length
+  drift past each other.
+- Four patterns. The keys C-1 to D♯-1 play them for as long as they are held.
+- *Roll* makes a new version of a rhythm, from safe to *wild*. *From here* takes what you hear as the new beginning.
+- *Ghost notes* are the small strokes players add by themselves, the outlines in the grid. *Density* leaves out the soft strokes first. *Humanize* at 100 % is
+  what was measured on real drummers. *Real timing* is the uneven timing a rhythm has where it comes from, where somebody has measured it.
+- *Record* writes down what you play. *Drag to live* puts the pattern into a MIDI track.
+
+112 rhythms from around the world are in the list, each with where it comes from.
 
 ## The workshop
 
@@ -37,29 +63,34 @@ Make a drum out of what drums are made of: a shape, how wide and how deep, the s
 grains inside, and up to ten ways of playing it: with what, where, and what the hand does afterwards. The picture is drawn from the same numbers as the
 sound. Pull at it to change the sizes, click it to strike it, drag a letter to where that stroke should land.
 
-Begin with any drum there is, with an empty bench, or with *surprise me*. While the workshop is open only this drum is heard, by hand, from the keys, or
-with the rhythm, and by as many players as you like. The ensemble waits, and a song that is exported meanwhile still has the ensemble in it. *Keep it* puts
-the drum in the list with the others.
+Begin with any drum there is, with a *new* one, or with a *random* one. While the workshop is open only this drum is heard, by hand, from the keys, or
+with the pattern, and by as many players as you like. The ensemble waits, and a song that is exported meanwhile still has the ensemble in it. *Save* makes it a
+preset: it is in every list of drums, and the arrows step through all of them.
 
-## Place
+## Sound
 
-The stage is a picture from above. Drag a drum anywhere around you, or drag yourself: between the drums, behind them, or, with the strip on the
-right, above and below them. The little handle turns your head. All of it can be automated in Live (*drum 1 around*, *you, forward*, *you, up* and
-so on) and moved on the motion page.
+*Shape* has a line for every drum: coarse and fine pitch, attack and sustain. Attack makes the strike itself stronger or softer, sustain what rings after it.
+Below are decay, noise and resonance, for every drum or only the chosen one, and next to it *material*, *synth* and *effects*.
+
+## Space
+
+Drag a drum anywhere around you, or drag yourself: between the drums, behind them, or, with the strip on the
+right, above and below them. The little handle turns your head. All of it can be automated in Live (*drum 1 direction*, *you, forward*, *you, up* and
+so on) and moved by modulation.
 
 Every sound takes its own time to each ear, is duller and softer when it is far away, bends its pitch when it passes by, and is answered by six
-walls and a hall. There are twelve places, from a studio to a cistern, a forest and a gorge. The *mixer* on the ensemble page gives every drum its own
-share of it. On the *place* page, say whether you listen on **headphones** or on **loudspeakers**. With headphones, choose the head that lets you
+walls and a hall. There are twelve rooms, from a studio to a cistern, a forest and a gorge. The *mixer* gives every drum its own
+share of the reverb. On the *position* page, say whether you listen on **headphones** or on **loudspeakers**. With headphones, choose the head that lets you
 tell front from back best.
 
 ## Seaboard
 
 Turn on MPE for the plugin in Live (right-click its title bar, *Enable MPE Mode*) and leave the Seaboard at a bend range of 48. Glide bends the skin,
-slide moves along it, pressure swells a roll. On the tuning page, *play notes* lays one drum over the whole keyboard.
+slide moves along it, pressure swells a roll.
 
 ## What is kept where
 
-Everything belongs to the Live project, drums you made or taught included. Ensembles, rhythms, drums and favourites you keep are also in
+Everything belongs to the Live project, drums you made included. Ensembles, rhythms, drums and favourites you save are also in
 `Documents\perkiestra`, for all other projects.
 
 ## Building

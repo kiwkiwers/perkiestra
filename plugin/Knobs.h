@@ -39,5 +39,5 @@ private:
     std::atomic<float> value;
 };
 
-// All of them, in an order that never changes: new ones go to the end.
+// All of them. A host knows them by their ids, so these never change. The names are the ones in the window.
 std::vector<std::unique_ptr<Knob>> makeKnobs();
