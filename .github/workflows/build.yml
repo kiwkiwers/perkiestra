@@ -39,6 +39,13 @@ jobs:
           & $exe.FullName build\perkiestra_artefacts\Release\VST3\perkiestra.vst3
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Close the window and open it again
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse build -Filter perkiestra_window_test.exe | Select-Object -First 1
+          & $exe.FullName build\perkiestra_artefacts\Release\VST3\perkiestra.vst3 15 reopen
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: A picture of the window
         shell: pwsh
         continue-on-error: true

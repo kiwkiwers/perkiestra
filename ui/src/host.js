@@ -52,14 +52,16 @@ const Q = {
   PIECE = { motion: 8, keys: 9, pattern: 10, goal: 11, mine: 12 }; // 13 to 15: patterns two to four
 const Host = (() => {
   const back = window.__JUCE__?.backend,
-    H = { on: !!back, info: {}, store: {} };
+    H = { on: !!back, open: false, info: {}, store: {} };
   const b64 = (d) => {
     const b = new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
     let s = "";
     for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
     return btoa(s);
   };
+  /* until the plugin has said what there is, the page has nothing to say but that it is ready: what it starts with must never replace what somebody made */
   H.send = (m) => {
+    if (!H.open && !m.ready) return;
     const plain = (m) => {
       if (m.piece) m = { ...m, piece: m.piece.map(([p, d]) => [p, d ? b64(d) : ""]) };
       if (m.q) m = { ...m, q: Object.entries(m.q).flatMap(([k, v]) => [+k, +v]) };

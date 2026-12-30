@@ -7075,14 +7075,16 @@ const Q = {
   PIECE = { motion: 8, keys: 9, pattern: 10, goal: 11, mine: 12 }; // 13 to 15: patterns two to four
 const Host = (() => {
   const back = window.__JUCE__?.backend,
-    H = { on: !!back, info: {}, store: {} };
+    H = { on: !!back, open: false, info: {}, store: {} };
   const b64 = (d) => {
     const b = new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
     let s = "";
     for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
     return btoa(s);
   };
+  /* until the plugin has said what there is, the page has nothing to say but that it is ready: what it starts with must never replace what somebody made */
   H.send = (m) => {
+    if (!H.open && !m.ready) return;
     const plain = (m) => {
       if (m.piece) m = { ...m, piece: m.piece.map(([p, d]) => [p, d ? b64(d) : ""]) };
       if (m.q) m = { ...m, q: Object.entries(m.q).flatMap(([k, v]) => [+k, +v]) };
@@ -8788,6 +8790,7 @@ const Host = (() => {
     $("ideas").classList.toggle("on", p === "ideas");
     marks();
     benchTo(p);
+    if (Host.open) remember();
     requestAnimationFrame(() => {
       drawParts();
       PAGEUI[p]?.();
@@ -11790,12 +11793,16 @@ const Host = (() => {
     tt = 0;
   function touched() {
     clearTimeout(tt);
-    tt = setTimeout(settle, 220);
+    tt = setTimeout(settle, 40);
   }
   /* what changed since the last step becomes a step of its own */
   function settle() {
     clearTimeout(tt);
-    if (S.__b) return;
+    if (S.__b) {
+      /* an idea that is only tried is no step, but what is heard is what the window comes back to */
+      if (Host.open) Host.send({ snap: snap(), page: S.page });
+      return;
+    }
     const n = snap();
     if (n === cur) return;
     if (cur) {
@@ -11806,7 +11813,11 @@ const Host = (() => {
     cur = n;
     unUI();
     marks();
-    if (Host.on) Host.send({ snap: n, page: (S.view === "seq" ? "seq:" : "") + S.page });
+    remember();
+  }
+  /* everything there is, and which page is open, for the next time the window opens */
+  function remember() {
+    if (Host.open && cur) Host.send({ snap: cur, page: (S.view === "seq" ? "seq:" : "") + S.page });
   }
   const unUI = () => {
     $("undo").disabled = !past.length;
@@ -11871,6 +11882,7 @@ const Host = (() => {
     cur = past.pop();
     restore(cur);
     unUI();
+    remember();
   };
   $("redo").onclick = () => {
     settle();
@@ -11879,6 +11891,7 @@ const Host = (() => {
     cur = future.pop();
     restore(cur);
     unUI();
+    remember();
   };
   let slot = 0,
     twoS = [null, null];
@@ -11889,6 +11902,7 @@ const Host = (() => {
     if (twoS[slot]) restore(twoS[slot]);
     else twoS[slot] = n;
     cur = snap();
+    remember();
     $("ab").textContent = slot ? "b / a" : "a / b";
     $("ab").classList.toggle("on", !!slot);
     say(slot ? "this is b. change what you like, a waits as it was" : "this is a");
@@ -15772,7 +15786,7 @@ function turnTo(v) {
   for (const b of $("views").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === v);
   benchTo(v === "seq" ? "ensemble" : S.page);
   rowKey = "";
-  if (Host.on && cur) Host.send({ snap: cur, page: (v === "seq" ? "seq:" : "") + S.page });
+  remember();
   requestAnimationFrame(() => {
     seqUI();
     drawParts();
@@ -16714,6 +16728,7 @@ function openDrum(id) {
     hostUI();
     /* the plugin is there first: it knows all numbers, and everything else as it was when the project was saved */
     const begin = (m) => {
+      Host.open = false;
       Object.assign(Host.info, m.info || {});
       Host.store = m.store || Host.store;
       for (const k in Host.store) if (typeof Host.store[k] === "string") Host.store[k] = JSON.parse(Host.store[k] || "null");
@@ -16742,8 +16757,9 @@ function openDrum(id) {
         "a s d f g play the chosen drum, shift is louder. 1 to 8 choose a drum. space " + (Host.info.alone ? "plays the rhythm" : "starts the song");
       $("play").dataset.i = "play the rhythm. when the song runs, it goes with the song";
       cur = snap();
+      Host.open = true;
       sendAll();
-      if (!m.snap) Host.send({ snap: cur, page: S.page });
+      if (!m.snap) remember();
       bpmUp();
     };
     Host.listen((m) => {

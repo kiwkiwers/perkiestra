@@ -1324,7 +1324,7 @@ function turnTo(v) {
   for (const b of $("views").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === v);
   benchTo(v === "seq" ? "ensemble" : S.page);
   rowKey = "";
-  if (Host.on && cur) Host.send({ snap: cur, page: (v === "seq" ? "seq:" : "") + S.page });
+  remember();
   requestAnimationFrame(() => {
     seqUI();
     drawParts();

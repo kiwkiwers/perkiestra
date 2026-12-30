@@ -1,5 +1,11 @@
 # What changed
 
+## 3.0.1
+
+- the window went back to the first ensemble every time it was opened, and took the settings of the project along. Now it says nothing before the plugin has told
+  it what there is, and everything is as you left it: drums, sound, all four patterns, modulation, the page you were on, also after undo and a / b
+- every build opens a project, closes and opens the window again and compares everything
+
 ## 3.0.0
 
 New

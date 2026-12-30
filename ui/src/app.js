@@ -1675,6 +1675,7 @@
     $("ideas").classList.toggle("on", p === "ideas");
     marks();
     benchTo(p);
+    if (Host.open) remember();
     requestAnimationFrame(() => {
       drawParts();
       PAGEUI[p]?.();
@@ -4677,12 +4678,16 @@
     tt = 0;
   function touched() {
     clearTimeout(tt);
-    tt = setTimeout(settle, 220);
+    tt = setTimeout(settle, 40);
   }
   /* what changed since the last step becomes a step of its own */
   function settle() {
     clearTimeout(tt);
-    if (S.__b) return;
+    if (S.__b) {
+      /* an idea that is only tried is no step, but what is heard is what the window comes back to */
+      if (Host.open) Host.send({ snap: snap(), page: S.page });
+      return;
+    }
     const n = snap();
     if (n === cur) return;
     if (cur) {
@@ -4693,7 +4698,11 @@
     cur = n;
     unUI();
     marks();
-    if (Host.on) Host.send({ snap: n, page: (S.view === "seq" ? "seq:" : "") + S.page });
+    remember();
+  }
+  /* everything there is, and which page is open, for the next time the window opens */
+  function remember() {
+    if (Host.open && cur) Host.send({ snap: cur, page: (S.view === "seq" ? "seq:" : "") + S.page });
   }
   const unUI = () => {
     $("undo").disabled = !past.length;
@@ -4758,6 +4767,7 @@
     cur = past.pop();
     restore(cur);
     unUI();
+    remember();
   };
   $("redo").onclick = () => {
     settle();
@@ -4766,6 +4776,7 @@
     cur = future.pop();
     restore(cur);
     unUI();
+    remember();
   };
   let slot = 0,
     twoS = [null, null];
@@ -4776,6 +4787,7 @@
     if (twoS[slot]) restore(twoS[slot]);
     else twoS[slot] = n;
     cur = snap();
+    remember();
     $("ab").textContent = slot ? "b / a" : "a / b";
     $("ab").classList.toggle("on", !!slot);
     say(slot ? "this is b. change what you like, a waits as it was" : "this is a");
@@ -4982,6 +4994,7 @@
     hostUI();
     /* the plugin is there first: it knows all numbers, and everything else as it was when the project was saved */
     const begin = (m) => {
+      Host.open = false;
       Object.assign(Host.info, m.info || {});
       Host.store = m.store || Host.store;
       for (const k in Host.store) if (typeof Host.store[k] === "string") Host.store[k] = JSON.parse(Host.store[k] || "null");
@@ -5010,8 +5023,9 @@
         "a s d f g play the chosen drum, shift is louder. 1 to 8 choose a drum. space " + (Host.info.alone ? "plays the rhythm" : "starts the song");
       $("play").dataset.i = "play the rhythm. when the song runs, it goes with the song";
       cur = snap();
+      Host.open = true;
       sendAll();
-      if (!m.snap) Host.send({ snap: cur, page: S.page });
+      if (!m.snap) remember();
       bpmUp();
     };
     Host.listen((m) => {
