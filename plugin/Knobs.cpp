@@ -74,6 +74,10 @@ juce::String placeWord (float v) { return std::abs (v - 1.0f) < .015f ? juce::St
 juce::String signedPercent (float v) { const int n = juce::roundToInt (v * 100.0f); return (n > 0 ? "+" : "") + juce::String (n) + "%"; }
 juce::String semitones (float v) { return (v > 0.005f ? "+" : "") + juce::String (v, std::abs (v - std::round (v)) < 0.005f ? 0 : 2) + " st"; }
 juce::String cents (float v) { const int n = juce::roundToInt (v); return (n > 0 ? "+" : "") + juce::String (n) + " ct"; }
+// the same words as on the players page
+juce::String playerTime (float v) { return juce::String (juce::roundToInt (v * (12.0f + 60.0f * v))) + " ms"; }
+juce::String playerTone (float v) { return juce::String (v * (.5f + 3.0f * v), 1) + " st"; }
+juce::String playerSpace (float v) { return juce::String (.95f * std::pow (3.0f, 2.0f * v - 1.0f), 1) + " m"; }
 juce::String decibels (float v) { return juce::String (v, 1) + " dB"; }
 }
 
@@ -127,7 +131,7 @@ std::vector<std::unique_ptr<Knob>> makeKnobs()
     for (int s = 0; s < pk::kSeats; ++s)
     {
         const auto id = "drum" + juce::String (s + 1), n = "drum " + juce::String (s + 1) + " ";
-        const auto one = [&] (int j, const char* i, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say) { k.push_back (std::make_unique<Knob> (48 + s * 11 + j, id + i, n + name, w, lo, hi, d, say)); };
+        const auto one = [&] (int j, const char* i, const char* name, Knob::Way w, float lo, float hi, float d, Knob::Say say) { k.push_back (std::make_unique<Knob> (48 + s * 14 + j, id + i, n + name, w, lo, hi, d, say)); };
         one (0, "around", "direction", W::middle, -180, 180, 0, degrees);
         one (1, "distance", "distance", W::stretched, .5f, 16, 5, metres);
         one (2, "height", "height", W::middle, -6, 6, 0, metres);
@@ -139,6 +143,9 @@ std::vector<std::unique_ptr<Knob>> makeKnobs()
         one (8, "sustain", "sustain", W::middle, -1, 1, 0, signedPercent);
         one (9, "coarse", "coarse", W::middle, -24, 24, 0, semitones);
         one (10, "fine", "fine", W::middle, -100, 100, 0, cents);
+        one (11, "timing", "player timing", W::plain, 0, 1, .5f, playerTime);
+        one (12, "tone", "player tone", W::plain, 0, 1, .5f, playerTone);
+        one (13, "spacing", "player spacing", W::plain, 0, 1, .5f, playerSpace);
     }
     return k;
 }

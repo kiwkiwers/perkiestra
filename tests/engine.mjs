@@ -11,7 +11,22 @@ const IDS =
     .map((q) => (q === "-" ? "" : q));
 while (IDS.length < 48) IDS.push("");
 for (let s = 1; s <= 8; s++)
-  for (const k of ["around", "distance", "height", "loudness", "mute", "solo", "hall", "attack", "sustain", "coarse", "fine"])
+  for (const k of [
+    "around",
+    "distance",
+    "height",
+    "loudness",
+    "mute",
+    "solo",
+    "hall",
+    "attack",
+    "sustain",
+    "coarse",
+    "fine",
+    "timing",
+    "tone",
+    "spacing",
+  ])
     IDS.push("drum" + s + k);
 let bad = 0;
 const check = (ok, what) => {
@@ -516,6 +531,168 @@ for (const sr of [22050, 44100, 88200, 96000, 192000]) {
   m.set("play", 1);
   m.run(sr * 3, 0);
   check(m.broken === 0 && m.peak > 0.1 && m.peak <= 1, sr + " hz, peak " + m.peak.toFixed(2));
+}
+console.log("several drums on one key");
+{
+  const m = machine(),
+    keys = Array(128 * 8).fill(-1);
+  m.set("human", 0);
+  keys[60 * 8] = 0;
+  keys[60 * 8 + 2] = 1;
+  keys[61 * 8 + 1] = 0;
+  m.piece(9, keys);
+  m.run(4800);
+  m.e.midi(144, 60, 100);
+  const both = m.run(9600);
+  m.e.midi(128, 60, 0);
+  m.e.midi(144, 61, 100);
+  const one = m.run(9600).filter((q) => q.p === 0);
+  m.e.midi(128, 61, 0);
+  check(
+    both.length === 2 &&
+      both[0].s !== both[1].s &&
+      both.find((q) => q.s === 2).k === 1 &&
+      M.abs(both[0].t - both[1].t) < 1e-6 &&
+      M.abs(both[0].v - both[1].v) < 0.08,
+    "one key strikes two drums at once, each with its own stroke: " + JSON.stringify(both.map((q) => [q.s, q.k, +q.v.toFixed(3), +q.t.toFixed(4)])),
+  );
+  check(one.length === 1 && one[0].s === 1, "the key beside it only one");
+  m.e.way(4);
+  m.e.midi(144, 60, 100);
+  const roll = m.run(48000);
+  m.e.midi(128, 60, 0);
+  m.run(9600);
+  const after = m.run(24000).length;
+  check(
+    [0, 2].every((s) => roll.filter((q) => q.s === s).length > 6) && after === 0,
+    "held for a roll both roll, and both stop: " + roll.length + ", " + after,
+  );
+  const old = Array(128 * 3).fill(0);
+  for (let n = 0; n < 128; n++) old[n * 3] = -1;
+  old.splice(50 * 3, 3, 1, 0, 0);
+  m.piece(9, old);
+  m.e.way(0);
+  m.run(4800);
+  m.e.midi(144, 50, 100);
+  const was = m.run(9600).filter((q) => q.p === 0);
+  check(was.length === 1 && was[0].s === 1, "keys from an older project still work");
+}
+console.log("the players of a section");
+{
+  const spread = (loose, by = "rhythm") => {
+    const m = machine(),
+      f = seatOf(1);
+    f[0] = f[1] = f[2] = 8;
+    m.piece(1, f);
+    m.set("human", 0);
+    m.set("life", 0);
+    m.set("drum2timing", loose);
+    m.run(4800);
+    const D = [];
+    if (by === "rhythm") {
+      m.piece(10, [1, 4, 1, 0, 4, ...[0, 1, 2, 3].flatMap((b) => [b, 1, 0, 0.8, 0, 1, 0, b])]);
+      m.set("play", 1);
+      const t0 = m.now;
+      for (const q of m.run(48000 * 30, 0)) {
+        const x = (q.t - t0) / 0.5;
+        D.push((x - M.round(x)) * 500);
+      }
+    } else
+      for (let i = 0; i < 40; i++) {
+        const t0 = m.now;
+        m.e.midi(144, 60, 100);
+        m.e.strike(1, 0, 0.8, 0, 0);
+        for (const q of m.run(14400)) D.push((q.t - t0) * 1000);
+      }
+    const mean = D.reduce((a, b) => a + b, 0) / D.length;
+    return { sd: M.sqrt(D.reduce((a, b) => a + (b - mean) ** 2, 0) / D.length), mean, far: M.max(...D.map(M.abs)), low: M.min(...D), n: D.length };
+  };
+  const [a, b, c] = [0, 0.5, 1].map((x) => spread(x)),
+    [d, e, f] = [0, 0.5, 1].map((x) => spread(x, "hand"));
+  console.log(
+    `       in a rhythm ${[a, b, c].map((q) => q.sd.toFixed(1)).join(", ")} ms, by hand ${[d, e, f].map((q) => q.sd.toFixed(1)).join(", ")} ms, the last one after ${[d, e, f].map((q) => q.far.toFixed(0)).join(", ")}`,
+  );
+  check(a.sd < 0.1 && b.sd > 9 && b.sd < 25 && c.sd > 2.2 * b.sd, "timing: from one hand to a loose crowd");
+  check(M.abs(c.mean) < 16, "and the beat stays where it is: " + c.mean.toFixed(1) + " ms");
+  check(d.far < 0.1 && M.abs(f.low) < 1 && f.sd > 2 * e.sd, "struck by hand, the first one is there at once and the others follow");
+}
+{
+  const { exports: e } = new WebAssembly.Instance(mod, { env: { sin: M.sin, cos: M.cos, exp: M.exp, log: M.log, pow: M.pow } });
+  e.init(48000);
+  const F = () => new Float32Array(e.memory.buffer),
+    low = (odd) => {
+      e.param(48, odd);
+      F().set(seatOf(1).slice(6), e.inbox() >> 2);
+      e.seatDrum(0, 8, 0, 4, 1, 77);
+      return Array.from({ length: 8 }, (_, i) => 12 * M.log2(F()[e.modes(i, 0) >> 2]));
+    },
+    wide = (L) => M.max(...L) - M.min(...L),
+    [a, b, c] = [0, 0.5, 1].map(low);
+  check(
+    wide(a) < 0.25 && wide(b) > 1.2 && wide(b) < 3.2 && wide(c) > 4.5,
+    `tone: eight drums ${[a, b, c].map((L) => wide(L).toFixed(2)).join(", ")} semitones from the lowest to the highest`,
+  );
+  check(M.abs(a[0] - c[0]) < 0.01, "and the first player keeps the pitch of the drum");
+  const s = [...c].sort((x, y) => x - y),
+    gap = M.max(...s.slice(1).map((x, i) => x - s[i]));
+  check(gap < 2, `no two alike and no holes, the largest step is ${gap.toFixed(2)}`);
+}
+{
+  const m = machine(),
+    f = seatOf(1);
+  f[0] = f[1] = f[2] = 6;
+  m.piece(1, f);
+  for (const id of ["drum2timing", "drum2tone", "drum2spacing"])
+    for (const v of [0, 1, 0.3, 0.8]) (m.set(id, v), m.e.strike(1, 0, 0.9, 0, 0), m.run(4800));
+  check(m.broken === 0 && m.peak > 0.001, "all three can be moved while it plays");
+}
+console.log("what modulators reach");
+{
+  /* eight modulators of 25 numbers, then how many links, then the links: which, whose, what, how far */
+  const motion = (k, v, links) => [k, ...v, ...Array(24 - v.length).fill(0), ...Array(7 * 25).fill(0), links.length, ...links.flat()],
+    beat16 = [1, 4, 0.25, 0, 16, ...Array.from({ length: 16 }, (_, i) => [i / 4, i % 2, 0, i % 4 ? 0.4 : 0.8, 0, 1, 0, i]).flat()],
+    take = (links) => {
+      const m = machine();
+      m.set("human", 0);
+      m.set("life", 0);
+      m.piece(10, beat16);
+      if (links) m.piece(8, motion(8, [16], links)); // it climbs from 0 to 1 over sixteen beats
+      m.set("play", 1);
+      m.run(4800, 0);
+      const parts = [0, 1, 2, 3].map((q) => {
+        const ev = m.run(48000 * 2, 0.2 + q * 4);
+        return { n: ev.length, v: ev.reduce((a, e) => a + e.v, 0) / M.max(1, ev.length), p: m.peak };
+      });
+      m.run(9600, 14);
+      return { parts, val: m.e.nlinked() ? m.e.linked(0) : null };
+    },
+    plain = take(null),
+    thin = take([[0, -1, 53, -1]]),
+    one = take([[0, 1, 53, -1]]),
+    soft = take([[0, -1, 52, -0.7]]);
+  console.log(
+    "       strokes in every bar " +
+      [plain, thin, one].map((x) => x.parts.map((q) => q.n).join(" ")).join(" | ") +
+      ", how hard " +
+      soft.parts.map((q) => q.v.toFixed(2)).join(" "),
+  );
+  check(thin.parts[3].n < plain.parts[3].n * 0.4 && thin.parts[0].n > plain.parts[0].n * 0.8, "a ramp empties the rhythm from bar to bar");
+  check(one.parts[3].n > thin.parts[3].n && one.parts[3].n < plain.parts[3].n, "or only the part of one drum");
+  check(soft.parts[3].v < soft.parts[0].v * 0.55, "and the dynamics follow it");
+  check(thin.val > 0.85 && thin.val <= 1, "the window hears what every link brings: " + thin.val.toFixed(2));
+  const ring = (a) => {
+    const m = machine();
+    m.set("space", 0);
+    m.piece(8, motion(10, [], [[0, 0, 51, a]])); // the mod wheel on the sustain of one drum
+    m.e.midi(176, 1, 127);
+    m.run(48000);
+    m.e.strike(0, 0, 0.8, 0, 0);
+    m.run(14400);
+    m.run(9600);
+    return m.peak;
+  };
+  const [lo, mid, hi] = [-1, 0, 1].map(ring);
+  check(lo < mid * 0.6 && hi > mid * 1.5, `the sustain of a drum by the mod wheel: ${lo.toFixed(4)}, ${mid.toFixed(4)}, ${hi.toFixed(4)}`);
 }
 console.log(bad ? bad + " failed" : "all fine");
 process.exit(bad ? 1 : 0);

@@ -157,7 +157,7 @@ function layBench() {
   /* its keys: one octave everywhere, so that any clip and any keyboard finds it */
   const o = octave(s.id === "__w" ? D.__w.s : D[s.stroke || s.id].s),
     keys = [];
-  for (let n = 0; n < 128; n++) keys.push(0, o[n % 12].k, 0);
+  for (let n = 0; n < 128; n++) keys.push(o[n % 12].k, -1, -1, -1, -1, -1, -1, -1);
   t.piece[9] = keys;
   lay(t);
 }

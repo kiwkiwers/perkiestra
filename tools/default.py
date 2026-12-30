@@ -4,7 +4,7 @@ Needs playwright and a Chrome. Run it when the page changed what it hands to the
 import asyncio, json, pathlib
 from playwright.async_api import async_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
-IDS = ['force', 'life', 'space', 'character', 'silk', 'wool', 'polyester', 'layers', 'noise', 'ring', 'answer', 'handover', 'becomes', 'decay', 'air', 'distance', 'drive', 'crush', 'skip', 'spring', 'backwards', 'approach', 'rolls', 'pace', 'together', 'depth', 'human', 'volume', 'morph', None, 'swing', 'fills', 'youx', 'youy', 'youz', 'youturn', 'listening', 'play', 'lookahead', 'apart', 'place', 'pattern', 'density'] + [None] * 5 + [f'drum{s + 1}{k}' for s in range(8) for k in ('around', 'distance', 'height', 'loudness', 'mute', 'solo', 'hall', 'attack', 'sustain', 'coarse', 'fine')]
+IDS = ['force', 'life', 'space', 'character', 'silk', 'wool', 'polyester', 'layers', 'noise', 'ring', 'answer', 'handover', 'becomes', 'decay', 'air', 'distance', 'drive', 'crush', 'skip', 'spring', 'backwards', 'approach', 'rolls', 'pace', 'together', 'depth', 'human', 'volume', 'morph', None, 'swing', 'fills', 'youx', 'youy', 'youz', 'youturn', 'listening', 'play', 'lookahead', 'apart', 'place', 'pattern', 'density'] + [None] * 5 + [f'drum{s + 1}{k}' for s in range(8) for k in ('around', 'distance', 'height', 'loudness', 'mute', 'solo', 'hall', 'attack', 'sustain', 'coarse', 'fine', 'timing', 'tone', 'spacing')]
 JS = """()=>{const T=window.__t,b=f=>{if(!f)return'';const u=new Uint8Array(new Float32Array(f).buffer);let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)};
 T.load(T.ENS.find(e=>e[0]==='middle east'));T.S.seats.forEach((s,i)=>s.seed=100+i*7);return{snap:T.snap(),q:T.numbersNow(),pieces:T.pieces().map(b)}}"""
 async def main():

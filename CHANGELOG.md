@@ -1,5 +1,26 @@
 # What changed
 
+## 3.1.0
+
+New
+- several drums on the same keys. The names above the keyboard show who sits where: drag one onto the keys of another, and one key plays both, low
+  strokes with low ones and sharp ones with sharp ones. Each keeps its own loudness, pitch and place. Drag it away again for keys of its own
+- the *players* page: how far apart the players of a section are in *timing* and in *tone*, and how far apart they stand, for every drum or for all at once.
+  All three can also be automated in Live
+- modulators have a panel of their own at the right side of the window, which grows for it. Closed, they are badges in the margin. Drag a badge onto any
+  control, on any page, or onto a drum on the stage. A control that is moved wears the badge, shows how far it goes and where it is right now. Drag the
+  badge on the control for more or less, double-click takes it off
+- they reach more: attack, sustain, resonance, density, ghost notes, dynamics, roll speed, reverse length, reverb distance and the three controls of the players page
+
+Better
+- sections sound like more people. Everybody's drum, stick, arm and timing used to differ very little and at random. Now they are spread evenly, so every player
+  you add is a new one. Drums tuned to notes, like timpani and tabla, stay close to each other
+- choosing another drum is not a step for undo any more
+- small menus close when you click beside them
+
+The modulation page is gone, and *rolls* moved to the sound pages. Projects made with 3.0 open as they were, but sections of several players sound looser and wider than before.
+About 12 ms of *timing* and ±0.7 st of *tone* on the players page is as tight as they were.
+
 ## 3.0.1
 
 - the window went back to the first ensemble every time it was opened, and took the settings of the project along. Now it says nothing before the plugin has told

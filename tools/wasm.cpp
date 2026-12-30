@@ -33,6 +33,8 @@ EXP (hands) void w_hands (float p, float w) { E.hands (p, w); }
 EXP (mod) void w_mod (int i, int k) { E.setMod (i, k); }
 EXP (modv) void w_modv (int i, int j, float v) { E.modv (i, j, v); }
 EXP (modval) float w_modval (int i, int s) { return E.modval (i, s); }
+EXP (nlinked) int w_nlinked() { return M.links(); }
+EXP (linked) float w_linked (int k) { return M.linked (k & 63); }
 EXP (link) void w_link (int k, int m, int s, int p, float a) { E.link (k, m, s, p, a); }
 EXP (nlinks) void w_nlinks (int n) { E.setLinks (n); }
 EXP (clock) void w_clock (double b, float bpm) { E.clock (b, bpm); }

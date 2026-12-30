@@ -21,12 +21,12 @@
 <div class="page" id="pg-material" hidden><div class="mat" id="mat"></div><div class="graph"><canvas id="parts"></canvas><span id="partsn"></span></div></div>
 <div class="page" id="pg-synth" hidden><div class="tiles" id="t-synth"></div><div class="graph"><canvas></canvas><span>last 7 seconds</span></div></div>
 <div class="page" id="pg-ideas" hidden><div id="idea"></div></div>
-<div class="page" id="pg-motion" hidden><div class="mo"><div class="scr" id="mlist"></div><div style="display:flex;flex-direction:column"><div class="slash" id="mkind"></div><canvas id="mshape"></canvas><div class="hs" id="mctl" style="margin-top:0"></div><div class="scr" id="mlinks" style="margin-top:8px;height:auto;flex:1"></div></div><div class="scr pick" id="mdest"></div></div></div>
 <div class="page" id="pg-effects" hidden><div class="tiles" id="t-effects"></div><div class="graph"><canvas></canvas><span>last 7 seconds</span></div></div>
-<div class="page" id="pg-morph" hidden><div class="mo m2"><div style="display:flex;flex-direction:column"><div class="mat" style="border:0;padding:0;grid-template-columns:auto minmax(0,1fr) auto"><b id="mfrom" class="on" style="--c:var(--c1)"></b><div class="mb" id="mbar" style="--c:var(--c5)" role="slider" tabindex="0" aria-label="morph" data-i="slide from one to the other. a drum that is still ringing slides along. it can also be moved by motion"><i></i></div><b class="r" id="mto" style="--c:var(--c5)"></b></div><div class="scr" id="mpairs" style="margin-top:10px;height:auto;flex:1"></div></div><div class="scr pick" id="mtargets"></div></div></div>
+<div class="page" id="pg-morph" hidden><div class="mo m2"><div style="display:flex;flex-direction:column"><div class="mat" style="border:0;padding:0;grid-template-columns:auto minmax(0,1fr) auto"><b id="mfrom" class="on" style="--c:var(--c1)"></b><div class="mb" id="mbar" style="--c:var(--c5)" role="slider" tabindex="0" aria-label="morph" data-i="slide from one to the other. a drum that is still ringing slides along. a modulator can move it as well"><i></i></div><b class="r" id="mto" style="--c:var(--c5)"></b></div><div class="scr" id="mpairs" style="margin-top:10px;height:auto;flex:1"></div></div><div class="scr pick" id="mtargets"></div></div></div>
 <div class="page" id="pg-teach" hidden><div class="te"><label class="drop" id="d1" style="--c:var(--c8)" data-i="one clean stroke is best. two or three files become two or three strokes of the same drum"><b>one drum</b><span id="d1t">drop a recording of one stroke here, or click to choose. up to three strokes of the same drum</span><input type="file" accept="audio/*" multiple hidden id="f1"><span class="prog"><i></i></span></label><label class="drop" id="d2" style="--c:var(--c2)" data-i="it finds the strokes, sorts them, teaches itself a drum for each kind and keeps the timing. nothing of the recording stays"><b>a drum loop</b><span id="d2t">drop a drum loop here, or click to choose. it becomes an ensemble and a pattern of your own</span><input type="file" accept="audio/*" hidden id="f2"><span class="prog"><i></i></span></label><div class="scr pick"><h3>yours</h3><div id="learned"></div><div class="hs" id="tectl" style="margin-top:8px"></div></div></div></div>
 <div class="page" id="pg-place" hidden><div class="tiles" id="t-place"></div><div class="pl"><div class="plr" id="plears"></div></div></div>
 <div class="page" id="pg-room" hidden><div class="ro"><div class="scr pick" id="rooms"></div><div class="rov"><canvas id="roomc" data-i="the place from above. the lines are walls: thicker ones give more back"></canvas><p id="rtext"></p><div class="hs" id="plhall"></div></div></div></div>
+<div class="page" id="pg-players" hidden><div id="among"></div></div>
 <div class="page" id="pg-mixer" hidden><div id="mix"></div></div>
 <div class="page" id="pg-make" hidden><div id="make"></div></div>
 </div>
@@ -41,6 +41,8 @@
 <div id="browse" hidden></div>
 </div>
 <section id="keys"><div class="row"><span id="hint">a s d f g play the chosen drum, shift is louder. 1 to 8 choose a drum. space plays the rhythm</span><span id="klay"></span><span class="slash" id="orn" data-i="what one key does: a single stroke, a flam, a drag, a ruff, or a roll for as long as you hold it"></span></div>
-<canvas id="kb" data-i="every drum has its own keys. lower on a key is louder. hold it for a roll when roll is chosen"></canvas></section>
+<div id="rng" hidden></div>
+<canvas id="kb" data-i="lower on a key is louder. hold it for a roll when roll is chosen"></canvas></section>
 <footer><span id="info"></span><span class="chips" id="hostbox" hidden></span><span id="load"></span><span id="meter" aria-hidden="true"></span><span class="hb" id="vol" style="--c:var(--c2);min-width:120px"></span></footer>
+<aside id="mods" aria-label="modulators"></aside>
 </div>

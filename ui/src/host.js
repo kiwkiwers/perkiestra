@@ -46,7 +46,7 @@ const Q = {
   },
   QN = Object.fromEntries(Object.entries(Q).map(([k, v]) => [v, k])),
   NQ = 43, // so many for the whole stage
-  QS = ["a", "d", "h", "vol", "mute", "solo", "wet", "att", "sus", "coarse", "fine"], // of every drum, one after the other, from QSEAT on
+  QS = ["a", "d", "h", "vol", "mute", "solo", "wet", "att", "sus", "coarse", "fine", "loose", "odd", "wide"], // of every drum, one after the other, from QSEAT on
   QSEAT = 48,
   QALL = QSEAT + 8 * QS.length,
   PIECE = { motion: 8, keys: 9, pattern: 10, goal: 11, mine: 12 }; // 13 to 15: patterns two to four

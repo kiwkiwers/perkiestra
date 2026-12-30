@@ -21,6 +21,9 @@ private:
     static std::optional<Web::Resource> resource (const juce::String& path);
     void heard (const juce::var&);
     void begin();
+    void setPanel (bool open);   // the modulators beside the page: the window grows and shrinks to the right
+    void limits();
+    int across() const;          // how wide the page is, in its own units
     void timerCallback() override;
 
     PerkiestraProcessor& proc;
@@ -32,6 +35,7 @@ private:
     int sleep = 0;
     bool ran = false;   // whether the page knows that the song runs
     juce::Point<int> first;
+    float before = 0;   // how large everything was before the panel opened, if it had to shrink for it
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PerkiestraEditor)
 };

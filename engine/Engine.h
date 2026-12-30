@@ -15,7 +15,8 @@ struct Player {
   int seat = 0, k = 0;
   bool on = false;
   Rng rg;
-  float late = 0, drift = 0, spotR = 0, spotA = 0, weak = .85f;
+  float drift = 0, spotR = 0, spotA = 0, weak = .85f;
+  float habit = 0, sway = 0, hard = 0, loud = 0; // against the others of the section: wanders in time, a harder or a softer stick, a stronger or a weaker arm
   int strong = 0, next = 0;
   double lastT = -9e9;
   int idle = 0;
@@ -37,10 +38,10 @@ struct Player {
 };
 struct Seat {
   int who[MAXP] = {}, count = 0;
-  float gain = 1, lv = 0, nA = 1, nB = 1, att = 0, sus = 0; // att, sus: attack and sustain, -1 to 1
+  float gain = 1, lv = 0, nA = 1, nB = 1;
   bool mute = false, hush = false, fresh = true;
   Vec at, v;
-  float close = 1, dir = 0, r = 5, wet = 1;
+  float close = 1, dir = 0, r = 5, wet = 1, wide = 1;
   Ray wall[6];
   int idle = 9999, wr = 0;
   float line[kLine];
@@ -261,6 +262,8 @@ public:
     Player& q = pl[p];
     sit(q.seat);
     par.spot += q.slide;
+    par.touch = cl(par.touch + .3f * par.odd * q.hard, 0, 1);
+    const float apart = .4f + 1.2f * par.odd;
     if (q.wt < .01f || st >= (int)q.d.s.ns) return;
     q.age = 0;
     q.struck = back ? -par.backLen : -at / SR;
@@ -281,13 +284,13 @@ public:
     const float feel = par.feel * 2 * (1 - neg(par.amt3)) + pos(par.amt3) * .7f;
     float f = v * (1 + .07f * feel * q.rg.g());
     if (hand != q.strong) f *= 1 - (1 - q.weak) * feel;
-    f = cl(f, .02f, 1.15f);
+    f = cl(f * Ex2(.5f * par.odd * q.loud), .02f, 1.15f);
     const float a = q.spotA + (hand ? .8f : 0) + .22f * feel * q.rg.g();
     if (q.fog != 0) {
       const float k = q.fog;
       q.fog = 0;
-      q.d.strike(st, f, at, q.spotR * feel + k * 4, a + k * 9);
-    } else q.d.strike(st, f, at, q.spotR * feel + .42f * feel * q.rg.g() + (hand ? .25f : 0), a, back ? (int)(par.backLen * SR) : 0);
+      q.d.strike(st, f, at, q.spotR * apart + k * 4, a + k * 9);
+    } else q.d.strike(st, f, at, q.spotR * apart + .42f * feel * q.rg.g() + (hand ? .25f : 0), a, back ? (int)(par.backLen * SR) : 0);
     if (!back) fxs[q.seat].stroke(par.skip, f);
     if (nOut < 256) {
       float* o = outEv + 6 * nOut++;
@@ -399,6 +402,14 @@ public:
   }
   void seatDrum(int s, int count, float x, float dist, float gain, int seed) { seatTwo(s, count, x, dist, gain, seed, 0, count, count); }
   // two: the second inbox holds what this drum can turn into. nA, nB: how many play at either end
+  // spread evenly instead of at random: however many players there are, no two are alike and the whole range is used
+  static float evenly(u32 seed, int i, int what) {
+    static const float step[5] = {.6180340f, .7548777f, .5698403f, .8191725f, .6710436f};
+    Rng r;
+    r.seed(seed * 31 + what * 577 + 11);
+    const float x = r.u() + i * step[what];
+    return 2 * (x - (float)(int)x) - 1;
+  }
   void seatTwo(int s, int count, float x, float dist, float gain, int seed, int two, int nA, int nB) {
     refresh(s);
     sit(s);
@@ -418,6 +429,12 @@ public:
       const u32 sd = (u32)(seed * 977 + s * 131 + i * 17 + 5);
       q.rg.seed(sd);
       q.lean = q.rg.g();
+      // the first one is the reference: in tune, in the middle, as loud as the drum is
+      q.d.size = i ? evenly((u32)seed, i, 0) : 0;
+      q.d.rings = i ? evenly((u32)seed, i, 1) : 0;
+      q.hard = i ? evenly((u32)seed, i, 2) : 0;
+      q.loud = i ? evenly((u32)seed, i, 3) : 0;
+      q.habit = i ? (i & 1 ? .8f : -.8f) * (1 + evenly((u32)seed, (i + 1) / 2, 4)) : 0; // always a little early, or always a little late. in pairs, so that together they stay on the beat
       q.d.make(inbox, two ? &inboxB : nullptr, sd, i == 0, z);
       q.tph = -1e9;
       q.burst = -1e9;
@@ -427,8 +444,8 @@ public:
       q.strong = q.rg.u() < .14f;
       q.next = q.strong;
       q.weak = .74f + .14f * q.rg.u();
-      q.late = i == 0 ? 0 : Abs(q.rg.g());
       q.drift = 0;
+      q.sway = q.rg.g();
       q.spotR = q.rg.g() * .6f;
       q.spotA = q.rg.u() * TAU;
       for (auto& r : q.roll) r.on = false;
@@ -508,7 +525,8 @@ public:
     const float x = t / len, a = Exp(-x * x * .7f), s = 1 - Exp(-Abs(t) / (.03f + len * 2));
     return Ex2((at * (at > 0 ? 11.f : 20.f) * a + su * (su > 0 ? 14.f : 26.f) * s) / 6.02f);
   }
-  float rollForce = 1; // the mod wheel on rolls
+  // how hard the rhythm is played. the mod wheel moves it, for held rolls as well: in the middle a roll is as loud as the key was struck
+  float force(int s) const { return .15f + 1.03f * sp[s].force; }
   double groupT = 0;
   Rng groupR;
   float breath(double t) {
@@ -524,6 +542,12 @@ public:
       groupT = t;
     }
     return groupV;
+  }
+  // The players of a section against each other, in seconds. In the middle they are about 20 ms apart, which is what has been measured between people who know each other well.
+  // everybody has a habit of their own, wanders around it, and no stroke is quite like the last
+  float away(Player& q, float loose) {
+    q.sway = .885f * q.sway + .466f * q.rg.g();
+    return loose * (.012f + .060f * loose) * (.6f * q.habit + .55f * q.sway + .45f * q.rg.g());
   }
   double humanTime(Player& q, double t) {
     const float a = base.human * 2, st = cl(stepSec, .06f, .26f);
@@ -564,7 +588,7 @@ public:
   void hit(int s, int st, float v, double at, int ahead, int orn) {
     Seat& S = seat[s];
     sit(s);
-    const float feel = par.feel * 2;
+    const float feel = par.feel * 2, loose = S.count > 1 ? par.loose : 0;
     const bool back = (orn & 16) || (!ahead && par.back > .001f && S.count && pl[S.who[0]].rg.u() < par.back);
     orn &= 15;
     if (back) {
@@ -572,18 +596,21 @@ public:
       orn = 0;
     }
     const double t0 = at < now ? now : at;
+    // the section is as human as one person is, and its players stray from that by themselves
+    const double off0 = ahead && S.count ? humanTime(pl[S.who[0]], t0) : 0;
+    const float far = ahead ? mx(.02f, .45f * cl(stepSec, .06f, .4f)) : .18f;
     for (int i = 0; i < S.count; ++i) {
       Player& q = pl[S.who[i]];
       if (st >= (int)q.d.s.ns) continue;
-      const float grp = S.count > 1 ? 1.f : 0.f;
-      double off = ahead ? humanTime(q, t0) : grp * .0075 * feel * mx(0.f, q.late + .4f * q.rg.g());
-      if (!ahead && i == 0) off = 0;
+      // by hand nobody can be early, and the first one is there at once
+      const float gone = away(q, loose);
+      const double off = ahead ? off0 + cl(gone, -far, far) : i ? mn(far, Abs(gone)) : 0.;
       const int h = handFor(q, q.d.s.s[st], t0);
       double t = t0 + off * SR;
       const float fv = ahead ? humanForce(q, v) : v * (S.count > 1 ? 1 + .06f * feel * q.rg.g() : 1.f);
       if (orn) { // little strokes before it. somebody who knows the rhythm begins them early, so that the big one is on time
         const int n = orn == 1 ? 1 : orn == 2 ? 2 : 3;
-        const double g = (orn == 1 ? .026 + .010 * q.rg.u() : orn == 2 ? .040 + .008 * q.rg.u() : .062) * SR;
+        const double g = (1 + .4 * loose * q.rg.b()) * (orn == 1 ? .026 + .010 * q.rg.u() : orn == 2 ? .040 + .008 * q.rg.u() : .062) * SR;
         double b0 = t, len = n * g;
         if (ahead) {
           b0 = t - len < now ? now : t - len;
@@ -602,6 +629,8 @@ public:
     for (int i = 0; i < S.count; ++i) {
       Player& q = pl[S.who[i]];
       if (st >= (int)q.d.s.ns) continue;
+      sit(s);
+      const float loose = S.count > 1 ? par.loose : 0;
       auto* r = &q.roll[0];
       for (auto& k : q.roll)
         if (!k.on || k.st == st) {
@@ -612,8 +641,8 @@ public:
       r->st = st;
       r->v = v;
       r->cur = v * .55f;
-      r->rate = q.d.s.s[st].rate * (1 + .06f * q.rg.g());
-      r->nx = now + (i ? q.rg.u() * SR / r->rate : 0);
+      r->rate = q.d.s.s[st].rate * (1 + (.01f + .1f * loose) * cl(q.rg.g(), -2, 2));
+      r->nx = now + (i ? mn(1.f, 2.5f * loose) * q.rg.u() * SR / r->rate : 0);
     }
   }
   void rollPress(int s, int st, float v) {
@@ -705,6 +734,7 @@ public:
         if (r.on) {
           Player& q = pl[i];
           sit(q.seat);
+          const float rollForce = force(q.seat) / .871f;
           while (r.nx < now + B) {
             r.cur += (r.v - r.cur) * .16f;
             const int h = q.next = 1 - q.next;
@@ -773,9 +803,9 @@ public:
         q.d.run(l, r, extB);
         q.idle = 0;
         q.struck += B / SR;
-        const bool need = Abs(S.att) > .004f || Abs(S.sus) > .004f;
+        const bool need = Abs(par.att) > .004f || Abs(par.sus) > .004f;
         if (need || q.shape != 1) {
-          const float to = need ? shaped(q.struck, S.att, S.sus, cl(1.5f / q.d.s.b[0].f0, .007f, .03f)) : 1, st = (to - q.shape) / B;
+          const float to = need ? shaped(q.struck, par.att, par.sus, cl(1.5f / q.d.s.b[0].f0, .007f, .03f)) : 1, st = (to - q.shape) / B;
           float g = q.shape;
           for (int n = 0; n < B; ++n) {
             g += st;
@@ -805,7 +835,7 @@ public:
         q.sline[(q.wr + n) & (kLine - 1)] = d;
       }
       S.lv = mx(S.lv, pk);
-      if (stir || !q.way.set || !q.way.done) q.way.aim(heads, lis, where(S, q.ox, q.oy), 1, 0);
+      if (stir || !q.way.set || !q.way.done) q.way.aim(heads, lis, where(S, q.ox * S.wide, q.oy * S.wide), 1, 0);
       if (q.idle * B < q.way.d1[0] + T + 2 * B) {
         q.way.run(q.line, q.sline, q.wr, T, bL[q.seat], bR[q.seat]);
         busy[q.seat] = true;
@@ -967,6 +997,11 @@ public:
       Seat& S = seat[s];
       if (!S.count) continue;
       const P& o = sp[s];
+      {
+        const float w = Exp(2.1972f * (o.wide - .5f)), was = S.wide; // a third to three times as far apart as people usually stand
+        S.wide = S.fresh || first ? w : Abs(w - was) < 1e-4f * w ? w : was + (w - was) * k;
+        any |= S.wide != was;
+      }
       const float a = (o.around + o.pan * 57.29578f) * .0174533f, x = Sin(a) * o.away, y = Cos(a) * o.away;
       if (S.fresh) {
         S.at = {x, y, o.height};
@@ -984,7 +1019,7 @@ public:
       S.close = .47f * Pow(4 / mx(.45f, r), law);
       S.dir = Atan2(dx * lis.c - dy * lis.s, dx * lis.s + dy * lis.c);
       if (S.gain > 0) rm = mn(rm, r);
-      for (int i = 0; i < S.count; ++i) pl[S.who[i]].px = cl((S.at.x + pl[S.who[i]].ox) / 5, -1, 1);
+      for (int i = 0; i < S.count; ++i) pl[S.who[i]].px = cl((S.at.x + pl[S.who[i]].ox * S.wide) / 5, -1, 1);
     }
     if (any) {
       room.ease(to, first ? 1.f : k);

@@ -10,7 +10,7 @@ fonts = ''.join(f"@font-face{{font-family:'Hanken Grotesk';font-weight:{w};src:u
 css = '\n'.join(l for l in read('style.css').split('\n') if 'F400' not in l and 'F500' not in l)
 import re
 css = re.sub(r'@font-face\s*\{[^}]*\}\s*', '', css)
-script = lambda *names: '<script>\n' + '\n'.join(read(n) for n in names).replace('/*MORE*/', '\n'.join(read(n) for n in ('desk.js', 'work.js', 'tags.js', 'seq.js', 'browse.js'))) + '\n</script>\n'
+script = lambda *names: '<script>\n' + '\n'.join(read(n) for n in names).replace('/*MORE*/', '\n'.join(read(n) for n in ('desk.js', 'work.js', 'tags.js', 'seq.js', 'browse.js', 'keys.js', 'mods.js'))) + '\n</script>\n'
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>perkiestra</title>

@@ -1,6 +1,7 @@
 #include "Processor.h"
 #include "Editor.h"
 #include <BinaryData.h>
+#include <set>
 
 namespace
 {
@@ -326,6 +327,7 @@ void PerkiestraProcessor::getStateInformation (juce::MemoryBlock& out)
     }
     o->setProperty ("version", JucePlugin_VersionString);
     o->setProperty ("scale", windowScale);
+    o->setProperty ("panel", windowPanel);
     o->setProperty ("q", q);
     o->setProperty ("pieces", p);
     const auto text = juce::JSON::toString (v, true);
@@ -367,14 +369,33 @@ bool PerkiestraProcessor::readState (const juce::var& v, bool start)
     // in version 1 the decay was in seconds and a drum was a shorter row of numbers. what the window kept still leads to the same drums, once it is open.
     // before version 3 a stroke in a rhythm was seven numbers and not eight
     const bool first = v["version"].toString().startsWith ("1."), before3 = v["version"].toString().getIntValue() < 3;
+    std::set<int> there;
     for (const auto& x : *q)
         if (const auto* pair = x.getArray(); pair != nullptr && pair->size() == 2)
             for (auto* k : knobs)
                 if (k->paramID == (*pair)[0].toString() && ! (first && k->setting == 13))
                 {
+                    there.insert (k->setting);
                     const auto n = (float) (double) (*pair)[1];
                     if (start) k->setStandard (n); else { k->put (n); k->sendValueChangedMessageToListeners (k->getValue()); }
                 }
+    // what an older project does not know yet is as it usually is, whatever was here before. drums that are tuned to notes stay in tune with each other
+    if (! start)
+    {
+        std::set<int> tuned;
+        if (const auto snap = juce::JSON::parse (v["snap"].toString()); const auto* seats = snap["seats"].getArray())
+            for (int i = 0; i < seats->size(); ++i)
+            {
+                const auto& s = (*seats)[i];
+                if (juce::StringArray { "timpani", "tabla", "mridangam", "nakers", "congas" }.contains ((s.hasProperty ("skin") ? s["skin"] : s["id"]).toString())) tuned.insert (48 + (s.hasProperty ("o") ? (int) s["o"] : i) * 14 + 12);
+            }
+        for (auto* k : knobs)
+            if (there.count (k->setting) == 0 && ! (first && k->setting == 13) && k->setting != 36)
+            {
+                k->put (tuned.count (k->setting) > 0 ? .2f : k->toRaw (k->getDefaultValue()));
+                k->sendValueChangedMessageToListeners (k->getValue());
+            }
+    }
     {
         const juce::ScopedLock l (keepLock);
         snapshot = v["snap"].toString();
@@ -384,6 +405,7 @@ bool PerkiestraProcessor::readState (const juce::var& v, bool start)
     }
     setWay ((int) v["way"]);
     if (v.hasProperty ("scale")) windowScale = juce::jlimit (0.5f, 3.0f, (float) (double) v["scale"]);
+    windowPanel = (bool) v["panel"];
     bringPieces (stage);
     return true;
 }

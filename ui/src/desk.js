@@ -42,10 +42,13 @@ const rnd3 = (v) => (typeof v === "number" ? +v.toFixed(3) : v),
   }),
   PARTS = {
     ensemble: {
-      get: () => S.seats.map((s) => [s.o, s.id, s.n, s.skin || null, s.stroke || null, s.extra || null]).sort((a, b) => a[0] - b[0]),
+      get: () =>
+        S.seats
+          .map((s) => [s.o, s.id, s.n, s.skin || null, s.stroke || null, s.extra || null, ...(s.r === undefined ? [] : [s.r])])
+          .sort((a, b) => a[0] - b[0]),
       put: (v) => {
         const was = Object.fromEntries(S.seats.map((s) => [s.o, s]));
-        S.seats = v.map(([o, id, n, skin, stroke, extra], i) => {
+        S.seats = v.map(([o, id, n, skin, stroke, extra, r], i) => {
           const s = was[o] || newSeat(id, n, [0, 0.5, -0.5, 0.8, -0.8, 0.25, -0.25, 0.1][i], 5, asLoud()),
             q = { ...s, id, n, o };
           for (const [k, x] of [
@@ -55,9 +58,17 @@ const rnd3 = (v) => (typeof v === "number" ? +v.toFixed(3) : v),
           ])
             if (x) q[k] = x;
             else delete q[k];
+          if (r === undefined) delete q.r;
+          else q.r = r;
           return q;
         });
         S.sel = Math.min(S.sel, S.seats.length - 1);
+      },
+    },
+    players: {
+      get: () => Object.fromEntries(S.seats.map((s) => [s.o, ["loose", "odd", "wide"].map((k) => rnd3(seatVal(s, k)))])),
+      put: (v) => {
+        for (const s of S.seats) if (v[s.o]) [s.loose, s.odd, s.wide] = v[s.o];
       },
     },
     mixer: perSeat(["vol", "mute", "solo", "wet"]),
@@ -140,6 +151,7 @@ function marks() {
     );
   }
   for (const w of names.children) w.classList.toggle("lk1", !!S.lock?.[w.dataset.of]);
+  modMarks();
   const p = lockOf(S.page),
     l = $("lock"),
     on = !!(p && S.lock?.[p]);
@@ -280,6 +292,7 @@ function openMenu(t, x, y) {
   menuFor = t;
   t.classList.add("over");
   const b = $("cmenu");
+  b.classList.remove("wide");
   b.replaceChildren();
   const top = el("div", "mrow"),
     inp = el("input");
@@ -340,33 +353,32 @@ function openMenu(t, x, y) {
       });
   }
   /* let something move it */
-  const d = DEST.findIndex((q) => (c.k ? q[5] === c.k : c.eng && q[1] === c.eng));
-  if (d >= 0 && !c.bench) {
-    const seat = DEST[d][4] ? -1 : c.seat || (S.scope === "one" && SCOPED.has(c.k)) ? s.o : -1;
-    b.append(el("p", "hd", seat < 0 ? "moved by" : "moved by, for " + seatName(s)));
+  const D1 = destOf(t);
+  if (D1) {
+    const { d, s: seat } = D1;
+    b.append(el("p", "hd", seat < 0 ? "moved by" : "moved by, for " + seatName(S.seats[seatAt(seat)])));
     S.links
       .filter((l) => l.d === d && (l.s === seat || l.s < 0))
       .forEach((l) => {
-        const r = el("div", "lk");
-        r.append(el("span", "", l.m + 1 + " " + KIND[S.mods[l.m].k][0]));
-        hbar(
+        const r = el("div", "mlk");
+        midbar(
           r,
-          "",
-          "--c5",
+          modName(l.m),
+          "--m" + l.m,
           () => (l.a + 1) / 2,
           (v) => {
-            l.a = Math.abs(v - 0.5) < 0.02 ? 0 : +(v * 2 - 1).toFixed(3);
+            l.a = Math.abs(v - 0.5) < 0.012 ? 0 : +(v * 2 - 1).toFixed(3);
             rebuild();
+            for (const q of dressed) if (q.mine.includes(l)) bandsOf(q);
+            for (const f of rowUps) f();
           },
-          () => (l.a > 0 ? "+" : "") + Math.round(l.a * 100) + "%",
+          () => pct(l.a),
           "how far it moves it. to the left it goes the other way",
         );
         const z = el("button", "", "×");
         z.setAttribute("aria-label", "remove");
         z.onclick = () => {
-          S.links.splice(S.links.indexOf(l), 1);
-          rebuild();
-          touched();
+          dropLink(l);
           openMenu(t, x, y);
         };
         r.append(z);
@@ -375,24 +387,23 @@ function openMenu(t, x, y) {
     const w = el("div", "mwrap");
     S.mods.forEach((m, i) => {
       if (!m || S.links.some((l) => l.m === i && l.d === d && l.s === seat)) return;
-      const q = el("button", "", i + 1 + " " + KIND[m.k][0]);
-      q.dataset.i = "it is already on the motion page. let it move this as well";
+      const q = el("button", "has", modName(i));
+      q.style.setProperty("--m", `var(--m${i})`);
+      q.dataset.i = "it is there already. let it move this as well";
       q.onclick = () => {
-        linkTo(i, d, seat);
+        addLink(i, d, seat);
         openMenu(t, x, y);
       };
       w.append(q);
     });
-    const spare = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !S.mods[i]);
-    if (spare !== undefined)
+    if (emptyMod() !== undefined)
       KIND.forEach((k, i) => {
         if (!k) return;
         const q = el("button", "new", "+ " + k[0]);
         q.dataset.i = k[1];
         q.onclick = () => {
-          S.mods[spare] = newMod(i);
-          msel = spare;
-          linkTo(spare, d, seat);
+          const m = addMod(i);
+          if (m >= 0) addLink(m, d, seat);
           openMenu(t, x, y);
         };
         w.append(q);
@@ -400,10 +411,7 @@ function openMenu(t, x, y) {
     b.append(w);
   }
   b.hidden = false;
-  const W = innerWidth / Z.k,
-    H = innerHeight / Z.k;
-  b.style.left = clamp(x, 8, Math.max(8, W - b.offsetWidth - 8)) + "px";
-  b.style.top = clamp(y, 8, Math.max(8, H - b.offsetHeight - 8)) + scrollY / Z.k + "px";
+  putAt(b, x, y);
   inp.focus();
   inp.select();
 }
@@ -414,7 +422,7 @@ document.addEventListener("contextmenu", (e) => {
   if (t) openMenu(t, PX(e) + 6, PY(e) + 6);
 });
 document.addEventListener("pointerdown", (e) => {
-  if (menuFor && !e.target.closest("#cmenu")) closeMenu();
+  if (!$("cmenu").hidden && !e.target.closest("#cmenu")) closeMenu();
 });
 /* the right button opens the menu and nothing else */
 document.addEventListener(
@@ -429,7 +437,7 @@ document.addEventListener(
 const COLV = (o) => "--s" + o;
 COL.forEach((c, i) => document.documentElement.style.setProperty("--s" + i, c));
 /* a bar that grows from the middle */
-function midbar(box, name, color, get, set, text, help, seat) {
+function midbar(box, name, color, get, set, text, help, more) {
   const up = hbar(box, name, color, get, set, text, help, 0.5),
     t = box.lastChild,
     grow = () => {
@@ -439,7 +447,7 @@ function midbar(box, name, color, get, set, text, help, seat) {
     };
   t.classList.add("mid");
   t.addEventListener("pointermove", grow);
-  if (seat) CTL.get(t).seat = true;
+  if (more) Object.assign(CTL.get(t), more);
   grow();
   return () => (up(), grow());
 }
@@ -475,6 +483,7 @@ function shapeUI() {
       };
     r.style.setProperty("--c", COL[s.o]);
     n.append(el("span", "sq"), el("span", "nm", shortName(s)));
+    n.dataset.seat = s.o;
     n.dataset.i = "choose it, and hear it";
     n.onclick = () => {
       pickSeat(i);
@@ -497,7 +506,7 @@ function shapeUI() {
         },
         () => (span > 1 ? signed(s[k] || 0, unit) : signed(Math.round((s[k] || 0) * 100), "%")),
         help,
-        true,
+        { of: () => s.o, ...(k === "fine" ? {} : { eng: { coarse: 20, att: 50, sus: 51 }[k], span: 2 * span }) },
       );
       r.lastChild.addEventListener("pointerup", hear);
       shapeUps.push(up);
@@ -522,7 +531,7 @@ function shapeUI() {
       (x) => setP(k, k === "ring" && Math.abs(x - 0.5) < 0.012 ? 0 : denorm(k, x)),
       () => P[k][4](getP(k)),
       P[k][5],
-      ...(k === "ring" ? [false] : [norm(k, P[k][3])]),
+      ...(k === "ring" ? [] : [norm(k, P[k][3])]),
     );
     const c = CTL.get(f.lastChild);
     c.k = k;
@@ -543,6 +552,161 @@ barsUp.push(() => {
   if (S.page === "shape") for (const u of shapeUps) u();
 });
 
+/* ---------- the players of a section: how much they differ from each other ---------- */
+const AMONG = [
+  [
+    "timing",
+    "loose",
+    47,
+    (x) => Math.round(x * (12 + 60 * x)) + " ms",
+    "how far apart in time the players strike. 0: like one hand. in the middle: like people who have played together for years. at the top: a loose crowd",
+  ],
+  [
+    "tone",
+    "odd",
+    48,
+    (x) => "\u00b1" + (x * (0.5 + 3 * x)).toFixed(1) + " st",
+    "how much their drums differ in size and ring, how hard their sticks are and how strong their arms. the first player keeps the pitch of the drum",
+  ],
+  [
+    "spacing",
+    "wide",
+    49,
+    (x) => (0.95 * 3 ** (2 * x - 1)).toFixed(1) + " m",
+    "how far apart they stand. wide sections are heard from left to right, close ones as one spot",
+  ],
+];
+let amongUps = [];
+/* one stroke of the section, as it is: from left to right in time, higher and lower drums above and below */
+function drawAmong(c, i) {
+  const f = fit(c);
+  if (!f) return;
+  const { g, w: W, h: H } = f,
+    s = S.seats[i],
+    n = cnt(i),
+    t = seatVal(s, "loose"),
+    o = seatVal(s, "odd"),
+    u = (k, a) => (k ? 2 * ((0.37 * a + s.o * 0.13 + k * a) % 1) - 1 : 0);
+  g.fillStyle = "#383c3f";
+  g.fillRect(0, H / 2, W, 1);
+  for (let k = n - 1; k >= 0; k--) {
+    const x = W / 2 + u(k, 0.7548777) * t ** 1.1 * (W / 2 - 3),
+      y = H / 2 - u(k, 0.618034) * o * (H / 2 - 3);
+    g.fillStyle = COL[s.o];
+    g.globalAlpha = k ? 0.7 : 1;
+    g.fillRect(x - 2, y - 2, 4, 4);
+  }
+  g.globalAlpha = 1;
+}
+function playersUI() {
+  const b = $("among");
+  b.replaceChildren();
+  amongUps = [];
+  const by = [...S.seats.keys()].sort((a, c) => S.seats[a].o - S.seats[c].o);
+  for (const i of by) {
+    const s = S.seats[i],
+      r = el("div", "shr am" + (i === S.sel ? " on" : "") + (cnt(i) < 2 ? " lone" : "")),
+      n = el("button", "nmb"),
+      hear = () => {
+        if (S.sel !== i) pickSeat(i);
+        if (!S.playing) setTimeout(() => strike(i, 0, 0.8), 70);
+      };
+    r.style.setProperty("--c", COL[s.o]);
+    n.append(el("span", "sq"), el("span", "nm", shortName(s)));
+    n.dataset.seat = s.o;
+    n.dataset.i = "choose it, and hear it";
+    n.onclick = () => {
+      pickSeat(i);
+      strike(i, 0, 0.8);
+    };
+    const c = el("span", "many");
+    for (const [t, d, help] of [
+      ["\u2212", -1, "one player fewer"],
+      ["+", 1, "one player more"],
+    ]) {
+      const q = el("button", "", t);
+      q.setAttribute("aria-label", help);
+      q.dataset.i = help + " on " + seatName(s);
+      q.disabled = d < 0 ? s.n < 2 : s.n > 11;
+      q.onclick = () => {
+        s.n = clamp(s.n + d, 1, 12);
+        pickSeat(i);
+        rebuild();
+        replay();
+        if (!S.playing) setTimeout(() => strike(i, 0, 0.8), 110);
+      };
+      c.append(q);
+    }
+    c.firstChild.after(el("span", "", cnt(i) + (cnt(i) === 1 ? " player" : " players")));
+    r.append(n, c);
+    for (const [name, k, eng, text, help] of AMONG) {
+      const up = hbar(
+        r,
+        name,
+        COLV(s.o),
+        () => seatVal(s, k),
+        (x) => {
+          s[k] = +x.toFixed(3);
+          sync();
+          wake();
+          for (const f of amongUps) f();
+        },
+        () => text(seatVal(s, k)),
+        (cnt(i) < 2 ? "one player has nobody to differ from. add some with +. " : "") + help,
+        seatVal({ id: s.id, skin: s.skin }, k),
+      );
+      Object.assign(CTL.get(r.lastChild), { eng, of: () => s.o });
+      r.lastChild.addEventListener("pointerup", hear);
+      amongUps.push(up);
+    }
+    const p = el("canvas");
+    p.dataset.i = "one stroke of this section: every square is a player, from left to right in time, higher and lower drums above and below the line";
+    r.append(p);
+    amongUps.push(() => drawAmong(p, i));
+    b.append(r);
+  }
+  b.style.setProperty("--rh", clamp(Math.floor(236 / S.seats.length), 27, 38) + "px");
+  requestAnimationFrame(() => {
+    for (const u of amongUps) u();
+  });
+  const f = el("div", "shf am");
+  f.append(el("span", "", "every drum"), el("span"));
+  for (const [name, k, eng, text, help] of AMONG) {
+    const all = () => S.seats.reduce((a, s) => a + seatVal(s, k), 0) / S.seats.length;
+    amongUps.push(
+      hbar(
+        f,
+        name,
+        "--c1",
+        all,
+        (x) => {
+          for (const s of S.seats) s[k] = +x.toFixed(3);
+          sync();
+          wake();
+          for (const g of amongUps) g();
+        },
+        () => text(all()),
+        "for all drums at once: " + help,
+      ),
+    );
+    f.lastChild.addEventListener("dblclick", () => {
+      for (const s of S.seats) delete s[k];
+      sync();
+      wake();
+      for (const g of amongUps) g();
+    });
+    Object.assign(CTL.get(f.lastChild), { eng });
+  }
+  b.append(f);
+}
+PAGEUI.players = playersUI;
+extraUI.push(() => {
+  if (S.page === "players") playersUI();
+});
+barsUp.push(() => {
+  if (S.page === "players") for (const u of amongUps) u();
+});
+
 /* ---------- the mixer ---------- */
 const quietNow = (s) => s.mute || (!s.solo && S.seats.some((q) => q.solo));
 let mixUps = [];
@@ -558,6 +722,7 @@ function mixUI() {
       n = el("button", "lb");
     t.style.setProperty("--c", COL[s.o]);
     n.append(el("span", "sq"), el("span", "nm", shortName(s)));
+    n.dataset.seat = s.o;
     n.dataset.i = "choose it, and hear it";
     n.onclick = () => {
       pickSeat(i);
@@ -605,7 +770,7 @@ function mixUI() {
         set(clamp(get() + d, 0, 1));
       }
     });
-    ctl(f, { name: "volume", eng: 21, seat: true, get, set, text, home: () => set((base() - lo) / (hi - lo)) });
+    ctl(f, { name: "volume", eng: 21, of: () => s.o, span: hi - lo, get, set, text, home: () => set((base() - lo) / (hi - lo)) });
     const w = el("div", "msw"),
       sw = (k, name, help) => {
         const q = el("button", "", name);
@@ -638,8 +803,7 @@ function mixUI() {
       "how much reverb " + seatName(s) + " gets. 100% is as much as the others, 0 is none at all",
       0.5,
     );
-    CTL.get(hall.firstChild).eng = 46;
-    CTL.get(hall.firstChild).seat = true;
+    Object.assign(CTL.get(hall.firstChild), { eng: 46, of: () => s.o, span: 2 });
     t.append(hall);
     const up = () => {
       const x = get();

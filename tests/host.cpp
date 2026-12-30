@@ -155,8 +155,9 @@ int main (int argc, char** argv)
     r.set ("look ahead", "on"); r.wait (120);
     std::printf ("       %d samples\n", r.p->getLatencySamples());
     check (r.p->getLatencySamples() == 2880, "sixty milliseconds, and the host knows");
-    r.run (.055, 256, { { 0.0, on (36) } });
-    r.run (.5, 256); check (r.peak > .1f, "strokes come, later");
+    // a person may be a little early or late, but never before the note, and the host waits sixty milliseconds for both
+    r.run (.005, 64, { { 0.0, on (36) } }); const float early = r.peak;
+    r.run (.5, 256); check (r.peak > .1f && early < .001f, "strokes come, later");
     r.set ("look ahead", "off"); r.wait (120); r.run (3.0, 256);
 
     std::printf ("a seaboard\n");

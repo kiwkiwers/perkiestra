@@ -125,14 +125,18 @@ struct P {
         amt3 = 0, // the last three, -1 to 1: silk and rust, wool and porcelain, polyester and bark (after ciperki)
       pitch = 0, level = 0, pan = 0, spot = 0, damp = 0, drive = 0, crush = 0, skip = 0, spring = 0, back = 0, backLen = .6f, morph = 0, tex = 0,
         pace = 6, together = .5f, depth = .8f, human = .5f, tune = 0, around = 0, away = 5, height = -.4f, lx = 0, ly = 0, lz = 0, turn = 0, ears = 1,
-        wet = 1; // how much of the hall this drum gets
+        wet = 1, // how much of the hall this drum gets
+        loose = .5f, odd = .5f, wide = .5f, // the players of one section: how far apart in time, how different their drums and hands are, how far apart they stand
+      att = 0, sus = 0, // attack and sustain, -1 to 1
+      force = .7f, dense = 1, ghost = .25f; // how hard the rhythm is played, how much of it, how many of the small strokes
 }; // 20: semitones, decibels, left to right, middle to edge, a hand on the skin. 25: effects. 31: from one drum to the other. 32: long rolls
 constexpr int NP = sizeof(P) / 4;
 static const float LIM[NP][2] = {{0, 1},    {0, 1},    {.02f, 3}, {0, 3},    {-1, 1},       {-1, 1},  {0, 1.6f}, {0, 1},  {.1f, 4},      {0, 1},
                                  {0, 1},    {0, 1.2f}, {0, 1},    {0, 1},    {0, 1},        {0, .2f}, {0, 5},    {-1, 1}, {-1, 1},       {-1, 1},
                                  {-5, 5},   {-60, 12}, {-1, 1},   {-1, 1},   {0, 1},        {0, 1},   {0, 1},    {0, 1},  {0, 1},        {0, 1},
                                  {.05f, 4}, {0, 1},    {0, 3},    {.8f, 30}, {0, 1},        {0, 1},   {0, 1},    {0, 1},  {-1080, 1080}, {.3f, 18},
-                                 {-8, 8},   {-12, 12}, {-12, 12}, {-8, 8},   {-1080, 1080}, {0, 4},   {0, 2}};
+                                 {-8, 8},   {-12, 12}, {-12, 12}, {-8, 8},   {-1080, 1080}, {0, 4},   {0, 2},
+                                 {0, 1},    {0, 1},    {0, 1},    {-1, 1},   {-1, 1},       {0, 1},   {0, 1},    {0, 1}};
 static inline float neg(float x) { return x < 0 ? -x : 0; }
 static inline float pos(float x) { return x > 0 ? x : 0; }
 static inline float Ex2(float x) { return Exp(x * .6931472f); }

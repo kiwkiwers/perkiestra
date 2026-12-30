@@ -229,7 +229,10 @@ struct Drum {
   bool two = false;
   u32 sd0 = 1;
   int me = 0;
-  float bt[BOD], tone = 1, was[7] = {}; // was: the settings the bank was last set with
+  float tone = 1, was[8] = {}; // was: the settings the bank was last set with
+  // how this player's drum differs from the first one's, -1 to 1: size, how long it rings, and every body a little by itself. par.odd says how much of it there is
+  float size = 0, rings = 0, each[BOD] = {};
+  static float oddly(float x) { return x * (.5f + 3 * x); } // semitones at the far end: 1 at the middle of the control, 3.5 at the top
   static float lin(float a, float b, float q) { return a + (b - a) * q; }
   static float geo(float a, float b, float q) { return a > 0 && b > 0 ? Exp(Log(a) * (1 - q) + Log(b) * q) : lin(a, b, q); }
   float pull(const DrumS& q, int i) const { return q.note[i] > 0 && par.tune > 0 ? Pow(q.note[i], par.tune) : 1.f; }
@@ -286,7 +289,10 @@ struct Drum {
       if (i >= (int)da.nb) s.b[i] = e.b[i];
   }
   void retune(bool keep, bool all) {
-    const float q = two ? par.morph : 0;
+    const float q = two ? par.morph : 0, ringAll = par.ring;
+    float bt[BOD];
+    for (int i = 0; i < BOD; ++i) bt[i] = Ex2((size * oddly(par.odd) + each[i] * .45f * par.odd) / 12);
+    par.ring = cl(ringAll + rings * .3f * par.odd, -1, 1);
     if (all)
       for (int i = 0; i < BOD; ++i) {
         if (i < (int)da.nb) b[i].build(tabs[me][0][i], da.b[i], sd0 * 7 + i * 131 + 3, bt[i] * pull(da, i));
@@ -297,6 +303,7 @@ struct Drum {
       const bool a = i < (int)da.nb, b2 = two && i < (int)db.nb;
       b[i].load(tabs[me][a ? 0 : 1][i], a && b2 ? &tabs[me][1][i] : nullptr, q, keep, tone);
     }
+    par.ring = ringAll;
     was[0] = par.ring;
     was[1] = par.tone3;
     was[2] = par.hit3;
@@ -304,6 +311,7 @@ struct Drum {
     was[4] = tone;
     was[5] = par.tune;
     was[6] = par.amt3;
+    was[7] = differs() ? par.odd : 0;
     float lo = 1e9f;
     for (int i = 0; i < (int)s.nb; ++i) {
       lo = mn(lo, s.b[i].f0);
@@ -312,13 +320,15 @@ struct Drum {
     hz = 1 - Exp(-TAU * lo * tone * .33f / SR);
   }
   // a control moved while it was ringing: set the bank again, and let it ring on
+  bool differs() const { return size != 0 || rings != 0; }
+  bool moved() const { return differs() && Abs(par.odd - was[7]) > .012f; }
   bool stale() const {
-    return Abs(par.ring - was[0]) > .012f || Abs(par.tone3 - was[1]) > .012f || Abs(par.hit3 - was[2]) > .012f || Abs(par.tune - was[5]) > .004f ||
+    return moved() || Abs(par.ring - was[0]) > .012f || Abs(par.tone3 - was[1]) > .012f || Abs(par.hit3 - was[2]) > .012f || Abs(par.tune - was[5]) > .004f ||
            Abs(par.amt3 - was[6]) > .012f || (two && Abs(par.morph - was[3]) > .0015f);
   }
   void fresh() {
     const bool all =
-        Abs(par.ring - was[0]) > .012f || Abs(par.tone3 - was[1]) > .012f || Abs(par.hit3 - was[2]) > .012f || Abs(par.tune - was[5]) > .004f;
+        moved() || Abs(par.ring - was[0]) > .012f || Abs(par.tone3 - was[1]) > .012f || Abs(par.hit3 - was[2]) > .012f || Abs(par.tune - was[5]) > .004f;
     retune(true, all);
   }
   void make(const DrumS& A, const DrumS* Bq, u32 seed, bool first, int who) {
@@ -329,9 +339,8 @@ struct Drum {
     me = who;
     tone = 1;
     rg.seed(seed);
-    const float t = first ? 1.f : 1 + .022f * rg.g();
     for (int i = 0; i < BOD; ++i) {
-      bt[i] = t * (first ? 1.f : 1 + .006f * rg.g());
+      each[i] = first ? 0.f : cl(rg.g() * .5f, -1, 1);
       b[i].rg.seed(seed * 7 + i * 131 + 3);
     }
     retune(false, true);

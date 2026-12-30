@@ -79,11 +79,21 @@ jobs:
           Start-Sleep -Milliseconds 300
           [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
           Start-Sleep -Seconds 1
-          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1235, 109
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1238, 109
           Start-Sleep -Milliseconds 300
           [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
           Start-Sleep -Seconds 5
           Shot "window-3.png"
+          # back to the ensemble, and the modulators beside it
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 520, 109
+          Start-Sleep -Milliseconds 300
+          [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+          Start-Sleep -Seconds 1
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1294, 58
+          Start-Sleep -Milliseconds 300
+          [W.M]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [W.M]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+          Start-Sleep -Seconds 3
+          Shot "window-4.png"
           $p.WaitForExit(40000) | Out-Null
           Get-Content "$env:RUNNER_TEMP\window.txt"
 
@@ -157,4 +167,6 @@ jobs:
           awk -v v="## $version" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md > notes.md
           printf '\nUnzip, copy the perkiestra.vst3 folder to C:\\Program Files\\Common Files\\VST3, rescan in Live. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
           if gh release view "$tag" > /dev/null 2>&1; then gh release delete "$tag" --cleanup-tag --yes; fi
-          gh release create "$tag" dist/perkiestra-windows.zip $(ls picture/*.png 2>/dev/null) --target "$GITHUB_SHA" --title "perkiestra $version" --notes-file notes.md --latest
+          # a build that was kept waiting may come after a newer one
+          newest=$( (gh release list --limit 50 --json tagName --jq '.[].tagName' ; echo "$tag") | sort -V | tail -1)
+          gh release create "$tag" dist/perkiestra-windows.zip $(ls picture/*.png 2>/dev/null) --target "$GITHUB_SHA" --title "perkiestra $version" --notes-file notes.md --latest=$([ "$newest" = "$tag" ] && echo true || echo false)

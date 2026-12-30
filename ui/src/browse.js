@@ -680,7 +680,9 @@ function putDrum(id, spot) {
   hushTaste();
   if (swapAt >= 0 && S.seats[seatAt(swapAt)]) {
     const s = S.seats[seatAt(swapAt)];
+    const was = seatVal({ id: s.id, skin: s.skin }, "odd");
     s.id = id;
+    if (Math.abs((s.odd ?? was) - was) < 1e-3) delete s.odd;
     delete s.skin;
     delete s.stroke;
     delete s.extra;
@@ -757,7 +759,7 @@ const drumBox = makeBrowser($("lib"), "d", {
             $("plug").append(g);
           }
           g.style.left = PX(q) + 10 + "px";
-          g.style.top = PY(q) + scrollY / Z.k + 8 + "px";
+          g.style.top = PY(q) + 8 + "px";
           view.drop = stageAt(q);
           wake();
         },
@@ -848,6 +850,7 @@ function stageMenu(e, hit) {
         () => (openable(s.id) ? (openDrum(s.id), page("make")) : say("this one was taught from a recording. the workshop cannot open it")),
       ],
       ["remove", () => removeDrum(i), "the delete key does the same"],
+      ...keysMenu(i),
     ],
     seatName(s),
   );

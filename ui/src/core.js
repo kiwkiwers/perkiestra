@@ -118,6 +118,7 @@ const core = {
         pat: e.pattern(),
         wheel: this.e.wheelAt(),
         mv,
+        ml: Array.from({ length: e.nlinked() }, (_, i) => e.linked(i)),
         at,
         seats,
         turn: e.turnAt(),

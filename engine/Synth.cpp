@@ -45,6 +45,8 @@ public:
     for (int i = 0; i < k && r.played < pk::Report::kPlayed; ++i) memcpy(r.hand + 4 * r.played++, m.played + 4 * i, 16);
     m.nPlayed = 0;
     for (int i = 0; i < 8; ++i) r.moves[i] = m.value(i);
+    r.links = m.links();
+    for (int i = 0; i < r.links; ++i) r.link[i] = m.linked(i);
     for (int i = 0; i < 9; ++i) {
       const Vec& v = i ? m.e.seat[i - 1].at : m.e.lis.at;
       r.at[i * 3] = v.x;

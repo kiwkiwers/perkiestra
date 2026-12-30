@@ -16,11 +16,26 @@
         k = Z.k;
       return { left: r.left / k, top: r.top / k, width: r.width / k, height: r.height / k, bottom: r.bottom / k };
     };
+  /* small windows: at this place of what is seen, and always whole */
+  const putAt = (b, x, y) => {
+    const p = $("plug").getBoundingClientRect(),
+      W = innerWidth / Z.k,
+      H = innerHeight / Z.k;
+    b.style.left = clamp(x, 8, Math.max(8, W - b.offsetWidth - 8)) - p.left / Z.k + "px";
+    b.style.top = clamp(y, 8, Math.max(8, H - b.offsetHeight - 8)) - p.top / Z.k + "px";
+  };
+  let panelW = 0; // how much wider the window is while the modulators are open
+  /* in a browser the page only shrinks when the panel would not fit beside it */
+  let fitZ = () => {
+    const wide = 1300 + panelW;
+    Z.k = panelW && innerWidth > 1000 && innerWidth < wide ? innerWidth / wide : 1;
+    document.getElementById("plug").style.zoom = Z.k === 1 ? "" : Z.k;
+  };
   if (Host.on) {
     for (const h of document.styleSheets)
       for (let i = h.cssRules.length - 1; i >= 0; i--) if (/max-width/.test(h.cssRules[i].conditionText || "")) h.deleteRule(i);
-    const fitZ = () => {
-      Z.k = clamp(Math.min(innerWidth / 1300, innerHeight / 760), 0.4, 3);
+    fitZ = () => {
+      Z.k = clamp(Math.min(innerWidth / (1300 + panelW), innerHeight / 760), 0.4, 3);
       const p = document.getElementById("plug");
       p.style.zoom = Z.k;
       p.style.maxWidth = "none";
@@ -28,9 +43,9 @@
       p.style.minHeight = innerHeight / Z.k + "px";
       document.documentElement.style.overflow = "hidden";
     };
-    addEventListener("resize", fitZ);
-    fitZ();
   }
+  addEventListener("resize", () => fitZ());
+  fitZ();
   const COL = ["#63a270", "#3ba495", "#38a0b5", "#5c96c9", "#838bcc", "#9f81c1", "#b879a6", "#c5777a"];
   /* ensembles: [drum, players, left to right, metres away] */
   const ENS = [
@@ -801,7 +816,8 @@
     ["glass", "a bell-like tone"],
     ["fog", "noise tuned to the drum"],
   ];
-  /* what can be moved: name, engine number, how far a full link moves it, help, the stage only, which control it is */
+  /* what can be moved: name, engine number, how far a full link moves it, help, the stage only, which control it is. projects know them by their place in
+     this list, so new ones go to the end */
   const DEST = [
     ["volume", 21, 18, "louder and softer"],
     ["pitch", 20, 5, "up to five semitones either way, as if the skin was pressed"],
@@ -837,6 +853,18 @@
     ["you, forward", 42, 6, "you walk through the drums and back", true],
     ["you, up and down", 43, 4, "you rise above the drums and sink below them", true],
     ["you, turning", 44, 180, "you look around. a rising wave turns you on the spot", true],
+    ["player timing", 47, 1, "how far apart in time the players of a section strike"],
+    ["player tone", 48, 1, "how much the drums and hands of a section differ"],
+    ["player spacing", 49, 1, "how far apart the players of a section stand"],
+    ["attack", 50, 1, "more or less of the strike itself"],
+    ["sustain", 51, 1, "more or less of what rings after the strike"],
+    ["resonance", 6, 1, "how much drums hum along with each other", false, "answer"],
+    ["reverb distance", 14, 1, "how much further away the far seats sound", true, "dist"],
+    ["roll speed", 33, 8, "how long one wave of a roll lasts", false, "pace"],
+    ["reverse length", 30, 1.5, "how long a backwards stroke swells", false, "backLen"],
+    ["dynamics", 52, 0.7, "how hard the rhythm and held rolls are played", false, "force"],
+    ["density", 53, 1, "how much of the rhythm is played. the soft strokes go first"],
+    ["ghost notes", 54, 1, "how often the player adds small strokes"],
   ];
   const TEX = [
     ["steady", "a roll that stays where you put it"],
@@ -908,6 +936,7 @@
     },
     put = (s) => {
       s.o = free();
+      toRange(s, freeRange(s));
       S.seats.push(s);
       return (S.sel = S.seats.length - 1);
     };
@@ -1104,6 +1133,9 @@
         t = q?.t;
       return t && x ? { a: between(s.a, t.a, x), d: between(s.d, t.d, x), h: between(s.h, t.h, x) } : s;
     };
+  /* what a drum does when nobody has said otherwise. drums that are tuned to notes stay in tune with each other */
+  const SEATDEF = { wet: 1, loose: 0.5, wide: 0.5 },
+    seatVal = (s, k) => s[k] ?? (k === "odd" ? (/\btuned\b/.test(DRUMTAG[s.skin || s.id]?.[2]) ? 0.2 : 0.5) : (SEATDEF[k] ?? 0));
   /* everything that is a number and can be moved from outside */
   function numbersNow() {
     const o = {};
@@ -1121,7 +1153,7 @@
     o[Q.ears] = S.ears;
     o[Q.look] = S.look ? 1 : 0;
     o[Q.apart] = S.apart ? 1 : 0;
-    S.seats.forEach((s) => QS.forEach((k, j) => (o[QSEAT + s.o * QS.length + j] = +(s[k] ?? (k === "wet" ? 1 : 0)))));
+    S.seats.forEach((s) => QS.forEach((k, j) => (o[QSEAT + s.o * QS.length + j] = +seatVal(s, k))));
     return o;
   }
   let sentQ = {},
@@ -1153,6 +1185,7 @@
     for (const [slot, l] of t) f.push(slot, l.length, ...l);
     return f;
   }
+  const activeLinks = () => S.links.filter((l) => (l.s < 0 || seatAt(l.s) >= 0) && S.mods[l.m] && DEST[l.d]).slice(0, 64);
   function pieces() {
     const o = [],
       Qs = pairs();
@@ -1168,7 +1201,7 @@
       for (let j = 0; j < 16; j++) z.push(m?.pt?.[j] || 0);
       mv.push(...z);
     }
-    const L = S.links.filter((l) => (l.s < 0 || seatAt(l.s) >= 0) && S.mods[l.m] && DEST[l.d]);
+    const L = activeLinks();
     mv.push(L.length);
     for (const l of L) mv.push(l.m, DEST[l.d][4] ? -1 : l.s, DEST[l.d][1], l.a * DEST[l.d][2]);
     o.push(mv);
@@ -1233,7 +1266,8 @@
     tell({ hit: [S.seats[i].o, st, byHand(v), S.orn < 4 ? S.orn : 0, ratio || 0] });
   }
   const log = [];
-  let levels = [];
+  let stageUnder = () => null, // what is under the pointer on the stage
+    levels = [];
   let mval = [0, 0, 0, 0, 0, 0, 0, 0],
     beat = -1,
     alive = 0,
@@ -1260,7 +1294,10 @@
         if (S.view === "seq") headUI();
       }
     }
-    if (m.mv) mval = m.mv;
+    if (m.mv) {
+      mval = m.mv;
+      if (m.bench !== 2) heardMods(m);
+    }
     if (m.at) {
       spots = m.at;
       spotT = m.turn;
@@ -1320,6 +1357,8 @@
       if (i >= QSEAT) {
         const s = S.seats[seatAt(Math.floor((i - QSEAT) / QS.length))],
           w = QS[(i - QSEAT) % QS.length];
+        /* as it is anyway: nobody has said anything about it, and that stays so */
+        if (s && s[w] === undefined && Math.abs(v - seatVal(s, w)) < 1e-4) continue;
         if (s) {
           s[w] = w === "mute" || w === "solo" ? v > 0.5 : v;
           seat = true;
@@ -1532,13 +1571,14 @@
     if (!S.playing || state < 2) beat = -1;
   }
 
-  /* ---------- the pages: six groups, and what is in them ---------- */
+  /* ---------- the pages: four groups, and what is in them ---------- */
   const GROUPS = [
       [
         "ensemble",
         "--c1",
         [
           ["ensemble", "drums"],
+          ["players", "players"],
           ["mixer", "mixer"],
           ["morph", "morph"],
         ],
@@ -1551,6 +1591,7 @@
           ["material", "material"],
           ["synth", "synth"],
           ["effects", "effects"],
+          ["life", "rolls"],
         ],
       ],
       [
@@ -1559,14 +1600,6 @@
         [
           ["place", "position"],
           ["room", "reverb"],
-        ],
-      ],
-      [
-        "motion",
-        "--c5",
-        [
-          ["motion", "modulation"],
-          ["life", "rolls"],
         ],
       ],
       [
@@ -1655,6 +1688,7 @@
     isOwn = (k) => SCOPED.has(k) && S.seats[S.sel]?.own?.[k] !== undefined;
   let pageWas = "ensemble";
   function page(p) {
+    if (!PAGES.some((q) => q[0] === p)) p = "ensemble";
     if (p !== "ideas") pageWas = p;
     S.page = p;
     const g = groupOf(p);
@@ -1675,6 +1709,7 @@
     $("ideas").classList.toggle("on", p === "ideas");
     marks();
     benchTo(p);
+    dress();
     if (Host.open) remember();
     requestAnimationFrame(() => {
       drawParts();
@@ -2162,6 +2197,7 @@
   }
   const extraUI = [];
   function all() {
+    closeMenu();
     $("ename").textContent = S.name;
     for (const f of extraUI) f();
     marks();
@@ -2191,6 +2227,7 @@
       const r = el("button", "st" + (i === S.sel ? " on" : ""));
       r.style.setProperty("--c", COL[s.o]);
       r.dataset.i = D[s.skin || s.id].is;
+      r.dataset.seat = s.o;
       r.append(
         el("span", "sq"),
         seatName(s) + (s.solo ? " (solo)" : s.mute ? " (muted)" : ""),
@@ -2307,7 +2344,15 @@
       T = 480,
       ev = [],
       key = (s, k) => {
-        for (const q of KEY.values()) if (q.s === s && q.k === k && !q.alt) return q.note;
+        let some;
+        for (const q of KEY.values())
+          if (!q.none && !q.more)
+            for (const z of q.L)
+              if (z[0] === s && z[1] === k) {
+                if (z[2]) return q.note;
+                some ??= q.note;
+              }
+        return some;
       };
     layout();
     const long = Math.max(1, ...p.lanes.map((l) => l.len)),
@@ -2345,6 +2390,14 @@
           ev.push([a, 0x90, n, v], [a + Math.round(l.step * T * 0.8), 0x80, n, 0]);
         }
     ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    /* drums that share their keys share the notes too: one note for both, the harder one */
+    for (let i = 1; i < ev.length; i++)
+      for (let j = i - 1; j >= 0 && ev[j][0] === ev[i][0]; j--)
+        if (ev[j][1] === ev[i][1] && ev[j][2] === ev[i][2]) {
+          ev[j][3] = Math.max(ev[j][3], ev[i][3]);
+          ev.splice(i--, 1);
+          break;
+        }
     const o = [],
       vl = (n) => {
         const b = [n & 127];
@@ -2485,13 +2538,14 @@
         n = PQ?.[i] ? Math.max(cnt(i), PQ[i].n) : cnt(i),
         c = COL[s.o],
         per = Math.min(n, n > 8 ? 5 : 4),
+        gap = Math.max(10, 15 * 3 ** (2 * seatVal(s, "wide") - 1)),
         sel = i === S.sel;
       for (let k = 0; k < n; k++) {
         g.globalAlpha = quietNow(s) ? 0.35 : PQ?.[i] ? clamp(cnt(i) + (PQ[i].n - cnt(i)) * S.morph.x - k, 0, 1) * 0.9 + 0.1 : 1;
         const row = Math.floor(k / per),
           inR = Math.min(per, n - row * per),
-          px = x + ((k % per) - (inR - 1) / 2) * 15,
-          py = y - row * 14 - (k % 2) * 3;
+          px = x + ((k % per) - (inR - 1) / 2) * gap,
+          py = y - row * (gap - 1) - (k % 2) * 0.2 * gap;
         const e = flash.get(i + "." + k),
           q = e ? Math.max(0, 1 - (t - e.t) / (260 + 240 * e.v)) : 0;
         if (q > 0) busy = true;
@@ -2514,8 +2568,41 @@
       if (sel) {
         g.fillRect(tx, y + 25, tw, 1);
       }
+      /* round and numbered: what moves this drum alone */
+      const ms = [...new Set(activeLinks().flatMap((l) => (l.s === s.o ? [l.m] : [])))];
+      if (ms.length) {
+        g.save();
+        g.font = '10.5px "Hanken Grotesk",sans-serif';
+        g.textAlign = "center";
+        ms.forEach((m, j) => {
+          const bx = tx + tw + 12 + j * 16;
+          g.fillStyle = MCOL[m];
+          g.beginPath();
+          g.arc(bx, y + 16.5, litMod === m ? 8 : 6.5, 0, 7);
+          g.fill();
+          g.fillStyle = "#2c2f32";
+          g.fillText(m + 1, bx, y + 20);
+        });
+        g.restore();
+      }
       g.globalAlpha = 1;
     });
+    /* a modulator is carried over it */
+    if (view.aim !== undefined && view.aim !== null) {
+      const i = view.aim === "you" ? -1 : seatAt(view.aim),
+        [x, y] =
+          i < 0
+            ? spot(G, S.you.x, S.you.y)
+            : live
+              ? spot(G, spots[3 + S.seats[i].o * 3], spots[4 + S.seats[i].o * 3])
+              : spot(G, ...flatOf(at3(S.seats[i], PQ?.[i])));
+      g.strokeStyle = MCOL[carrying?.m ?? emptyMod() ?? 0];
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y - 2, 22, 0, 7);
+      g.stroke();
+      g.lineWidth = 1;
+    }
     if (view.drop) {
       const a = (view.drop.a * Math.PI) / 180,
         [x, y] = spot(G, Math.sin(a) * view.drop.d, Math.cos(a) * view.drop.d);
@@ -2670,58 +2757,108 @@
       }
     return o;
   }
-  const firstKey = (o) => (o < 7 ? 36 + 12 * o : 24);
+  const firstKey = (o) => (o < 7 ? 36 + 12 * o : 24),
+    /* which range of keys a drum is on: its own, or one it shares with others */
+    rangeOf = (s) => s.r ?? s.o,
+    rangeName = (r) => "c" + (r < 7 ? r + 1 : 0);
+  /* the drums of every range, in the order of the ranges */
+  function groups() {
+    const by = [...S.seats.keys()].sort((a, b) => S.seats[a].o - S.seats[b].o);
+    if (S.keys === "one") return [{ r: 0, L: by }];
+    const m = new Map();
+    for (const i of by) {
+      const r = rangeOf(S.seats[i]);
+      if (!m.has(r)) m.set(r, []);
+      m.get(r).push(i);
+    }
+    return [...m].map(([r, L]) => ({ r, L })).sort((a, b) => ((a.r + 1) % 8) - ((b.r + 1) % 8));
+  }
+  let zones = []; // what lies where on the keyboard: from, end, range, its drums
+  /* note, s and k: the drum and stroke that give the key its name. L: everything it plays, [drum, stroke, whether it really has that stroke] */
   function layout() {
     KEY = new Map();
+    zones = [];
     const row = (from, end) => {
       const whites = [];
       for (let m = from; m < end; m++) if (!BLK.includes(m % 12)) whites.push(m);
       return { from, end, whites };
     };
+    const lay = (note, L, more) => {
+      const a = L.find((q) => q[2]) || L[0];
+      KEY.set(note, { note, s: a[0], k: a[1], alt: !a[2], L, ...more });
+    };
     if (benchKeys()) {
-      octave(benchStrokes()).forEach((q, i) => KEY.set(36 + i, { note: 36 + i, s: -1, k: q.k, alt: !q.own }));
+      octave(benchStrokes()).forEach((q, i) => KEY.set(36 + i, { note: 36 + i, s: -1, k: q.k, alt: !q.own, L: [[-1, q.k, q.own]] }));
       return row(36, 48);
     }
-    const by = [...S.seats.keys()].sort((a, b) => S.seats[a].o - S.seats[b].o);
+    const G = groups();
     if (S.keys === "row") {
       let n = 36;
-      for (const i of by) strokes(i).forEach((_, k) => n < 128 && KEY.set(n, { note: n++, s: i, k }));
+      for (const g of G) {
+        /* the drum with the most strokes says how many keys there are, the others play what is closest */
+        const a = g.L.reduce((x, i) => (strokes(i).length > strokes(x).length ? i : x), g.L[0]),
+          from = n;
+        strokes(a).forEach((q, k) => {
+          if (n < 128)
+            lay(
+              n++,
+              g.L.map((i) => (i === a ? [i, k, true] : [i, roleOf(i, q.role, ...(INSTEAD[q.role] || [])), false])),
+            );
+        });
+        zones.push({ from, end: n, r: g.r, L: g.L });
+      }
       const all = n - 36;
-      for (; n < 128; n++) KEY.set(n, { ...KEY.get(36 + ((n - 36) % all)), alt: true });
+      for (; n < 128; n++) KEY.set(n, { ...KEY.get(36 + ((n - 36) % all)), note: n, alt: true, more: true });
       return row(36, clamp(Math.ceil(all / 12) * 12 + 36, 60, 120));
     }
+    const top = S.keys === "one" ? 0 : Math.max(1, ...G.map((g) => (g.r < 7 ? g.r : 0)), ...S.seats.map((s) => (s.o < 7 ? s.o : 0)));
     for (let o = 0; o < 8; o++) {
-      const i = seatAt(o),
-        j = i >= 0 ? i : by[o % by.length];
-      octave(strokes(j)).forEach((q, x) => KEY.set(firstKey(o) + x, { note: firstKey(o) + x, s: j, k: q.k, alt: !q.own || i < 0, none: i < 0 }));
+      const mineG = S.keys === "one" ? G[0] : G.find((g) => g.r === o),
+        g = mineG || G[o % G.length],
+        oct = g.L.map((i) => octave(strokes(i)));
+      for (let x = 0; x < 12; x++)
+        lay(
+          firstKey(o) + x,
+          g.L.map((i, j) => [i, oct[j][x].k, oct[j][x].own]),
+          mineG ? {} : { alt: true, none: true },
+        );
+      if (o === 7 ? mineG && S.keys !== "one" : o <= top) zones.push({ from: firstKey(o), end: firstKey(o) + 12, r: o, L: mineG ? g.L : [] });
     }
-    const top = Math.max(1, ...S.seats.map((s) => (s.o < 7 ? s.o : 0)));
-    return row(seatAt(7) >= 0 ? 24 : 36, 48 + 12 * top);
+    zones.sort((a, b) => a.from - b.from);
+    return row(zones[0].from, 48 + 12 * top);
   }
   const keyOf = (n) => KEY.get(n) || null;
-  /* the same for the engine: which drum, which stroke, and which note if it plays notes */
+  /* the same for the engine: for every key, which stroke of each of the eight places. -1: none */
   function keysNow() {
     layout();
-    const o = [];
-    for (let n = 0; n < 128; n++) {
-      const k = keyOf(n);
-      o.push(k && S.seats[k.s] ? S.seats[k.s].o : -1, k ? k.k : 0, k?.r || 0);
-    }
+    const o = Array(128 * 8).fill(-1);
+    for (let n = 0; n < 128; n++) for (const [i, k] of keyOf(n)?.L || []) if (S.seats[i]) o[n * 8 + S.seats[i].o] = k;
     return o;
   }
   const held = new Map();
   function drawKeys() {
+    rangesUI();
     const f = fit($("kb"));
     if (!f) return;
     const { g, w: W, h: H } = f,
       { from, end, whites } = layout(),
       ww = W / whites.length,
       at = keyOf,
-      kcol = (k) => (k.s < 0 ? benchCol : col(k.s)),
       kst = (k) => (k.s < 0 ? benchStrokes() : strokes(k.s))[k.k];
     const down = keysDown.map(keyOf);
-    const lit = (k) => k && (down.includes(k) || [...held.values()].some((h) => h.s === k.s && h.k === k.k && (!k.r || h.r === k.r))),
-      nm = (k) => (k.r || k.alt ? "" : kst(k).n);
+    const lit = (k) =>
+        k && (down.includes(k) || [...held.values()].some((h) => (h.n ? h.n === k.note : !k.alt && k.s === h.L[0][0] && k.k === h.L[0][1]))),
+      nm = (k) => (k.alt ? "" : kst(k).n),
+      /* the colours of everybody on this key */
+      feet = (k, x, y, w, h) => {
+        const n = k.L.length;
+        k.L.forEach(([i, , own], j) => {
+          g.fillStyle = i < 0 ? benchCol : col(i);
+          g.globalAlpha = own ? 1 : 0.45;
+          g.fillRect(x + (j * w) / n, own ? y - h : y - 2, w / n, own ? h : 2);
+        });
+        g.globalAlpha = 1;
+      };
     const label = (nm, x, w, y, col) => {
       g.save();
       g.fillStyle = col;
@@ -2742,13 +2879,18 @@
     };
     whites.forEach((m, i) => {
       const k = at(m);
-      g.fillStyle = lit(k) ? "#eeeeec" : !k || k.none ? "#34383b" : k.alt ? "#393e41" : k.s === S.sel || k.s < 0 ? "#4b5053" : "#3f4447";
+      g.fillStyle = lit(k)
+        ? "#eeeeec"
+        : !k || k.none
+          ? "#34383b"
+          : k.alt
+            ? "#393e41"
+            : k.s < 0 || k.L.some((q) => q[0] === S.sel)
+              ? "#4b5053"
+              : "#3f4447";
       g.fillRect(i * ww, 0, ww - 1.5, H);
       if (k && !k.none) {
-        g.fillStyle = kcol(k);
-        g.globalAlpha = k.alt ? 0.45 : 1;
-        g.fillRect(i * ww, H - (k.alt ? 2 : 5), ww - 1.5, k.alt ? 2 : 5);
-        g.globalAlpha = 1;
+        feet(k, i * ww, H, ww - 1.5, 5);
         label(nm(k), i * ww, ww - 1.5, H - 13, lit(k) ? "#2c2f32" : "#d8dad9");
       }
       if (m % 12 === 0) {
@@ -2765,10 +2907,7 @@
         g.fillStyle = lit(k) ? "#eeeeec" : k ? "#25282a" : "#282b2d";
         g.fillRect(x, 0, w, H * 0.6);
         if (k && !k.none) {
-          g.fillStyle = kcol(k);
-          g.globalAlpha = k.alt ? 0.45 : 1;
-          g.fillRect(x, H * 0.6 - (k.alt ? 2 : 4), w, k.alt ? 2 : 4);
-          g.globalAlpha = 1;
+          feet(k, x, H * 0.6, w, 4);
           g.save();
           g.beginPath();
           g.rect(x, 0, w, H * 0.6);
@@ -2794,49 +2933,59 @@
     return [keyOf(whites[clamp((x / ww) | 0, 0, whites.length - 1)]), clamp(0.2 + (0.85 * y) / r.height, 0.2, 1)];
   };
   const rolling = new Map();
-  function down(id, s, k, v, r) {
+  /* L: which strokes of which drums. n: the key, if it was one */
+  function down(id, L, v, n) {
     start();
     if (held.has(id)) return;
-    held.set(id, { s, k, r });
-    if (s < 0) {
-      benchDown(k, v);
+    held.set(id, { L, n });
+    if (L[0][0] < 0) {
+      benchDown(L[0][1], v);
       drawKeys();
       return;
     }
-    if (S.sel !== s) pickSeat(s);
-    if (S.orn === 4) tell({ rollOn: [S.seats[s].o, k, byHand(v)] });
-    else if (S.orn === 5) {
-      const q = s + "." + k;
-      if (rolling.has(q)) {
-        rolling.delete(q);
-        tell({ rollOff: [S.seats[s].o, k] });
-      } else {
-        rolling.set(q, 1);
-        tell({ rollOn: [S.seats[s].o, k, byHand(v)] });
-      }
-    } else strike(s, k, v, r);
+    if (!L.some((q) => q[0] === S.sel)) pickSeat((L.find((q) => q[2]) || L[0])[0]);
+    for (const [s, k] of L) {
+      if (S.orn === 4) tell({ rollOn: [S.seats[s].o, k, byHand(v)] });
+      else if (S.orn === 5) {
+        const q = s + "." + k;
+        if (rolling.has(q)) {
+          rolling.delete(q);
+          tell({ rollOff: [S.seats[s].o, k] });
+        } else {
+          rolling.set(q, 1);
+          tell({ rollOn: [S.seats[s].o, k, byHand(v)] });
+        }
+      } else strike(s, k, v);
+    }
     drawKeys();
   }
   function up(id) {
     const h = held.get(id);
     if (!h) return;
     held.delete(id);
-    if (h.s < 0) benchUp(h.k);
-    else if (S.orn === 4 && S.seats[h.s]) tell({ rollOff: [S.seats[h.s].o, h.k] });
+    if (h.L[0][0] < 0) benchUp(h.L[0][1]);
+    else if (S.orn === 4) for (const [s, k] of h.L) if (S.seats[s]) tell({ rollOff: [S.seats[s].o, k] });
     drawKeys();
   }
+  /* a stroke of one drum, together with whatever shares its key */
+  const withIt = (i, k) => {
+    if (i < 0) return [[-1, k, true]];
+    layout();
+    for (const q of KEY.values()) if (!q.more && !q.none && q.L.length > 1 && q.L.some((z) => z[0] === i && z[1] === k && z[2])) return q.L;
+    return [[i, k, true]];
+  };
   $("kb").addEventListener("pointerdown", (e) => {
     const [k, v] = keyAt(e);
     if (!k) return;
     $("kb").setPointerCapture(e.pointerId);
-    down("m" + e.pointerId, k.s, k.k, v, k.r);
+    down("m" + e.pointerId, k.L, v, k.note);
   });
   $("kb").addEventListener("pointermove", (e) => {
     const h = held.get("m" + e.pointerId);
-    if (h && h.s >= 0 && S.orn === 4) tell({ press: [S.seats[h.s].o, h.k, byHand(keyAt(e)[1])] });
+    if (h && S.orn === 4) for (const [s, k] of h.L) if (s >= 0) tell({ press: [S.seats[s].o, k, byHand(keyAt(e)[1])] });
     const [k] = keyAt(e);
     if (k && !h && k.s < 0) say(benchStrokes()[k.k].n + (k.alt ? ", in place of a stroke this drum does not have" : ""));
-    else if (k && !h) say(D[S.seats[k.s].id].n + ": " + (k.r ? NOTE[k.note % 12] + (Math.floor(k.note / 12) - 1) : strokes(k.s)[k.k].n));
+    else if (k && !h) say(k.L.map(([s, q]) => shortName(S.seats[s]) + ": " + strokes(s)[q].n).join(", "));
   });
   for (const t of ["pointerup", "pointercancel"]) $("kb").addEventListener(t, (e) => up("m" + e.pointerId));
   /* one clock for all pictures. it sleeps when nothing moves */
@@ -2847,16 +2996,7 @@
   function frame(t0) {
     raf = 0;
     const t = performance.now();
-    if (S.page === "motion") {
-      [...$("mlist").children].forEach((b, i) => {
-        const v = S.mods[i] ? mval[i] : 0,
-          e = b.lastChild;
-        e.style.setProperty("--a", v < 0 ? 50 + v * 50 : 50);
-        e.style.setProperty("--b", Math.max(S.mods[i] ? 2 : 0, Math.abs(v) * 50));
-      });
-      if (S.mods[msel]?.k === 3 && S.playing) drawShape();
-      if (S.mods.some(Boolean) && (ctx || Host.on)) setTimeout(wake, 30);
-    }
+    modsLive();
     let b = benchKeys() ? false : drawStage(t);
     b = drawGraph(t) || b;
     if (S.view === "seq" && (S.playing || patHeld >= 0)) drawSteps();
@@ -2874,7 +3014,7 @@
   const IDLE = "click a drum, a key, or press a. nothing plays by itself";
   document.addEventListener("pointerover", (e) => {
     const t = e.target.closest?.("[data-i]");
-    if (t && t.id !== "kb") say(t.dataset.i);
+    if (t && t.id !== "kb") say(t.dataset.i + movedBy(t));
     else if (!t) say(IDLE);
   });
   document.addEventListener("focusin", (e) => {
@@ -2885,7 +3025,7 @@
     const c = $("stage");
     let g = null;
     /* what is under the pointer: a drum, you, the way you look, or one of them in the height strip */
-    const under = (e) => {
+    const under = (stageUnder = (e) => {
       const r = R(c),
         x = PX(e) - r.left,
         y = PY(e) - r.top,
@@ -2922,7 +3062,7 @@
       const du = Math.hypot(x - ux, y - uy);
       if (du < 15 && du < bd + 6) return { what: "you", dx: x - ux, dy: y - uy, G, x, y };
       return b;
-    };
+    });
     const metres = (v) => Math.abs(v).toFixed(1) + " m";
     c.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -3058,7 +3198,7 @@
     }
     const k = LET.indexOf(e.key.toLowerCase());
     const on = benchKeys() ? -1 : S.sel;
-    if (k >= 0 && k < (on < 0 ? benchStrokes() : strokes(on)).length) down("k" + k, on, k, e.shiftKey ? 0.98 : 0.66);
+    if (k >= 0 && k < (on < 0 ? benchStrokes() : strokes(on)).length) down("k" + k, withIt(on, k), e.shiftKey ? 0.98 : 0.66);
   });
   document.addEventListener("keyup", (e) => {
     const k = LET.indexOf(e.key.toLowerCase());
@@ -3081,7 +3221,7 @@
           "two soft strokes before it",
           "three strokes that lead into it",
           "hold a key. they roll until you let go, and lower on the key is louder",
-          "press a key and they roll on. press it again and they stop. long rolls on the life page give it a shape",
+          "press a key and they roll on. press it again and they stop. the rolls page, under sound, gives them a shape",
         ][i],
       );
     };
@@ -3096,6 +3236,7 @@
         "every drum has an octave of its own and keeps it when others come and go. c is always its low stroke, d its high one, e the sharp one, f the small one. a clip still fits when you change the ensemble",
       ],
       ["side by side", "row", "one key for every stroke, one drum after another without gaps. good for pads"],
+      ["all together", "one", "every drum on the same twelve keys: low strokes with low ones, sharp ones with sharp ones"],
     ],
     () => S.keys,
     (v) => {
@@ -3148,8 +3289,7 @@
     $("nok").textContent = ok;
     $("nin").value = was;
     b.hidden = false;
-    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
-    b.style.top = Math.min(r.bottom + 4, innerHeight / Z.k - 60) + scrollY / Z.k + "px";
+    putAt(b, r.left, r.bottom + 4);
     $("nin").focus();
     $("nin").select();
     noteName();
@@ -3375,295 +3515,8 @@
     ["pressure", "how hard you press the key", [], []],
     ["mod wheel", "it still sets how hard the rhythm is played", [], []],
   ];
-  let msel = 0;
+  let msel = 0; // the modulator that is open in the panel
   const newMod = (k) => ({ k, v: KIND[k][2].slice(), pt: k === 3 ? [1, -0.4, 0.3, -1, 0.7, 0, -0.6, 0.4, 1, -0.4, 0.3, -1, 0.7, 0, -0.6, 0.4] : [] });
-  const mTell = () => rebuild();
-  function linkTo(m, d, s) {
-    const k = S.links.findIndex((l) => l.m === m && l.d === d && l.s === s);
-    if (k >= 0) {
-      S.links.splice(k, 1);
-    } else {
-      if (!S.mods[m]) {
-        S.mods[m] = newMod(1);
-      }
-      S.links.push({ m, d, s, a: 0.5 });
-      say(KIND[S.mods[m].k][0] + " moves " + DEST[d][0] + " of " + (s < 0 ? "every drum" : seatName(S.seats[seatAt(s)])));
-    }
-    mTell();
-    moUI();
-    touched();
-  }
-  let mscope = "all";
-  function moUI() {
-    const L = $("mlist");
-    L.replaceChildren();
-    for (let i = 0; i < 8; i++) {
-      const m = S.mods[i],
-        b = el("button", "ms" + (i === msel ? " on" : ""));
-      b.append(el("small", "", i + 1), el("span", "", m ? KIND[m.k][0] : "empty"), el("i"));
-      b.dataset.i = m ? KIND[m.k][1] + ". drag it onto any control" : "an empty place. choose what it should be";
-      b.onpointerdown = (e) => grab(e, i);
-      b.onclick = () => {
-        msel = i;
-        moUI();
-      };
-      b.onkeydown = (e) => {
-        if (e.key === "Enter") {
-          msel = i;
-          moUI();
-        }
-      };
-      L.append(b);
-    }
-    const m = S.mods[msel],
-      K = $("mkind");
-    K.replaceChildren();
-    [["nothing", 0], ...KIND.slice(1).map((k, i) => [k[0], i + 1, k[1]])].forEach(([n, k, h], i) => {
-      if (i) K.append(el("i", "", "/"));
-      const b = el("button", (m?.k || 0) === k ? "on" : "", n);
-      b.dataset.i = h || "take it out";
-      b.onclick = () => {
-        if (k) S.mods[msel] = newMod(k);
-        else {
-          S.mods[msel] = null;
-          S.links = S.links.filter((l) => l.m !== msel);
-        }
-        mTell();
-        moUI();
-        touched();
-      };
-      K.append(b);
-    });
-    const C = $("mctl");
-    C.replaceChildren();
-    if (m) {
-      if (m.k === 1) {
-        slash(
-          C,
-          [
-            ["sine", 0],
-            ["triangle", 1],
-            ["saw up", 2],
-            ["saw down", 3],
-            ["square", 4],
-          ],
-          () => m.v[0],
-          (v) => {
-            m.v[0] = v;
-            mTell();
-            drawShape();
-          },
-        );
-        slash(
-          C,
-          [
-            ["with the song", 0],
-            ["from every stroke", 1],
-          ],
-          () => m.v[2],
-          (v) => {
-            m.v[2] = v;
-            mTell();
-          },
-        );
-      }
-      for (const [n, j, a, b, f] of KIND[m.k][3])
-        hbar(
-          C,
-          n,
-          "--c5",
-          () => a(m.v[j]),
-          (x) => {
-            m.v[j] = b(x);
-            mTell();
-            drawShape();
-          },
-          () => f(m.v[j]),
-          n,
-        );
-    }
-    const U = $("mlinks");
-    U.replaceChildren();
-    const mineL = S.links.filter((l) => l.m === msel);
-    if (!m) U.append(el("p", "hd", "eight things that move by themselves or by your hand. choose what this one is"));
-    else if (!mineL.length)
-      U.append(el("p", "hd", "it moves nothing yet. pick something on the right, or drag it from the list onto any control, on any page"));
-    for (const l of mineL) {
-      const r = el("div", "lk");
-      r.append(el("span", "", DEST[l.d][0] + (l.s < 0 ? ", every drum" : ", " + (seatAt(l.s) >= 0 ? seatName(S.seats[seatAt(l.s)]) : "gone"))));
-      hbar(
-        r,
-        "",
-        "--c5",
-        () => (l.a + 1) / 2,
-        (x) => {
-          l.a = Math.abs(x - 0.5) < 0.02 ? 0 : +(x * 2 - 1).toFixed(3);
-          mTell();
-        },
-        () => (l.a > 0 ? "+" : "") + Math.round(l.a * 100) + "%",
-        "how far it moves it. to the left it goes the other way",
-      );
-      const x = el("button", "", "×");
-      x.setAttribute("aria-label", "remove");
-      x.onclick = () => {
-        S.links.splice(S.links.indexOf(l), 1);
-        mTell();
-        moUI();
-        touched();
-      };
-      r.append(x);
-      U.append(r);
-    }
-    const T = $("mdest");
-    T.replaceChildren();
-    {
-      const h = el("div");
-      slash(
-        h,
-        [
-          ["every drum", "all"],
-          ["chosen drum", "one"],
-        ],
-        () => mscope,
-        (v) => {
-          mscope = v;
-          moUI();
-        },
-        "whose control it moves",
-      );
-      T.append(h);
-      DEST.forEach((d, k) => {
-        const s = mscope === "one" && !d[4] ? S.seats[S.sel].o : -1,
-          b = el("button", S.links.some((l) => l.m === msel && l.d === k && l.s === s) ? "on" : "", d[0]);
-        if (d[4]) b.append(el("small", "", "the stage"));
-        b.dataset.i = d[3];
-        b.onclick = () => linkTo(msel, k, s);
-        T.append(b);
-      });
-    }
-    drawShape();
-  }
-  function drawShape() {
-    const f = fit($("mshape"));
-    if (!f) return;
-    const { g, w: W, h: H } = f,
-      m = S.mods[msel],
-      Y = (v) => H / 2 - v * (H / 2 - 5);
-    g.fillStyle = "#383c3f";
-    g.fillRect(0, H / 2, W, 1);
-    if (!m) return;
-    g.strokeStyle = "#9f81c1";
-    g.fillStyle = "#9f81c1";
-    g.lineWidth = 1.6;
-    if (m.k === 3) {
-      const n = m.v[0],
-        w = W / n,
-        p = S.playing && beat >= 0 ? Math.floor(beat / m.v[1]) % n : -1;
-      for (let i = 0; i < n; i++) {
-        const y = Y(m.pt[i]);
-        g.fillStyle = i === p ? "#eeeeec" : "#9f81c1";
-        g.fillRect(i * w + 1, Math.min(y, H / 2) - (Math.abs(y - H / 2) < 2 ? 1 : 0), w - 3, Math.max(2, Math.abs(y - H / 2)));
-      }
-      return;
-    }
-    g.beginPath();
-    let r = 1;
-    for (let x = 0; x <= W; x += 2) {
-      const u = x / W,
-        q = (u * 2) % 1;
-      let y = 0;
-      if (m.k === 1) y = [Math.sin(q * TAU2), q < 0.5 ? 4 * q - 1 : 3 - 4 * q, 2 * q - 1, 1 - 2 * q, q < 0.5 ? 1 : -1][m.v[0]];
-      else if (m.k === 2) y = 0.55 * Math.sin(u * 9 + 1) + 0.35 * Math.sin(u * 23) + 0.1 * Math.sin(u * 51);
-      else if (m.k === 6) y = Math.sin(Math.floor(u * 12) * 127.1) * 0.9;
-      else if (m.k === 7) y = Math.exp(-((u * 4) % 1) * 3);
-      else if (m.k === 8) y = (u * 2) % 1;
-      else if (m.k === 4) y = Math.exp(-((u * 5) % 1) * 4) * (1 - 0.3 * Math.floor((u * 5) % 3));
-      else y = u;
-      const Yy = Y(y);
-      if (!x) g.moveTo(x, Yy);
-      else g.lineTo(x, Yy);
-    }
-    g.stroke();
-  }
-  {
-    const c = $("mshape");
-    const set = (e) => {
-      const m = S.mods[msel];
-      if (m?.k !== 3) return;
-      const r = R(c),
-        i = clamp((((PX(e) - r.left) / r.width) * m.v[0]) | 0, 0, m.v[0] - 1);
-      m.pt[i] = +clamp(1 - (2 * (PY(e) - r.top - 4)) / (r.height - 8), -1, 1).toFixed(2);
-      mTell();
-      drawShape();
-    };
-    c.addEventListener("pointerdown", (e) => {
-      c.setPointerCapture(e.pointerId);
-      set(e);
-      c.onpointermove = set;
-    });
-    for (const t of ["pointerup", "pointercancel"]) c.addEventListener(t, () => (c.onpointermove = null));
-  }
-  /* carry a modulator onto a control. pages open while you hold it over their names */
-  const D2K = Object.fromEntries([
-    ["char", 2],
-    ["rattle", 3],
-  ]);
-  function grab(e, i) {
-    msel = i;
-    const x0 = e.clientX,
-      y0 = e.clientY;
-    let g = null,
-      over = null,
-      tab = 0;
-    const id = e.pointerId;
-    const mv = (q) => {
-      if (q.pointerId !== id) return;
-      if (!g) {
-        if (Math.hypot(q.clientX - x0, q.clientY - y0) < 7 || !S.mods[i]) return;
-        g = el("div", "", KIND[S.mods[i].k][0]);
-        g.id = "ghost";
-        document.body.append(g);
-      }
-      q.preventDefault();
-      g.style.left = q.clientX + 12 + "px";
-      g.style.top = q.clientY + 10 + "px";
-      const u = document.elementFromPoint(q.clientX, q.clientY),
-        k = u?.closest("[data-k]"),
-        p = u?.closest("#tabs [data-p]");
-      clearTimeout(tab);
-      const gg = u?.closest("#tabs [data-g]");
-      if (p && p.dataset.p !== S.page) tab = setTimeout(() => page(p.dataset.p), 350);
-      else if (gg) tab = setTimeout(() => gg.click(), 350);
-      if (over && over !== k) over.classList.remove("over");
-      over = k && DEST.some((d) => d[5] === k.dataset.k) ? k : null;
-      over?.classList.add("over");
-    };
-    const up = (q) => {
-      if (q.pointerId !== id) return;
-      clearTimeout(tab);
-      removeEventListener("pointermove", mv);
-      removeEventListener("pointerup", up);
-      removeEventListener("pointercancel", up);
-      if (!g) {
-        return;
-      }
-      g.remove();
-      if (over) {
-        over.classList.remove("over");
-        const d = DEST.findIndex((d) => d[5] === over.dataset.k);
-        linkTo(i, d, S.scope === "one" && SCOPED.has(over.dataset.k) && !DEST[d][4] ? S.seats[S.sel].o : -1);
-      } else say("let it go over a control to put it there");
-    };
-    addEventListener("pointermove", mv, { passive: false });
-    addEventListener("pointerup", up);
-    addEventListener("pointercancel", up);
-  }
-  PAGEUI.motion = moUI;
-  extraUI.push(() => {
-    S.links = S.links.filter((l) => l.s < 0 || seatAt(l.s) >= 0);
-    if (S.page === "motion") moUI();
-  });
-
   /* ---------- morph ---------- */
   function setMorph(x) {
     S.morph.x = x;
@@ -3768,6 +3621,7 @@
         setMorph(clamp(S.morph.x + d, 0, 1));
       }
     });
+    ctl(b, { name: "morph", eng: 31, get: () => S.morph.x, set: setMorph, text: () => pc(S.morph.x), home: () => setMorph(0) });
     $("mfrom").onclick = () => setMorph(0);
     $("mto").onclick = () => setMorph(1);
   }
@@ -3820,7 +3674,17 @@
         };
       t.addEventListener("pointerdown", (e) => drag(e, () => from(get()), go));
       t.addEventListener("dblclick", () => go(from(home)));
-      ctl(t, { name, eng, seat: color !== "--c4", get: () => from(get()), set: go, text: () => text(get()), home: () => go(from(home)) });
+      ctl(t, {
+        name,
+        eng,
+        of: color !== "--c4" ? () => S.seats[S.sel].o : null,
+        /* what goes around comes around */
+        at: (x) => (hi === 180 ? ((((get() + x + 180) % 360) + 360) % 360) / 360 : from(get() + x)),
+        get: () => from(get()),
+        set: go,
+        text: () => text(get()),
+        home: () => go(from(home)),
+      });
       t.addEventListener("keydown", (e) => {
         const d = { ArrowUp: 0.02, ArrowRight: 0.02, ArrowDown: -0.02, ArrowLeft: -0.02 }[e.key];
         if (d) {
@@ -4688,9 +4552,11 @@
       if (Host.open) Host.send({ snap: snap(), page: S.page });
       return;
     }
-    const n = snap();
+    const n = snap(),
+      but = (x) => x.replace(/"sel":\d+/, "");
     if (n === cur) return;
-    if (cur) {
+    /* choosing another drum changes nothing that could be taken back */
+    if (cur && but(n) !== but(cur)) {
       past.push(cur);
       if (past.length > 120) past.shift();
       future = [];
@@ -4755,6 +4621,8 @@
     if (!S.seats.length) S.seats = seatsOf(ENS[7]);
     numbered(S.seats);
     if (!S.base) setBase();
+    /* pages that are newer than the project */
+    for (const k in PARTS) S.base[k] ??= JSON.stringify(PARTS[k].get());
     for (const k in P) if (S.p[k] === undefined) S.p[k] = P[k][3];
     all();
     for (const f of barsUp) f();
@@ -4803,10 +4671,9 @@
     }
     const r = R($("find"));
     b.hidden = false;
-    b.style.left = clamp(r.left, 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + "px";
-    b.style.top = r.bottom + scrollY / Z.k + 4 + "px";
     $("fin").value = "";
     look();
+    putAt(b, r.left, r.bottom + 4);
     $("fin").focus();
   }
   const plain = (x) =>
@@ -4875,6 +4742,7 @@
         groupOf(p)?.[0] || "",
       );
     add("sequencer", "page", () => turnTo("seq"), "rhythm pattern steps grid");
+    add("modulators", "panel", () => openPanel(true), "modulation motion " + KIND.map((k) => k?.[0]).join(" "));
     PLACES.forEach((c, k) =>
       add(
         c[0],
@@ -5015,10 +4883,17 @@
       try {
         d = m.snap ? { ...JSON.parse(m.snap), page: (m.page || "").replace("seq:", ""), view: /^seq:/.test(m.page) ? "seq" : "sound" } : null;
       } catch (e) {}
+      openPanel(!!m.panel, true);
       boot(d, inShop);
+      if (d?.page === "motion") openPanel(true);
       const q = {};
       for (let i = 0; i < (m.q || []).length; i += 2) q[m.q[i]] = m.q[i + 1];
       take(q);
+      /* a project from before 3.1 does not know how far its players are apart in tone, and the plugin only guesses the middle */
+      for (const w of d?.seats || []) {
+        const n = S.seats[seatAt(w.o)];
+        if (n && w.odd === undefined && Math.abs(n.odd - 0.5) < 1e-4) delete n.odd;
+      }
       $("hint").textContent =
         "a s d f g play the chosen drum, shift is louder. 1 to 8 choose a drum. space " + (Host.info.alone ? "plays the rhythm" : "starts the song");
       $("play").dataset.i = "play the rhythm. when the song runs, it goes with the song";
@@ -5037,9 +4912,13 @@
   } else {
     for (const q of Host.store.learned || []) putLearned(q);
     if (LEARN.length) libUI();
-    hot?.snapshot?.(() => ({ ...JSON.parse(snap()), page: S.page, view: S.view }));
-    if (hot?.ready) hot.ready(boot);
-    else boot(hot?.data);
+    hot?.snapshot?.(() => ({ ...JSON.parse(snap()), page: S.page, view: S.view, panel: panelOn }));
+    const back = (d) => {
+      openPanel(!!d?.panel, true);
+      boot(d);
+    };
+    if (hot?.ready) hot.ready(back);
+    else back(hot?.data);
   }
   addEventListener("resize", () => {
     drawKeys();
@@ -5104,14 +4983,33 @@
     unfold,
     TEMPO,
     all,
+    pickSeat,
     page,
     rebuild,
     setMorph,
     restore,
     snap,
     linkTo,
+    addLink,
+    dropLink,
     newMod,
-    moUI,
+    addMod,
+    removeMod,
+    modsUI,
+    modsChanged,
+    openPanel,
+    dress,
+    dressedNow: () => dressed,
+    destOf,
+    posWith,
+    panelIsOpen: () => panelOn,
+    shareKeys,
+    /* where a drum is on the screen, for the tests */
+    stageSpot: (i) => {
+      const r = R($("stage")),
+        [x, y] = spot(geo(r.width, r.height), ...flatOf(S.seats[i]));
+      return [(r.left + x) * Z.k, (r.top + y) * Z.k];
+    },
     LEARN,
     PAGES,
     DEST,

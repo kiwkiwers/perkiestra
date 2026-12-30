@@ -6,7 +6,7 @@ using juce::var;
 
 namespace
 {
-constexpr int kW = 1300, kH = 760;
+constexpr int kW = 1300, kH = 760, kPanel = 300;
 const juce::Colour kSlate { 0xff2c2f32 };
 
 // web views disagree about the encoding of pages like this one, so everything beyond plain ASCII is written as an escape
@@ -99,16 +99,37 @@ PerkiestraEditor::PerkiestraEditor (PerkiestraProcessor& p) : AudioProcessorEdit
     const auto o = options (*this);
     if (Web::areOptionsSupported (o)) { web = std::make_unique<Web> (o); addAndMakeVisible (*web); web->goToURL (Web::getResourceProviderRoot()); }
     if (const auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
-        z = juce::jmax (0.65f, juce::jmin (z, (float) d->userBounds.getWidth() * 0.96f / kW, ((float) d->userBounds.getHeight() - 70.0f) / kH));
-    first = { juce::roundToInt (kW * z), juce::roundToInt (kH * z) };
+        z = juce::jmax (0.65f, juce::jmin (z, (float) d->userBounds.getWidth() * 0.96f / (float) across(), ((float) d->userBounds.getHeight() - 70.0f) / kH));
+    first = { juce::roundToInt ((float) across() * z), juce::roundToInt (kH * z) };
     setSize (first.x, first.y);
     setResizable (true, true);
-    setResizeLimits (kW * 6 / 10, kH * 6 / 10, kW * 22 / 10, kH * 22 / 10);
-    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) kW / kH);
+    limits();
     startTimerHz (40);
 }
 // the bench belongs to the window: without it the stage is heard again
 PerkiestraEditor::~PerkiestraEditor() { stopTimer(); proc.openBench (PerkiestraProcessor::closed); }
+
+int PerkiestraEditor::across() const { return kW + (proc.windowPanel ? kPanel : 0); }
+void PerkiestraEditor::limits()
+{
+    const int w = across();
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) w / kH);
+    setResizeLimits (w * 6 / 10, kH * 6 / 10, w * 22 / 10, kH * 22 / 10);
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) w / kH);
+}
+void PerkiestraEditor::setPanel (bool open)
+{
+    if (open == proc.windowPanel) return;
+    const float now = (float) getHeight() / (float) kH;
+    float z = open || before <= 0 ? now : before;
+    before = 0;
+    proc.windowPanel = open;
+    if (open)
+        if (const auto* d = juce::Desktop::getInstance().getDisplays().getDisplayForRect (getScreenBounds()))
+            if (const float most = (float) d->userBounds.getWidth() * 0.98f / (float) across(); z > most) { before = z; z = juce::jmax (0.6f, most); }
+    limits();
+    setSize (juce::roundToInt ((float) across() * z), juce::roundToInt (kH * z));
+}
 
 void PerkiestraEditor::resized() { if (web != nullptr) web->setBounds (getLocalBounds()); proc.windowScale = (float) getHeight() / (float) kH; }
 void PerkiestraEditor::paint (juce::Graphics& g)
@@ -168,6 +189,7 @@ void PerkiestraEditor::heard (const var& m)
     }
     strike (proc, m, false);
     if (m.hasProperty ("bpm")) proc.ownBpm = juce::jlimit (20.0, 400.0, (double) m["bpm"]);
+    if (m.hasProperty ("panel")) setPanel ((int) m["panel"] != 0);
     if (m.hasProperty ("snap")) proc.setWindow (m["snap"].toString(), m["page"].toString());
     if (m.hasProperty ("space")) if (auto* peer = getPeer()) passSpaceToHost (peer->getNativeHandle());
     if (const auto* k = m["keep"].getArray(); k != nullptr && k->size() == 2)
@@ -207,7 +229,9 @@ void PerkiestraEditor::begin()
     o->setProperty ("snap", proc.getSnapshot());
     o->setProperty ("page", proc.getPage());
     o->setProperty ("way", proc.getWay());
+    o->setProperty ("panel", proc.windowPanel ? 1 : 0);
     o->setProperty ("q", q);
+    if (seen != proc.loaded) { limits(); setSize (juce::roundToInt ((float) across() * (float) getHeight() / (float) kH), getHeight()); }   // another project, perhaps with the panel open
     seen = proc.loaded;
     awake = true;
     if (first.x > 0 && getWidth() < first.x) setSize (first.x, first.y);   // some hosts open every window as small as it can be
@@ -231,7 +255,7 @@ void PerkiestraEditor::timerCallback()
     }
     // when nothing happens, nothing is sent, apart from a sign of life now and then
     const bool runs = proc.songRuns;
-    const bool still = q.isEmpty() && runs == ran && report.events == 0 && report.played == 0 && report.alive == 0 && report.state < 2;
+    const bool still = q.isEmpty() && runs == ran && report.events == 0 && report.played == 0 && report.alive == 0 && report.state < 2 && report.links == 0;
     sleep = still ? sleep + 1 : 0;
     if (sleep > 40 && sleep % 20 != 0) return;
 
@@ -250,6 +274,7 @@ void PerkiestraEditor::timerCallback()
     o->setProperty ("state", report.state);
     o->setProperty ("pat", report.pattern);
     o->setProperty ("mv", list (report.moves, 8));
+    if (report.links > 0) o->setProperty ("ml", list (report.link, report.links));
     o->setProperty ("at", list (report.at, 27));
     o->setProperty ("turn", report.turn);
     juce::Array<var> held;

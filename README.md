@@ -18,7 +18,8 @@ To update, close Live, replace the folder and open Live again. The window needs 
 
 - **Keys**: every drum has an octave of its own, the first from C1 (note 36). C is always its low stroke, D the high one, and keys without a stroke play
   the nearest one, so a clip still makes sense with other drums. A drum keeps its octave when others come and go. *Side by side* above the keys puts
-  all strokes next to each other instead. Velocity decides how hard a stroke is. Below the stage you choose what one key does: a stroke, a flam, a drag, a ruff, or a roll while you hold it.
+  all strokes next to each other instead. **Layer drums** by dragging a name above the keyboard onto the keys of another drum: one key then plays both,
+  low strokes with low ones, sharp ones with sharp ones. Drag it away again, or right-click it, for keys of its own. Velocity decides how hard a stroke is. Below the stage you choose what one key does: a stroke, a flam, a drag, a ruff, or a roll while you hold it.
 - **Play** plays the pattern in the sequencer. When the song runs, it goes with the song. The mod wheel and *dynamics* decide how hard the pattern and
   held rolls are played. Single strokes follow velocity only.
 - **Look ahead** (bottom right) gives MIDI clips human timing as well. It adds 60 ms, which Live makes up for. Leave it off while you play by hand.
@@ -72,11 +73,26 @@ preset: it is in every list of drums, and the arrows step through all of them.
 *Shape* has a line for every drum: coarse and fine pitch, attack and sustain. Attack makes the strike itself stronger or softer, sustain what rings after it.
 Below are decay, noise and resonance, for every drum or only the chosen one, and next to it *material*, *synth* and *effects*.
 
+## Players
+
+Up to twelve people play one drum. On the *players* page, *timing* says how far apart they strike, from one hand to a loose crowd, *tone* how much their drums,
+sticks and arms differ, and *spacing* how far apart they stand. Every line is one drum, the last one changes all of them. The picture at the end of a line shows
+one stroke: every square is a player, from left to right in time, higher and lower drums above and below. Three or four players are often enough for a big sound now.
+
+## Modulators
+
+Things that move controls by themselves or by your hand: lfo, drift, steps, follower, velocity, random, envelope, ramp, pressure, mod wheel. Up to eight at once. They live
+in a panel at the right side of the window. The arrow in the corner opens it, and the window grows for it.
+
+Drag a round badge, or the name of a new one, **onto any control**, or onto a drum on the stage and choose what of it should move. Hold it over the name of a page to open that page
+on the way. A control that is moved wears the badge: the coloured line is how far it goes, the white mark is where it is right now. Drag the badge up or down for more or less,
+double-click it to take it off. Rest on a modulator, and everything it moves lights up.
+
 ## Space
 
 Drag a drum anywhere around you, or drag yourself: between the drums, behind them, or, with the strip on the
 right, above and below them. The little handle turns your head. All of it can be automated in Live (*drum 1 direction*, *you, forward*, *you, up* and
-so on) and moved by modulation.
+so on) and moved by modulators.
 
 Every sound takes its own time to each ear, is duller and softer when it is far away, bends its pitch when it passes by, and is answered by six
 walls and a hall. There are twelve rooms, from a studio to a cistern, a forest and a gorge. The *mixer* gives every drum its own

@@ -50,6 +50,19 @@ void put (juce::AudioPluginInstance& p, const juce::File& f)
     if (auto* e = xml->getChildByName ("IEditController")) xml->removeChildElement (e, true);
     juce::AudioProcessor::copyXmlToBinary (*xml, all); p.setStateInformation (all.getData(), (int) all.getSize());
 }
+// the same project with the modulators open or closed at the side of the window
+void side (juce::AudioPluginInstance& p, bool open)
+{
+    juce::MemoryBlock all, own; p.getStateInformation (all);
+    auto xml = juce::AudioProcessor::getXmlFromBinary (all.getData(), (int) all.getSize());
+    auto* c = xml->getChildByName ("IComponent"); own.fromBase64Encoding (c->getAllSubText());
+    auto v = inside (p); v.getDynamicObject()->setProperty ("panel", open);
+    juce::MemoryOutputStream out; out.write (own.getData(), 12);
+    { juce::GZIPCompressorOutputStream zip (out, 6); const auto t = juce::JSON::toString (v, true); zip.write (t.toRawUTF8(), t.getNumBytesAsUTF8()); }
+    c->deleteAllTextElements(); c->addTextElement (out.getMemoryBlock().toBase64Encoding());
+    if (auto* e = xml->getChildByName ("IEditController")) xml->removeChildElement (e, true);
+    juce::AudioProcessor::copyXmlToBinary (*xml, all); p.setStateInformation (all.getData(), (int) all.getSize());
+}
 // every setting and everything the window keeps, one per line
 juce::StringArray told (juce::AudioPluginInstance& p)
 {
@@ -66,11 +79,13 @@ int reopen (juce::AudioPluginInstance& p, Song& song, int ms)
     const auto pass = [] (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); };
     Player player (p, song);
     put (p, juce::File (__FILE__).getSiblingFile ("project-3.0.0.bin")); pass (300);
+    float shape = 0;   // how wide the window was for its height
     const auto open = [&]
     {
         std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditorAndMakeActive());
         juce::DocumentWindow w ("perkiestra", juce::Colours::black, 0);
         w.setUsingNativeTitleBar (true); w.setContentNonOwned (e.get(), true); w.setTopLeftPosition (0, 0); w.setVisible (true); pass (ms);
+        shape = (float) e->getWidth() / (float) e->getHeight();
         w.clearContentComponent(); w.setVisible (false);
     };
     int bad = 0;
@@ -80,9 +95,12 @@ int reopen (juce::AudioPluginInstance& p, Song& song, int ms)
         for (int i = 0; i < juce::jmax (a.size(), b.size()); ++i) if (a[i] != b[i] && ++n <= 6) std::printf ("       was %s\n       now %s\n", a[i].substring (0, 150).toRawUTF8(), b[i].substring (0, 150).toRawUTF8());
         std::printf ("%s %s: %d of %d different\n", n > 0 ? "FAIL" : "  ok", what, n, a.size()); std::fflush (stdout); bad += n > 0;
     };
-    const auto first = told (p);
+    auto first = told (p);
     if (first.size() < 60 || ! first.joinIntoString (" ").contains ("havana")) { std::printf ("FAIL the project did not load\n"); return 1; }
-    open(); same ("the window was opened", first, told (p));
+    open(); auto then = told (p);
+    /* the keys are written in another way since 3.1: several drums can share one */
+    for (auto* l : { &first, &then }) for (int i = l->size(); --i >= 0;) if ((*l)[i].startsWith ("piece 9")) l->remove (i);
+    same ("the window was opened", first, then);
     for (auto* q : p.getParameters()) { const auto n = q->getName (40); if (n == "character") q->setValueNotifyingHost (.9f); if (n == "drum 2 coarse") q->setValueNotifyingHost (.7f); }
     pass (300); const auto moved = told (p);
     open(); open();
@@ -90,6 +108,10 @@ int reopen (juce::AudioPluginInstance& p, Song& song, int ms)
     /* the window may catch up with what the host has moved while it was closed: only the settings themselves have to agree here */
     for (auto* l : { &now, const_cast<juce::StringArray*> (&moved) }) for (int i = l->size(); --i >= 0;) if ((*l)[i].startsWith ("p: ") || (*l)[i].startsWith ("seats: ") || (*l)[i].startsWith ("piece ")) l->remove (i);
     same ("closed, something moved by the host, opened twice more", moved, now);
+    side (p, true); pass (300); const auto wide = told (p); open();
+    std::printf ("%s with the modulators open the window is wider: %.2f\n", std::abs (shape - 1600.0f / 760.0f) < .02f ? "  ok" : "FAIL", shape); bad += std::abs (shape - 1600.0f / 760.0f) >= .02f;
+    same ("opened with the modulators at its side", wide, told (p));
+    if (! (bool) inside (p)["panel"]) { std::printf ("FAIL the panel is forgotten\n"); ++bad; }
     return bad > 0 ? 1 : 0;
 }
 }

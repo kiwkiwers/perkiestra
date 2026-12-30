@@ -61,6 +61,9 @@ enum Q {
   qSustain,
   qCoarse,
   qFine,
+  qLoose,
+  qOdd,
+  qWide,
   QSEAT,
   QALL = qSeat + SEATS * QSEAT
 };
@@ -90,7 +93,7 @@ public:
     if (i < NQ) return d[i];
     if (i < qSeat || i >= QALL) return 0;
     const int k = (i - qSeat) % QSEAT;
-    return k == qAway ? 5.f : k == qWet ? 1.f : 0.f;
+    return k == qAway ? 5.f : k == qWet ? 1.f : k >= qLoose ? .5f : 0.f;
   }
   void init(float sr) {
     e.init(sr);
@@ -98,7 +101,6 @@ public:
     for (float& v : was) v = -1e9f;
     for (auto& r : wasOwn)
       for (float& v : r) v = -1e9f;
-    for (auto& k : keys) k = {-1, 0, 0};
     dirty = true;
     settle(true);
   }
@@ -122,8 +124,19 @@ public:
       waiting |= 1u << part;
     } else if (part == pMotion) motion(d, len);
     else if (part == pKeys) {
-      for (int i = 0; i < 128; ++i)
-        keys[i] = i * 3 + 2 < len ? Key{(int)cl(d[i * 3], -1, SEATS - 1), (int)cl(d[i * 3 + 1], 0, STR - 1), cl(d[i * 3 + 2], 0, 20)} : Key{-1, 0, 0};
+      // for every key which stroke of every drum, -1: this drum is not on this key. before 3.1 a key had one drum: seat, stroke, note
+      const bool one = len == 128 * 3;
+      for (int n = 0; n < 128; ++n) {
+        Key& K = keys[n];
+        K = Key();
+        if (one && d[n * 3] > -.5f) {
+          K.k[(int)cl(d[n * 3], 0, SEATS - 1)] = (signed char)cl(d[n * 3 + 1], 0, STR - 1);
+          K.r = cl(d[n * 3 + 2], 0, 20);
+        }
+        if (!one && (n + 1) * SEATS <= len)
+          for (int i = 0; i < SEATS; ++i) K.k[i] = (signed char)cl(d[n * SEATS + i], -1, STR - 1);
+        for (int i = 0; i < SEATS; ++i) K.any |= K.k[i] >= 0;
+      }
     } else if (part == pPattern || part >= pPattern2) {
       pats[part == pPattern ? 0 : part - pPattern2 + 1] = check(d, len) ? d : nullptr;
     } else if (part == pGoal) {
@@ -241,6 +254,8 @@ public:
   }
   double bpm = 100;
   float value(int i) { return e.modval(i, SEATS); }
+  int links() const { return e.nLinks; }
+  float linked(int k) { return e.modval(e.links[k].m, e.links[k].s); } // what this link brings right now, for the drum it belongs to
 
   // from settings to what the engine wants to know. a real drum has more skin and hands and wires in it, and more difference between strokes
   static void numbers(const float* v, float* o) {
@@ -278,12 +293,17 @@ public:
     o[43] = v[qLz];
     o[44] = v[qTurn];
     o[45] = v[qEars];
+    o[52] = v[qForce];
+    o[53] = v[qDensity];
+    o[54] = v[qFills];
   }
 
 private:
+  // several drums can share a key
   struct Key {
-    int s, k;
-    float r;
+    signed char k[SEATS] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    bool any = false;
+    float r = 0;
   } keys[128];
   struct Mail {
     double t;
@@ -305,7 +325,6 @@ private:
   float was[NP], wasOwn[SEATS][NP], wasMotion[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
   bool dirty = true, moving = false, endless[SEATS * STR] = {};
   int have = 0, turn = 0;
-  float forceNow = .87f;
   double rate() const { return e.own_.sr; }
   static constexpr int kWet = 46;
   static bool steps(int i) { return i == qLayers || i == qBecomes || i == qRolls || (i >= qEars && i < NQ); }
@@ -336,8 +355,6 @@ private:
     o[13] = m[qVolume] * m[qVolume] * 1.15f / (1 + .10f * (n > 1 ? n - 1 : 0));
     for (int i = 0; i < NP; ++i)
       if (o[i] > -1e8f && o[i] != was[i]) e.param(i, was[i] = o[i]);
-    forceNow = .15f + 1.03f * m[qForce];
-    e.rollForce = forceNow / .871f; // in the middle a roll is as loud as the key was struck
     e.setPlace((int)(m[qPlace] + .5f), all);
     bool alone = false; // somebody plays alone, so the others wait
     for (int s = 0; s < SEATS; ++s) alone |= e.seat[s].count && shown[qSeat + s * QSEAT + qSolo] > .5f;
@@ -350,7 +367,7 @@ private:
         numbers(z, w);
       }
       for (int i = 0; i < NP; ++i) {
-        if ((i >= 38 && i <= 40) || i == kWet) continue;
+        if ((i >= 38 && i <= 40) || i >= kWet) continue;
         const float v = has && w[i] > -1e8f && w[i] != o[i] ? w[i] : -1e9f;
         if (v != wasOwn[s][i]) {
           e.own(s, i, v > -1e8f ? v : 0, v > -1e8f);
@@ -365,8 +382,10 @@ private:
         if (h[k] != wasOwn[s][38 + k]) e.own(s, 38 + k, wasOwn[s][38 + k] = h[k], 1);
       e.setGain(s, Pow(10.f, h[3] / 20));
       if (p[qWet] != wasOwn[s][kWet]) e.own(s, kWet, wasOwn[s][kWet] = p[qWet], 1);
-      e.seat[s].att = cl(p[qAttack], -1, 1);
-      e.seat[s].sus = cl(p[qSustain], -1, 1);
+      for (int k = 0; k < 3; ++k)
+        if (p[qLoose + k] != wasOwn[s][kWet + 1 + k]) e.own(s, kWet + 1 + k, wasOwn[s][kWet + 1 + k] = p[qLoose + k], 1);
+      for (int k = 0; k < 2; ++k)
+        if (p[qAttack + k] != wasOwn[s][50 + k]) e.own(s, 50 + k, wasOwn[s][50 + k] = p[qAttack + k], 1);
       e.seat[s].mute = p[qMute] > .5f || (alone && p[qSolo] < .5f);
     }
   }
@@ -600,9 +619,12 @@ private:
     }
     const double b = at(), bps = bpm / 60;
     double most = 0;
-    for (int s = 0; s < SEATS; ++s)
+    float crowd = 0; // a loose section has some who come far too early, and they have to know it in time
+    for (int s = 0; s < SEATS; ++s) {
       if (e.seat[s].count && e.getp(s, 29) > .001f) most = mx((float)most, e.getp(s, 30));
-    const double lead[kinds] = {.075, .115, .185, .27, .075 + most};
+      if (e.seat[s].count > 1) crowd = mx(crowd, .23f * (e.getp(s, 47) - .5f));
+    }
+    const double lead[kinds] = {.075 + crowd, .115 + crowd, .185 + crowd, .27 + crowd, .075 + crowd + most};
     double to[kinds], lo = 1e18, hi = -1e18;
     for (int k = 0; k < kinds; ++k) to[k] = b + lead[k] * bps;
     if (most > 0) {
@@ -634,9 +656,9 @@ private:
           const int s = (int)h[1], k = (int)h[2];
           if (!e.seat[s].count) continue;
           float v = h[3];
-          if (v < (1 - shown[qDensity]) * .95f) continue;
+          if (v < (1 - e.getp(s, 53)) * .95f) continue;
           int orn = (int)h[4] & 3;
-          const float hu = e.getp(s, 36) * 2, p = h[6] > 0 ? shown[qFills] * h[6] : h[5], rv = e.getp(s, 29);
+          const float hu = e.getp(s, 36) * 2, p = h[6] > 0 ? e.getp(s, 54) * h[6] : h[5], rv = e.getp(s, 29);
           if (hu > 0 && !orn && v > .7f && chance(c, j, li + 37) < .014 * hu) orn = 1;
           const bool rev = rv > .001f && when > back0 && chance(c, j * 7 + li, 3) < rv;
           const int kind = rev ? 4 : orn;
@@ -656,7 +678,7 @@ private:
           if (!sure && p >= 1 && chance(c, j, li + 23) < .05 * hu) continue;
           if (stepB > 0) e.setStep((float)(stepB / bps));
           e.tag = tags = tags >= 1 << 30 ? 1 : tags + 1;
-          e.hit(s, k, cl(v * forceNow * (patKey >= 0 ? patForce : 1), .03f, 1.1f), t, 1, orn | (rev ? 16 : 0));
+          e.hit(s, k, cl(v * e.force(s) * (patKey >= 0 ? patForce : 1), .03f, 1.1f), t, 1, orn | (rev ? 16 : 0));
           e.tag = 0;
           Rec& r = rec[nRec = (nRec + 1) & 511];
           r.lane = li;
@@ -672,7 +694,7 @@ private:
 
   // ---- keys ----
   struct Chan {
-    int s = -1, k = 0, player = -1, note = -1;
+    int player = -1, note = -1;
     float bend = 0, slide = 0;
   } ch[16];
   bool mpe = false;
@@ -700,49 +722,62 @@ private:
     return who;
   }
   void express(Chan& c) {
-    if (c.s < 0) return;
-    e.setExpr(c.s, c.player, 0, c.bend);
-    e.setExpr(c.s, c.player, 1, c.slide);
+    if (c.note < 0) return;
+    for (int s = 0; s < SEATS; ++s)
+      if (keys[c.note].k[s] >= 0) {
+        e.setExpr(s, c.player, 0, c.bend);
+        e.setExpr(s, c.player, 1, c.slide);
+      }
+  }
+  void press(int note, float v) {
+    for (int s = 0; s < SEATS; ++s)
+      if (keys[note].k[s] >= 0) e.rollPress(s, keys[note].k[s], v);
+  }
+  // another key that is still down holds the same roll
+  bool kept(int s, int k) const {
+    for (int n = 0; n < 128; ++n)
+      if (held[n] && keys[n].k[s] == k) return true;
+    return false;
   }
   void take(const Mail& m) {
     const int c = m.st & 15, what = m.st & 0xF0;
     const double t = m.t < e.now ? e.now : m.t;
     if (what == 0x90 && m.b) {
-      const Key k = keys[m.a];
+      const Key& K = keys[m.a];
       held[m.a] = true;
-      if (k.s < 0) {
+      if (!K.any) {
         if (m.a >= kPatKey && m.a < kPatKey + PATS) hold(m.a - kPatKey, m.b);
         return;
       }
       if (c) mpe = true;
       Chan& h = ch[c];
-      h.s = k.s;
-      h.k = k.k;
       h.note = m.a;
       h.player = -1;
       const float v = m.b / 127.f;
-      if (way == 4) e.rollOn(k.s, k.k, hand(v));
-      else if (way == 5) {
-        bool& b = endless[k.s * STR + k.k];
-        b = !b;
-        if (b) e.rollOn(k.s, k.k, hand(v));
-        else e.rollOff(k.s, k.k);
-      } else h.player = strike(k.s, k.k, v, way, k.r, t, ahead > 0);
+      for (int s = 0; s < SEATS; ++s) {
+        const int k = K.k[s];
+        if (k < 0) continue;
+        if (way == 4) e.rollOn(s, k, hand(v));
+        else if (way == 5) {
+          bool& b = endless[s * STR + k];
+          b = !b;
+          if (b) e.rollOn(s, k, hand(v));
+          else e.rollOff(s, k);
+        } else h.player = strike(s, k, v, way, K.r, t, ahead > 0);
+      }
       if (mpe && c) express(h);
     } else if (what == 0x80 || what == 0x90) {
-      const Key k = keys[m.a];
+      const Key& K = keys[m.a];
       held[m.a] = false;
-      if (k.s < 0 && m.a == kPatKey + patKey) {
+      if (!K.any && m.a == kPatKey + patKey) {
         int next = -1;
         for (int i = 0; i < PATS; ++i)
           if (held[kPatKey + i]) next = i;
         hold(next, 0);
       }
-      if (way == 4 && k.s >= 0) {
-        for (int n = 0; n < 128; ++n)
-          if (held[n] && keys[n].s == k.s && keys[n].k == k.k) return;
-        e.rollOff(k.s, k.k);
-      }
+      if (way == 4)
+        for (int s = 0; s < SEATS; ++s)
+          if (K.k[s] >= 0 && !kept(s, K.k[s])) e.rollOff(s, K.k[s]);
     } else if (what == 0xB0 && m.a == 1) {
       e.hands(squeeze, m.b / 127.f);
       wheel = m.b / 127.f;
@@ -760,7 +795,6 @@ private:
     } else if (what == 0xE0) {
       const float x = (((m.b << 7) | m.a) - 8192) / 8192.f;
       ch[c].bend = cl(x * (mpe && c ? 48.f : bendRange), -5, 5);
-      if (ch[c].s < 0 && !c) ch[c].s = 0;
       if (mpe && c) express(ch[c]);
       else
         for (int s = 0; s < SEATS; ++s) e.setExpr(s, -1, 0, ch[c].bend);
@@ -768,12 +802,11 @@ private:
       squeeze = (what == 0xD0 ? m.a : m.b) / 127.f;
       e.hands(squeeze, wheel < 0 ? q[qForce] : wheel);
       const float v = .15f + .9f * squeeze;
-      if (what == 0xA0) {
-        if (keys[m.a].s >= 0) e.rollPress(keys[m.a].s, keys[m.a].k, v);
-      } else if (c && ch[c].s >= 0) e.rollPress(ch[c].s, ch[c].k, v);
+      if (what == 0xA0) press(m.a, v);
+      else if (c && ch[c].note >= 0) press(ch[c].note, v);
       else
         for (int n = 0; n < 128; ++n)
-          if (held[n] && keys[n].s >= 0) e.rollPress(keys[n].s, keys[n].k, v);
+          if (held[n]) press(n, v);
     }
   }
   void block() {

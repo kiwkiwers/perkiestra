@@ -460,6 +460,7 @@ function seqUI() {
 function pop(e, L, title) {
   closeMenu();
   const b = $("cmenu");
+  b.classList.remove("wide");
   b.replaceChildren();
   if (title) b.append(el("p", "hd", title));
   for (const q of L) {
@@ -492,8 +493,7 @@ function pop(e, L, title) {
     b.append(x);
   }
   b.hidden = false;
-  b.style.left = clamp(PX(e), 8, Math.max(8, innerWidth / Z.k - b.offsetWidth - 8)) + scrollX / Z.k + "px";
-  b.style.top = clamp(PY(e), 8, Math.max(8, innerHeight / Z.k - b.offsetHeight - 8)) + scrollY / Z.k + "px";
+  putAt(b, PX(e), PY(e));
 }
 function rowMenu(r, e) {
   const o = lanesOf(S.pats[S.pt]),
@@ -1214,6 +1214,8 @@ function headUI() {
       "human",
     ),
   );
+  Object.assign(CTL.get(c.children[4]), { eng: 53 });
+  Object.assign(CTL.get(c.children[5]), { eng: 54 });
   $("sqgr").onclick = (e) => {
     const Q = S.pats[S.pt],
       own1 = ownGroove(Q),

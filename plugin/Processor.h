@@ -57,6 +57,7 @@ public:
     std::atomic<float> cpu { 0.0f };
     std::atomic<bool> songRuns { false };
     float windowScale = 1.0f;
+    bool windowPanel = false;   // whether the modulators are open at the right side
     static juce::File folder();
 
 private:

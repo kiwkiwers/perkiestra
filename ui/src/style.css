@@ -651,83 +651,8 @@ main {
   display: inline;
   padding: 3px 0;
 }
-.ms {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 62px;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
-  background: none;
-  border: 0;
-  text-align: left;
-  padding: 4px 6px 4px 0;
-  color: var(--dim);
-  font-size: 14px;
-  touch-action: none;
-}
-.ms.on,
-.ms:hover {
-  color: var(--ink);
-}
-.ms.on {
-  background: var(--panel);
-}
-.ms > i {
-  height: 9px;
-  background: var(--track);
-  position: relative;
-  overflow: hidden;
-}
-.ms > i::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--a, 50) * 1%);
-  width: calc(var(--b, 0) * 1%);
-  background: var(--c5);
-}
-.ms small {
-  color: var(--faint);
-  font-size: 14px;
-}
-#mkind button {
-  padding: 2px 0;
-}
-#mctl {
-  gap: 2px 20px;
-}
-#mshape {
-  width: 100%;
-  height: 58px;
-  display: block;
-  touch-action: none;
-  margin: 4px 0;
-}
-.lk {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 18px;
-  gap: 10px;
-  align-items: center;
-  font-size: 14px;
-  color: var(--dim);
-  padding: 2px 0;
-}
-.lk .hb {
-  min-width: 0;
-  padding: 2px 0 5px;
-}
-.lk button {
-  background: none;
-  border: 0;
-  color: var(--faint);
-  padding: 0;
-}
-.lk button:hover {
-  color: var(--ink);
-}
 .over {
-  outline: 1px solid var(--c5) !important;
+  outline: 1px solid var(--cm, var(--ink)) !important;
   outline-offset: 2px;
 }
 .ghost {
@@ -1067,7 +992,7 @@ footer {
 }
 .g6 {
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(4, auto);
   justify-content: space-between;
   font-size: 16px;
 }
@@ -1251,9 +1176,6 @@ button:hover > .x {
   margin: 8px 0 2px;
   padding-top: 7px;
   border-top: 1px solid var(--chip2);
-}
-#cmenu .lk {
-  grid-template-columns: minmax(0, 1fr) 100px 16px;
 }
 .mwrap {
   display: flex;
@@ -2274,4 +2196,571 @@ input {
   .sub {
     flex-wrap: wrap;
   }
+}
+
+/* who sits on which keys: a name over every range, joined by a plus where a range is shared */
+#rng {
+  position: relative;
+  height: 23px;
+  margin-bottom: 3px;
+}
+#rng[hidden] {
+  display: none;
+}
+.zn {
+  position: absolute;
+  top: 0;
+  height: 23px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 3px;
+}
+.zn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--g, var(--track));
+}
+.zn > i {
+  font-style: normal;
+  color: var(--dim);
+  flex: none;
+}
+.rc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dim);
+  cursor: grab;
+  touch-action: none;
+}
+.rc:hover,
+.rc.on {
+  color: var(--ink);
+}
+.rc.dim {
+  opacity: 0.45;
+}
+.zn .here {
+  display: none;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--faint);
+}
+#rng.carry .here {
+  display: block;
+}
+.zn.over {
+  outline: none !important;
+}
+.zn.over::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 130px;
+  background: rgba(238, 238, 236, 0.13);
+  pointer-events: none;
+  z-index: 2;
+}
+.zn.over .here {
+  color: var(--ink);
+}
+
+/* the players of a section */
+#among {
+  border-top: 1px solid var(--line);
+  height: 100%;
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+}
+.shr.am {
+  grid-template-columns: 132px 112px repeat(3, minmax(0, 1fr)) 84px;
+}
+.shf.am {
+  grid-template-columns: 132px 112px repeat(3, minmax(0, 1fr)) 84px;
+}
+.shr.lone .hb {
+  opacity: 0.35;
+}
+.many {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--dim);
+}
+.many button {
+  background: var(--chip);
+  border: 0;
+  border-radius: 2px;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  line-height: 19px;
+  color: var(--ink);
+}
+.many button:hover {
+  background: var(--chip2);
+}
+.many button:disabled {
+  color: var(--faint);
+}
+
+/* the modulators. round and bright: something that moves. square: a drum */
+#plug {
+  position: relative;
+}
+#mods {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding-top: 13px;
+}
+#plug.wide {
+  max-width: 1600px;
+  padding-right: 300px;
+}
+#plug.wide #mods {
+  width: 308px;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 24px 0 16px;
+  border-left: 1px solid var(--line);
+}
+.mbd {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  flex: none;
+  font-size: 10.5px;
+  line-height: 15px;
+  text-align: center;
+  color: #25282a;
+  background: var(--m);
+  touch-action: none;
+  cursor: ns-resize;
+}
+.mbd.big {
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: grab;
+  background: linear-gradient(0deg, var(--m) var(--v, 0%), var(--n) var(--v, 0%));
+}
+.mbd:hover {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3px var(--m);
+}
+.mbd.add {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--faint);
+  color: var(--dim);
+  line-height: 18px;
+}
+.mbd.add:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+  color: var(--ink);
+}
+/* on a control for every drum, one that moves only one of them: it wears the colour of that drum */
+.mbd.part {
+  box-shadow: 0 0 0 2px var(--c);
+}
+.marr {
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 20px;
+  font-size: 20px;
+  line-height: 22px;
+  color: var(--dim);
+}
+.marr:hover,
+.mword:hover {
+  color: var(--ink);
+}
+.mword {
+  writing-mode: vertical-rl;
+  background: none;
+  border: 0;
+  padding: 4px 0 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dim);
+}
+.mhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 51px;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.mhead .mt {
+  font-size: 16px;
+}
+.mlist {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  overflow-y: auto;
+  margin-right: -14px;
+  padding: 8px 14px 20px 0;
+}
+.mnone {
+  font-size: 14px;
+  color: var(--dim);
+  padding: 4px 0;
+}
+.mcard {
+  padding: 7px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.mtop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mkind {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 15px;
+  text-align: left;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.mcard.on .mkind,
+.mkind:hover {
+  color: var(--ink);
+}
+.mcard.on .mkind::after {
+  content: "";
+  display: inline-block;
+  margin-left: 7px;
+  vertical-align: 2px;
+  border: 4px solid transparent;
+  border-top-color: var(--faint);
+  border-bottom: 0;
+}
+.mini {
+  flex: 1;
+  width: 60px;
+  height: 22px;
+  cursor: pointer;
+}
+.mx {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  color: var(--faint);
+}
+.mx:hover {
+  color: var(--c7);
+}
+.mbig {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 8px 0 4px;
+  touch-action: none;
+}
+.mthin {
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 2px 0 4px;
+}
+.mctl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 16px;
+  font-size: 14px;
+}
+.mctl .slash {
+  grid-column: 1 / 3;
+  flex-wrap: nowrap;
+}
+.mctl .hb {
+  min-width: 0;
+}
+.mctl .hb:last-child:nth-child(odd) {
+  grid-column: 1 / 3;
+}
+.waves {
+  grid-column: 1 / 3;
+  display: flex;
+  justify-content: space-between;
+}
+.waves button {
+  background: none;
+  border: 0;
+  padding: 3px 7px;
+  color: var(--faint);
+  line-height: 0;
+}
+.waves button:hover {
+  color: var(--ink);
+}
+.waves button.on {
+  color: var(--m);
+}
+.mto {
+  margin-top: 5px;
+}
+.mlk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.mlk .hb {
+  min-width: 0;
+  padding: 2px 0 5px;
+  gap: 7px;
+  align-items: center;
+}
+.mlk .hb b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.mlk > button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--faint);
+}
+.mlk > button:hover {
+  color: var(--ink);
+}
+.mplus {
+  background: none;
+  border: 0;
+  padding: 3px 0 0;
+  font-size: 14px;
+  color: var(--faint);
+}
+.mplus:hover {
+  color: var(--ink);
+}
+.madd {
+  margin-top: 10px;
+}
+.adds button {
+  touch-action: none;
+  cursor: grab;
+  padding: 3px 0;
+}
+.adds button:hover {
+  color: var(--ink);
+}
+#cmenu .has {
+  color: var(--m);
+}
+#cmenu.wide {
+  width: 350px;
+}
+/* on a control: the badges, how far each goes, and where it is right now */
+.mbs {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.hb > .mbs {
+  margin-right: auto;
+}
+.mbs.on1 {
+  position: absolute;
+  right: 0;
+  top: -19px;
+}
+.fader {
+  position: relative;
+}
+.fader > .mbs.on1 {
+  top: 0;
+  right: 0;
+  flex-direction: column;
+}
+.mlv {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  z-index: 2;
+  pointer-events: none;
+}
+.mlv u {
+  position: absolute;
+}
+.mlv .bn {
+  bottom: 3px;
+  height: 2px;
+  background: var(--m);
+  opacity: 0.75;
+}
+.mlv .tk {
+  bottom: -2px;
+  height: 9px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.mlv.fat .bn {
+  bottom: 16px;
+}
+.mlv.fat .tk {
+  height: 19px;
+}
+.mac .g {
+  position: relative;
+}
+.mlv.mc {
+  right: auto;
+  width: 126px;
+}
+.mlv.mc .bn {
+  bottom: 0;
+}
+.mlv.mc .tk {
+  bottom: 0;
+  height: 18px;
+}
+.mlv.up {
+  top: 0;
+  height: auto;
+}
+.mlv.up .bn {
+  left: 29px;
+  bottom: 0;
+  width: 2px;
+  height: 0;
+}
+.mlv.up .tk {
+  left: -3px;
+  bottom: 0;
+  width: 35px;
+  height: 2px;
+  margin: 0 0 -1px;
+}
+.lit {
+  outline: 1px solid var(--m) !important;
+  outline-offset: 2px;
+}
+#tabs .lit,
+#views .lit {
+  outline: none !important;
+}
+#tabs button.lit,
+#tabs .lit > button,
+#views button.lit {
+  color: var(--m) !important;
+}
+.carrying,
+.carrying * {
+  cursor: grabbing !important;
+}
+.carrying .can {
+  outline: 1px dashed var(--cm);
+  outline-offset: 2px;
+}
+.carrying .over {
+  outline-style: solid !important;
+  outline-width: 2px !important;
+}
+.ghost.round {
+  border-radius: 12px;
+  padding: 2px 11px 3px;
+  background: var(--cm);
+  opacity: 0.85;
+}
+.ghost.round.yes {
+  opacity: 1;
+}
+@media (max-width: 1000px) {
+  #plug.wide {
+    padding-right: 0;
+  }
+  #mods,
+  #plug.wide #mods {
+    position: static;
+    width: auto;
+    flex-direction: row;
+    padding: 8px 20px;
+  }
+  #plug.wide #mods {
+    flex-direction: column;
+    border-left: 0;
+  }
+  .mword {
+    writing-mode: horizontal-tb;
+    padding: 0;
+  }
+}
+
+.mhead .ptools {
+  margin-left: auto;
+  gap: 12px;
+  font-size: 14px;
+}
+.mhead .mark,
+.mhead .lockw {
+  background: none;
+  border: 0;
+  padding: 4px 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mcard.lit {
+  outline: none !important;
+}
+.mcard.lit .mkind {
+  color: var(--m);
+}
+/* on an upright control the badges stand beside the bar */
+.tile {
+  position: relative;
+}
+.tile > .mbs {
+  position: absolute;
+  left: 42px;
+  top: 38px;
+  width: 38px;
+  flex-wrap: wrap;
+}
+.hb.moved {
+  gap: 5px;
+}
+.hb > b {
+  white-space: nowrap;
+}
+.hb.moved > span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
 }
